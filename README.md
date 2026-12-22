@@ -1,2 +1,7 @@
-# tilmira
-spanish
+# Tilmira
+
+Ispan tilini 0 dan C2 gacha o'rganish ilovasi. Android, iPhone va kompyuterga brauzerdan o'rnatiladi, internetsiz ham ishlaydi.
+
+Ilova: https://bigsardor.github.io/tilmira/
+
+Bu yerdagi fayllar tayyor yig'ma: ular har yangilanishda qayta yoziladi. Aloqa: Telegram @bigsardor.
