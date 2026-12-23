@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var sa = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-  var APP = window.TILMIRA_APP = { version: '2026-12-23-b0c965', standalone: sa, canInstall: false, offline: false, failed: false, update: '', busy: function () { return true; }, beforeReload: function () {}, onChange: function () {} };
+  var APP = window.TILMIRA_APP = { version: '2026-12-23-a669d8', standalone: sa, canInstall: false, offline: false, failed: false, update: '', busy: function () { return true; }, beforeReload: function () {}, onChange: function () {} };
   var prompt = null, reg = null, reloading = false, touched = false, wanted = false, last = Date.now();
   var changed = function () { try { APP.onChange(); } catch (e) { /* jim */ } };
   if (sa) document.documentElement.classList.add('standalone');

@@ -1,8 +1,8 @@
 // Tilmira service worker. FILES: yo'l -> sha256. Fayllar xesh bo'yicha saqlanadi, yangilanishda faqat o'zgarganlari yuklanadi.
-const VERSION = '2026-12-23-b0c965';
+const VERSION = '2026-12-23-a669d8';
 const FILES = {
  "app.js": "sha256-6711+OWax1htUDY1tA7TU9rraLBmdt0/WqBvDsj/hlk=",
- "data.js": "sha256-HR6i+aEvUtCt5/E3PDa5zrHjIKdVNjcWrktBMjapwgY=",
+ "data.js": "sha256-xQK+3fENGtpstpywy2zyztjCT2+wkTptVXOZmTugayk=",
  "dele/a1.js": "sha256-LKWHvZD9Vs0FJwTk689UQfRpIGg5L92D6HRIv+ARpDA=",
  "dele/a2.js": "sha256-xTCULpLjdJVbWivhUuCXw0Aae07gMEyikTiOSeSGhxg=",
  "dele/b1.js": "sha256-t6/n+h2kcfLDcsrD9I8il2CPlC2iyWuGJZvXUOtRNf0=",
@@ -40,7 +40,7 @@ const FILES = {
  "reading/b2.js": "sha256-SkKKFILI4rR2kgolIZlOyuN6Xj9SXHexxNKVjAGOIPs=",
  "reading/c1.js": "sha256-ZudxQQcsTPejys55EPRWBbxco4P9/SH8FO5qNHRz+tw=",
  "reading/c2.js": "sha256-Kqij/aUyCrCMgIQh2l9CdZk6/X0iJx653r6SJmxPHDc=",
- "shell.js": "sha256-jbmUvkd2icsM39/VqligY2u2GL1RVMF72k+9G466FGs=",
+ "shell.js": "sha256-noGyoGyDt18uIa6SPmzwbCJrtQQTPWREHm/O3oqQaBc=",
  "speaking/a1.js": "sha256-3CpBL1+kSOuXSia6iUQKEgEd8x3FBFNovVk6x1TVhM8=",
  "speaking/a2.js": "sha256-XQyZZeUJsnBIDQax85lRK1JXkWrQj6DIUqi1yE/WCWc=",
  "speaking/b1.js": "sha256-WDBTnSIXWcjKEcRqz7lHagQfe1Tk7uJOZ9KA6zNjdCA=",

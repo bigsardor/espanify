@@ -429,3 +429,5 @@ HB.MOCKS.push(
   {"id":"dele-c2","name":"DELE C2","sub":"To'liq format, 52 ta savol","scale":"delec2","lv":"C2","lazy":"C2","v":1753757959,"about":"DELE C2 imtihonining tareas tuzilmasi, savollar soni va vaqti bo'yicha to'liq mock. Matn, savol va audiolar Tilmira tomonidan yozilgan, rasmiy imtihondan olinmagan. O'tish uchun uch sinovning har birida 33,33 balldan kamida 20 ball kerak.","secs":[{"type":"read","title":"O'qish","es":"Uso de la lengua y comprensión de lectura (Prueba 1, tareas 1-3)","min":60,"n":26},{"type":"listen","title":"Tinglash","es":"Comprensión auditiva (Prueba 1, tareas 4-7)","min":45,"n":26},{"type":"write","title":"Yozish","es":"Expresión, mediación e interacción escritas (Prueba 2)","min":150,"n":3},{"type":"speak","title":"Gapirish","es":"Expresión, mediación e interacción orales (Prueba 3)","min":50,"n":3}]}
 );
 /* /DELE */
+
+HB.APP_URL = 'https://bigsardor.github.io/tilmira/';
