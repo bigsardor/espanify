@@ -1,7 +1,7 @@
 // Espanify service worker. FILES: yo'l -> sha256. Fayllar xesh bo'yicha saqlanadi, yangilanishda faqat o'zgarganlari yuklanadi.
-const VERSION = '2026-12-23-19dd51';
+const VERSION = '2026-12-23-be44bd';
 const FILES = {
- "app.js": "sha256-8knKelHQrZdgGAQBvtvpGalQ7/qhHvEdma/BSJ63DS0=",
+ "app.js": "sha256-POKPpoAiklfXIK2oOPtE+e7ZyrDBaoA+LAaKiXxY9Hg=",
  "data.js": "sha256-Qrnuh36GD9nnlVJQIuYE4bwgqu8TrAthc35o+3o7msU=",
  "dele/a1.js": "sha256-LKWHvZD9Vs0FJwTk689UQfRpIGg5L92D6HRIv+ARpDA=",
  "dele/a2.js": "sha256-xTCULpLjdJVbWivhUuCXw0Aae07gMEyikTiOSeSGhxg=",
@@ -26,7 +26,7 @@ const FILES = {
  "icons/icon-192.png": "sha256-YnQ6egxyX1OqOywGI7O+eNNGMxUdLTxQu4p8SOUjGV0=",
  "icons/icon-512.png": "sha256-N5Xfy9IEykyYL3iosDtvBVOZ6lDS0JdOSSe16jxVVpc=",
  "icons/maskable-512.png": "sha256-0C55aPCs6jcOpBOIEuzIumT+B2T6o4YTaO70NDHESzU=",
- "": "sha256-stBxmtF5PZafpFy9dFFH7dY1OqYAgsGjiahlfjXFMd8=",
+ "": "sha256-hlqHCSLCYuqMScliih0PQCQ4lAWFwzCyoULPMY1Docs=",
  "listening/a1.js": "sha256-cs4wnrl8KgdG8jl4TBSaoMM+WW8usLUaxBpsR+kcba0=",
  "listening/a2.js": "sha256-9D3CtCKF9lU4jTucPCnFpsRlqaOJfKdhqkOqmKc0SFU=",
  "listening/b1.js": "sha256-y0b1p915hfXoSrmEvuEBUIjl0DFWYnsOc73G6s7BYRc=",
@@ -40,7 +40,7 @@ const FILES = {
  "reading/b2.js": "sha256-SkKKFILI4rR2kgolIZlOyuN6Xj9SXHexxNKVjAGOIPs=",
  "reading/c1.js": "sha256-ZudxQQcsTPejys55EPRWBbxco4P9/SH8FO5qNHRz+tw=",
  "reading/c2.js": "sha256-RWt8bI+3yihb8/HeNkj5aNV0jDF08S6hwc8Myj7L11c=",
- "shell.js": "sha256-WJcDc7wSbNtyB/zrOIw39NO9xJ1r8qYNt1AukTTL2zA=",
+ "shell.js": "sha256-LJNGizwqn1EBQr+TJD/PBR0LoO02CPnQYnVJMrkJ+gs=",
  "speaking/a1.js": "sha256-x3qxndnEKV+JmDM0fZXbWQanD9MYDZauRSxEznaHDwQ=",
  "speaking/a2.js": "sha256-i0NAWr7lGVbG8XX88ESaEdxVSlPETNCJ0ApdecE9Q/8=",
  "speaking/b1.js": "sha256-X/YOQUjORHajGme3PZ9xjEccaH5EJippJE2w2vhBbAY=",

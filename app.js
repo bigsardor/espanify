@@ -145,8 +145,8 @@ function webPlay(segs, o) {
   const done = f => { if (p.dead) return; p.dead = true; if (WP === p) WP = null; f(); };
   const next = () => {
     if (p.dead || p.paused) return; if (i >= q.length) return done(o.end);
-    const g = ++gen, k = q[i][1], vs = ss.getVoices().filter(v => /^es/i.test(v.lang)), u = p.u = new SpeechSynthesisUtterance(q[i][0]);
-    u.lang = 'es-ES'; u.rate = o.rate(); u.pitch = segs[k].pitch || 1; if (vs.length) u.voice = vs[(segs[k].voice || 0) % vs.length];
+    const g = ++gen, k = q[i][1], lg = segs[k].lang || 'es', vs = ss.getVoices().filter(v => String(v.lang).toLowerCase().split(/[-_]/)[0] === lg), u = p.u = new SpeechSynthesisUtterance(q[i][0]);
+    u.lang = { es: 'es-ES', ru: 'ru-RU', en: 'en-US', uz: 'uz-UZ' }[lg]; u.rate = o.rate(); u.pitch = segs[k].pitch || 1; if (vs.length) u.voice = vs[(segs[k].voice || 0) % vs.length];
     const live = () => g === gen && !p.dead && !p.paused;
     u.onstart = () => { if (live()) { started = true; if (o.line) o.line(k); } };
     u.onend = () => { if (live()) { i++; next(); } };
@@ -258,7 +258,7 @@ function weights() {
 }
 const DAYPLAN = [['v', 'g', 'l'], ['v', 'r', 'w'], ['v', 'g', 's'], ['v', 'l', 'r'], ['v', 'g', 'w'], ['m'], ['rev']];
 function dayBlocks(i) {
-  const p = DAYPLAN[i], w = weights();
+  const p = !S.lvl && DAYPLAN[i][0] === 'm' ? ['v', 'g', 'l'] : DAYPLAN[i], w = weights(); // A0 da mock hali erta
   if (p[0] === 'm') return [['m', S.daily]];
   if (p[0] === 'rev') return [['v', round5(S.daily * 0.6)], ['x', round5(S.daily * 0.4)]];
   const extra = S.worry === 'speak' && !p.includes('s') ? 5 : 0;
@@ -304,12 +304,12 @@ function genToday() {
 }
 
 /* ---------- navigatsiya ---------- */
-const NAV = [['home', 'Bosh sahifa'], ['learn', 'O\'rganish'], ['plan', 'Reja'], ['mock', 'Mocklar'], ['tracker', 'Treker'], ['board', 'Reyting']];
-const ROUTES = { home: vHome, learn: vLearn, grammar: vGrammar, reading: vReading, listening: vListening, writing: vWriting, speaking: vSpeaking, vocab: vVocab, dict: vDict, plan: vPlan, mock: vMock, tracker: vTracker, board: vBoard, app: vApp, verbs: vVerbs, cloze: vCloze, errors: vErrors, daily: vDaily };
+const NAV = [['home', 'Bosh sahifa'], ['learn', 'O\'rganish'], ['plan', 'Reja'], ['mock', 'Mocklar'], ['tracker', 'Treker'], ['board', window.TILMIRA_APP ? 'Natijam' : 'Reyting']];
+const ROUTES = { home: vHome, learn: vLearn, grammar: vGrammar, reading: vReading, listening: vListening, writing: vWriting, speaking: vSpeaking, vocab: vVocab, dict: vDict, plan: vPlan, mock: vMock, tracker: vTracker, board: vBoard, app: vApp, verbs: vVerbs, cloze: vCloze, errors: vErrors, daily: vDaily, audio: vAudio };
 function route() { const h = location.hash.slice(1).split('/')[0]; return ROUTES[h] ? h : 'home'; }
 function routeArg() { const p = location.hash.slice(1).split('/'); if (!ROUTES[p[0]]) return ''; try { return decodeURIComponent(p[1] || ''); } catch (e) { return ''; } }
 function navs(r) {
-  const cur = ['verbs', 'cloze', 'errors', 'daily'].includes(r) || r === 'vocab' || r === 'dict' || r === 'grammar' || r === 'reading' || r === 'listening' || r === 'writing' || r === 'speaking' ? 'learn' : r;
+  const cur = ['verbs', 'cloze', 'errors', 'daily', 'audio'].includes(r) || r === 'vocab' || r === 'dict' || r === 'grammar' || r === 'reading' || r === 'listening' || r === 'writing' || r === 'speaking' ? 'learn' : r;
   const a = (cls) => NAV.map(([k, l]) => '<a href="#' + k + '"' + (k === cur ? ' aria-current="page"' : '') + '>' + (cls ? I[k] : '') + '<span>' + (cls && k === 'home' ? 'Asosiy' : l) + '</span></a>').join('');
   $('#nav-top').innerHTML = a(false); $('#nav-bot').innerHTML = a(true);
 }
@@ -377,10 +377,10 @@ const PREV = {
 };
 const WHEN = { 30: '1 oy ichida', 90: '1–3 oy', 180: '3–6 oy', 365: '6 oydan ko\'proq', 0: 'Hali aniq emas' };
 const WORRY = {
-  fail: ['Imtihondan yiqilish', 'shield', 'Har shanba mock, yakshanba xatolar tahlili'],
+  fail: ['Imtihondan yiqilish', 'shield', 'A1 dan boshlab har shanba mock, yakshanba xatolar tahlili'],
   time: ['Vaqt yetmasligi', 'glass', 'Kunlik vaqtingizga sig\'adigan aniq vazifalar'],
   speak: ['Gapirishdan qo\'rqish', 'dots', 'Dushanbadan jumagacha qisqa monolog'],
-  motiv: ['Motivatsiya tez so\'nishi', 'battery', 'Streak, XP va haftalik reyting']
+  motiv: ['Motivatsiya tez so\'nishi', 'battery', window.TILMIRA_APP ? 'Streak, XP va kunlik maqsad' : 'Streak, XP va haftalik reyting']
 };
 const OBA = () => ({ exam: '', target: 0, exp: '', first: '', prev: '', weak: '', when: null, date: '', daily: 0, worry: '', nick: '' });
 const OB = { i: 0, phase: 'survey', a: OBA(), lv: 1, qi: 0, c: {}, tg: { g: [0, 0], v: [0, 0], r: [0, 0] }, warned: false, opts: null, res: null, bump: null, adv: 0, load: 0 };
@@ -420,8 +420,8 @@ const OSTEPS = [
   { id: 'daily', kind: 'pick', tight: true, es: '¿Cuánto tiempo al día?', q: 'Har kuni qancha vaqt ajrata olasiz?', sub: 'Kunlik vazifalar shu vaqtga sig\'adigan qilib tuziladi.',
     opts: () => [{ v: 10, l: '10 daqiqa', d: 'Kichik qadamlar' }, { v: 20, l: '20 daqiqa', d: 'Lug\'at + bitta mashq' }, { v: 30, l: '30 daqiqa', d: 'Bitta to\'liq bo\'lim' }, { v: 45, l: '45 daqiqa', d: 'Barqaror o\'sish' }, { v: 60, l: '1 soat', d: 'To\'liq mashg\'ulot' }, { v: 90, l: '1,5 soat', d: 'Intensiv tayyorgarlik' }] },
   { id: 'worry', kind: 'pick', es: '¿Qué te preocupa más?', q: 'Sizni nima ko\'proq xavotirga soladi?', sub: 'Rostini ayting — buni ham rejaga qo\'shamiz.',
-    opts: () => Object.entries(WORRY).map(([v, w]) => ({ v, l: w[0], ic: w[1] })) },
-  { id: 'nick', kind: 'name', es: '¿Cómo te llamas?', q: 'Sizni qanday chaqiraylik?', sub: 'Bu ism reytingda ko\'rinadi. Keyin o\'zgartirish mumkin.' },
+    opts: a => Object.entries(WORRY).filter(([v]) => v !== 'fail' || a.exam !== 'cefr').map(([v, w]) => ({ v, l: w[0], ic: w[1] })) },
+  { id: 'nick', kind: 'name', es: '¿Cómo te llamas?', q: 'Sizni qanday chaqiraylik?', sub: window.TILMIRA_APP ? 'Ism faqat shu qurilmada saqlanadi. Keyin o\'zgartirish mumkin.' : 'Bu ism reytingda ko\'rinadi. Keyin o\'zgartirish mumkin.' },
   { id: 'sum', kind: 'sum' }
 ];
 const val = (f, a) => typeof f === 'function' ? f(a) : f;
@@ -455,7 +455,7 @@ function vStart() {
       + '<span class="es">Aprende español a tu ritmo</span><h1>Ispan tilini o\'zingizga mos reja bilan o\'rganing</h1>'
       + '<p class="sub">Bir necha savolga javob bering — Espanify maqsadingiz, vaqtingiz va darajangizga qarab shaxsiy reja tuzadi.</p>'
       + '<div class="obhow">' + [['clip', 'Qisqa savolnoma', 'Imtihon, maqsad va vaqtingiz · 1 daqiqa'], ['target', 'Moslashuvchan daraja testi', 'Javoblaringizga qarab qiyinlashadi · 3–5 daqiqa'], ['cal', 'Shaxsiy reja', 'Kunlik vazifalar, mocklar va lug\'at']].map(([ic, t, d]) => '<div><span class="ic">' + oi(ic) + '</span><span><b>' + t + '</b><small>' + d + '</small></span></div>').join('') + '</div>'
-      + '<button class="btn big" data-a="obGo">Boshlash</button><p class="mut sm obnote">Ro\'yxatdan o\'tish shart emas: natijalar avtomatik saqlanadi.</p><p class="mut sm obnote">Sayt egasi: Sardor. Telegram: <a href="https://t.me/bigsardor" target="_blank" rel="noopener">@bigsardor</a></p></div>';
+      + (APP && appInside() ? '<p class="obbump"><b>Havola messenjer ichida ochilgan.</b> Natijalar yo\'qolmasligi uchun menyudan (⋮ yoki •••) «Brauzerda ochish»ni tanlang.</p>' : '') + '<button class="btn big" data-a="obGo">Boshlash</button><p class="mut sm obnote">Ro\'yxatdan o\'tish shart emas: natijalar avtomatik saqlanadi.</p><p class="mut sm obnote">Sayt egasi: Sardor. Telegram: <a href="https://t.me/bigsardor" target="_blank" rel="noopener">@bigsardor</a></p></div>';
   } else if (s.kind === 'pick') {
     const opts = s.opts(a);
     h = '<div class="obq"><span class="es" lang="es">' + esc(val(s.es, a)) + '</span><h1>' + esc(val(s.q, a)) + '</h1><p class="sub">' + esc(s.sub) + '</p>'
@@ -526,9 +526,9 @@ function vObRes() {
   const r = OB.res, a = OB.a, ex = obExamDate(), an = analysis(r.lvl, a.target, a.daily, ex.date, ex.approx);
   return '<div class="obw">' + obTop(100, '', closeBtn()) + '<div class="obmain"><div class="obq">'
     + '<span class="es">¡Enhorabuena!</span><h1>Darajangiz: ' + LV[r.lvl] + '</h1><p>' + levelText(r.lvl) + '</p>'
-    + (Object.keys(r.sk).length ? '<div class="obskills">' + Object.keys(r.sk).map(k => skillRow(SK[k], r.sk[k])).join('') + '</div>' : '')
+    + (Object.keys(r.sk).length ? '<div class="obskills">' + Object.keys(r.sk).map(k => skillRow(SK[k], r.sk[k])).join('') + '</div><p class="mut sm">' + SKNOTE + '</p>' : '')
     + (OB.bump ? '<p class="obbump">Maqsadingiz ' + LV[OB.bump] + ' edi, siz esa allaqachon ' + LV[r.lvl] + ' darajasidasiz — maqsadni ' + LV[a.target] + ' ga ko\'tardik.</p>' : '')
-    + '<div class="sum"><div><span>Yo\'l</span><b>' + LV[r.lvl] + ' → ' + LV[a.target] + '</b></div><div><span>Kerakli mashg\'ulot</span><b>≈ ' + an.hrs + ' soat</b></div><div><span>Kuniga ' + a.daily + ' daqiqa bilan</span><b>≈ ' + an.weeks + ' hafta</b></div>'
+    + '<div class="sum"><div><span>Yo\'l</span><b>' + LV[r.lvl] + ' → ' + LV[a.target] + '</b></div>' + (a.target > r.lvl + 1 ? '<div><span>Birinchi bosqich: ' + LV[r.lvl + 1] + '</span><b>≈ ' + analysis(r.lvl, r.lvl + 1, a.daily).weeks + ' hafta</b></div>' : '') + '<div><span>Kerakli mashg\'ulot</span><b>≈ ' + an.hrs + ' soat</b></div><div><span>Kuniga ' + a.daily + ' daqiqa bilan</span><b>≈ ' + an.weeks + ' hafta</b></div>'
     + (an.need != null ? '<div><span>' + (an.approx ? 'Tanlangan muddatga' : 'Imtihongacha') + ' (' + an.days + ' kun)</span><b' + (an.need > a.daily ? ' style="color:var(--bad)"' : '') + '>kuniga ' + an.need + ' daqiqa kerak</b></div>' : '') + '</div>'
     + (an.need != null && an.need > a.daily ? '<p class="obbump">Tanlangan vaqt maqsadga yetmaydi. Kunlik vaqtni oshirish yoki muddatni uzaytirish tavsiya etiladi — buni reja sahifasida o\'zgartirasiz.</p>' : '')
     + '<button class="btn big" data-a="obFinish">Shaxsiy rejamni ko\'rish</button></div></div></div>';
@@ -586,6 +586,7 @@ function obPick(x) {
 }
 
 /* ---------- komponentlar ---------- */
+const SKNOTE = 'Bu foizlar taxminiy: daraja testida har ko\'nikmaga bir nechta savol tushadi. Mocklardan keyin aniqlashadi.';
 function skillRow(name, v) {
   return '<div class="skill"><span>' + name + '</span>' + (v == null ? '<span class="mut sm" style="grid-column:span 2">hali tekshirilmagan</span>' : '<div class="bar"><i style="width:' + clamp(v, 0, 100) + '%"></i></div><b>' + v + '%</b>') + '</div>';
 }
@@ -642,13 +643,14 @@ function vHome() {
     + '<a class="deck" href="#daily" style="text-decoration:none"><span class="tag gold">' + (S.pr.dq.d === t ? 'Bugun bajarildi' : 'Har kuni') + '</span><h3>Kunlik 10 savol</h3><span class="mut sm">' + (S.pr.dq.d === t ? 'Natija: ' + S.pr.dq.ok + ' / ' + S.pr.dq.n + '. Ertaga yangi savollar.' : 'So\'z, fe\'l va eski xatolaringiz aralash, taxminan 5 daqiqa') + '</span></a>'
     + (S.pr.e.length ? '<a class="deck" href="#errors" style="text-decoration:none"><span class="tag red">Xatolar daftari</span><h3>' + S.pr.e.length + ' ta savol</h3><span class="mut sm">' + (prDue().length ? prDue().length + ' tasini bugun qayta yeching' : 'Bugun takrorlash yo\'q') + '</span></a>' : '')
     + '<a class="deck" href="#vocab" style="text-decoration:none"><span class="tag">' + esc(nd.lv) + '</span><h3>Lug\'at: ' + esc(nd.n) + '</h3><span class="mut sm">' + (due ? due + ' ta karta takrorlashni kutmoqda' : 'Yangi so\'zlarni o\'rganing') + '</span><div class="bar g"><i style="width:' + mastery(nd) + '%"></i></div></a>'
-    + '<a class="deck" href="#mock" style="text-decoration:none"><span class="tag red">Mock</span><h3>' + esc(ex ? ex.name : 'Mock') + '</h3><span class="mut sm">' + (S.run ? 'Tugallanmagan mock bor — davom eting' : 'Vaqt bilan to\'liq sinov') + '</span></a>'
+    + '<a class="deck" href="#audio" style="text-decoration:none"><span class="tag gold">Audio</span><h3>Qo\'lsiz audio dars</h3><span class="mut sm">Eshiting, ovoz chiqarib ayting, tekshiring. Yo\'lda ham bo\'ladi, 3 daqiqadan boshlab</span></a>'
+    + (!S.lvl && !S.run && !S.mocks.length ? '' : '<a class="deck" href="#mock" style="text-decoration:none"><span class="tag red">Mock</span><h3>' + esc(ex ? ex.name : 'Mock') + '</h3><span class="mut sm">' + (S.run ? 'Tugallanmagan mock bor — davom eting' : 'Vaqt bilan to\'liq sinov') + '</span></a>')
     + (gr ? '<a class="deck" href="#grammar/' + gr.id + '" style="text-decoration:none"><span class="tag gold">Grammatika · ' + GLV[gr.lv] + '</span><h3>' + esc(gr.t) + '</h3><span class="mut sm">' + (gr.hard ? 'Bu mavzu sizga qiyin bo\'lyapti — qoidani takrorlang va xatolar ustida ishlang' : 'Keyingi mavzu: qoida, misollar, mashqlar va yakuniy test') + '</span></a>'
       : '<a class="deck" href="#learn" style="text-decoration:none"><span class="tag gold">Grammatika</span><h3>' + esc(gramTopic(S.start ? diffD(S.start, t) : 0)) + '</h3><span class="mut sm">Darajangizdagi mavzu (' + gramLevel() + ')</span></a>')
     + (rc ? '<a class="deck" href="#reading/' + esc(rc.id) + '" style="text-decoration:none"><span class="tag">O\'qish · ' + GLV[rc.lv] + '</span><h3 lang="es">' + esc(rc.t) + '</h3><span class="mut sm">' + (rc.why === 'recPart' ? 'Boshlagan matningiz: savollarni yakunlang' : rc.why === 'recRe' ? 'Natija 80% dan past: qayta o\'qib ko\'ring' : esc(RGEN[rc.g][0]) + ' · ' + esc((RCN[rc.c] || [rc.c])[0]) + ' · taxminan ' + rMin(rc.lv, rc.wc) + ' daqiqa') + '</span></a>' : '')
     + '</div></section>'
-    + '<section class="wrap band"><div class="grid g2"><div class="card"><h2>Ko\'nikmalar tahlili</h2>' + Object.keys(SK).map(k => skillRow(SK[k], S.sk[k])).join('') + '<p class="mut sm">Daraja testi va mock natijalari asosida yangilanadi.</p></div>'
-    + '<div class="card"><h2>So\'nggi mocklar</h2>' + (last.length ? last.map(m => { const e = H.MOCKS.find(x => x.id === m.ex); return '<div class="task" style="grid-template-columns:minmax(0,1fr) auto"><div><b>' + esc(e ? e.name : m.ex) + '</b><div class="mut sm">' + fmtD(m.at) + ' · ' + esc(m.label) + '</div></div><b>' + esc(m.total) + '</b></div>'; }).join('') : '<div class="empty">Hali mock topshirilmagan. Birinchisini sinab ko\'ring!</div>') + '</div></div></section>';
+    + '<section class="wrap band"><div class="grid g2"><div class="card"><h2>Ko\'nikmalar tahlili</h2>' + Object.keys(SK).map(k => skillRow(SK[k], S.sk[k])).join('') + '<p class="mut sm">' + (S.mocks.length ? 'Daraja testi va mock natijalari asosida yangilanadi.' : SKNOTE) + '</p></div>'
+    + '<div class="card"><h2>So\'nggi mocklar</h2>' + (last.length ? last.map(m => { const e = H.MOCKS.find(x => x.id === m.ex); return '<div class="task" style="grid-template-columns:minmax(0,1fr) auto"><div><b>' + esc(e ? e.name : m.ex) + '</b><div class="mut sm">' + fmtD(m.at) + ' · ' + esc(m.label) + '</div></div><b>' + esc(m.total) + '</b></div>'; }).join('') : '<div class="empty">' + (S.lvl ? 'Hali mock topshirilmagan. Birinchisini sinab ko\'ring!' : 'Birinchi mockni A1 mavzularidan keyin topshirasiz.') + '</div>') + '</div></div></section>';
 }
 
 /* ---------- reja ---------- */
@@ -669,13 +671,14 @@ function vPlan() {
     return '<div class="st' + (i === Math.min(S.lvl + 1, 6) || (S.lvl === S.target && i === S.lvl) ? ' now' : '') + '"><div class="lv">' + LV[i] + '</div><div><b>' + (i <= S.lvl ? 'Mustahkamlash' : '≈ ' + wk + '-haftagacha') + '</b><span class="mut sm"> · ' + (i <= S.lvl ? 'takrorlash' : h + ' soat') + '</span><ul>' + ((H.GCAT && H.GCAT[LV[i]]) || []).map(g => '<li>' + (gReady(LV[i]) ? '<a href="#grammar/' + g[0] + '">' + esc(g[1]) + '</a>' : esc(g[1])) + '</li>').join('') + '</ul></div></div>';
   }).join('');
   return '<section class="wrap band"><span class="tag red">' + esc(GOALS[S.goal]) + '</span><h1 style="margin-top:10px">' + LV[S.lvl] + ' → ' + LV[S.target] + ': ' + (a.weeks ? '≈ ' + a.weeks + ' hafta' : 'maqsadga yetgansiz') + '</h1>'
+    + (S.target > S.lvl + 1 ? '<p><b>Birinchi bosqich: ' + LV[S.lvl + 1] + ', ≈ ' + analysis(S.lvl, S.lvl + 1, S.daily).weeks + ' hafta.</b></p>' : '')
     + '<p class="mut" style="max-width:70ch">Taxminan ' + a.hrs + ' soat mashg\'ulot kerak (CEFR bo\'yicha o\'rtacha o\'quv soatlari asosida). Kuniga ' + S.daily + ' daqiqa — haftasiga ' + String(Math.round(S.daily * 7 / 60 * 10) / 10).replace('.', ',') + ' soat.'
     + (a.need != null ? (a.approx ? ' Tanlangan muddatgacha taxminan ' : ' Imtihongacha ') + a.days + ' kun: kuniga <b>' + a.need + ' daqiqa</b> kerak' + (a.need > S.daily ? ', ya\'ni hozirgi vaqtingiz yetmaydi.' : ' — reja bunga sig\'adi.') : (pd.date && a.days != null && a.days <= 0 ? (pd.approx ? ' Tanlangan muddat' : ' Imtihon sanasi') + ' o\'tib ketgan — yangilang.' : '')) + '</p>'
     + '<div class="grid g2" style="margin-top:18px"><div class="card"><h2>Tahlil</h2>' + Object.keys(SK).map(k => skillRow(SK[k], S.sk[k])).join('')
     + '<h3 style="margin-top:14px">Ustida ishlash kerak</h3><ul>' + (selfWeak ? '<li><b>' + SK[selfWeak] + '</b>' + (S.sk[selfWeak] != null ? ' — ' + S.sk[selfWeak] + '%' : '') + ': o\'zingiz eng qiyin deb belgilagansiz, jadvalda unga qo\'shimcha vaqt ajratildi.</li>' : '')
-    + (weak.length ? weak.map(k => '<li><b>' + SK[k] + '</b> — ' + S.sk[k] + '%: rejada bu ko\'nikmaga ko\'proq vaqt ajratildi.</li>').join('') : selfWeak ? '' : '<li>O\'lchangan ko\'nikmalar yaxshi darajada. Mustahkamlashda davom eting.</li>')
+    + (weak.length ? weak.map(k => '<li><b>' + SK[k] + '</b> — ' + S.sk[k] + '%: rejada bu ko\'nikmaga ko\'proq vaqt ajratildi.</li>').join('') : selfWeak || !known.length ? '' : '<li>O\'lchangan ko\'nikmalar yaxshi darajada. Mustahkamlashda davom eting.</li>')
     + (WORRY[S.worry] ? '<li><b>' + WORRY[S.worry][0] + '</b> — rejada: ' + WORRY[S.worry][2].charAt(0).toLowerCase() + WORRY[S.worry][2].slice(1) + '.</li>' : '')
-    + (unknown.length ? '<li>' + unknown.map(k => SK[k]).join(', ') + ' hali o\'lchanmagan — bitta mock topshiring.</li>' : '') + '</ul>'
+    + (unknown.length ? '<li>' + unknown.map(k => SK[k]).join(', ') + ' hali o\'lchanmagan. ' + (S.lvl ? 'Bitta mock topshirsangiz, aniqlashadi.' : 'Avval A1 darslaridan boshlang, mockni A1 mavzularidan keyin topshirasiz.') + '</li>' : '') + '</ul>'
     + (SAMPLE ? '<button class="btn gold" data-a="aiPlan" ' + (aiPlan.busy ? 'disabled' : '') + '>' + (aiPlan.busy ? 'Tahlil qilinmoqda…' : 'AI murabbiy tahlili') + '</button>' : '')
     + (aiPlan.err ? '<p class="mut sm">' + esc(aiPlan.err) + '</p>' : '') + '<div id="ai-plan" class="ai" style="margin-top:12px"></div></div>'
     + '<div class="card"><h2>Sozlamalar</h2><form id="f-plan" class="grid">'
@@ -1110,11 +1113,20 @@ function vBoard() {
   rows.sort((a, b) => b[key] - a[key]);
   rows = rows.slice(0, 100);
   if (!rows.includes(me)) rows.push(me);
+  if (APP) { // ilovada umumiy reyting yo'q: shaxsiy natijalar
+    const t = today(), dd = [6, 5, 4, 3, 2, 1, 0].map(i => addD(t, -i)), mx = Math.max(1, ...dd.map(d => S.days[d] || 0));
+    const st = (n, l) => '<div class="card prst"><b>' + n + '</b><span class="mut sm">' + l + '</span></div>';
+    return '<section class="hero band"><div class="wrap"><div><h1>Natijalarim</h1><p>Har kuni ozgina mashq qiling: streak uzilmasa, natija tez ko\'rinadi.</p><div class="stats"><div class="st"><b>' + me.wxp + '</b><span>shu hafta XP</span></div><div class="st"><b>' + me.st + '</b><span>kunlik streak</span></div><div class="st"><b>' + S.st.best + '</b><span>eng uzun streak</span></div></div></div>'
+      + '<form id="f-nick" class="card" style="color:var(--ink)"><label class="f" for="b-nick">Ismingiz<input type="text" id="b-nick" maxlength="24" value="' + esc(S.nick) + '"></label><button class="btn" type="submit" style="margin-top:10px">Saqlash</button></form></div></section>'
+      + '<section class="wrap band"><h2>So\'nggi 7 kun</h2><div class="card myweek">' + dd.map(d => '<div><b class="sm">' + (S.days[d] || 0) + '</b><i style="height:' + Math.max(3, Math.round((S.days[d] || 0) / mx * 90)) + 'px"></i><span class="mut sm">' + WD[wday(d)] + '</span></div>').join('') + '</div>'
+      + '<h2 style="margin-top:24px">Jami</h2><div class="prsts">' + st(S.xp, 'XP') + st(wLearned(), 'yodlangan so\'z') + st(gReadyIds().filter(id => (gGet(id) || {}).tp).length, 'yakunlangan mavzu') + st(S.mocks.length, 'topshirilgan mock') + st(S.tasks.filter(x => x.done).length, 'bajarilgan vazifa') + st(S.pr.dq.c || 0, 'kunlik 10 savol') + '</div>'
+      + '<p class="mut sm" style="margin-top:16px">Boshqa o\'quvchilar bilan umumiy reyting faqat Claude\'dagi saytda ishlaydi.</p></section>';
+  }
   const pos = rows.indexOf(me) + 1;
   return '<section class="hero band"><div class="wrap"><div><h1>Reyting</h1><p>Haftalik reyting har dushanba yangilanadi. XP to\'plang: kartalar, testlar, mocklar va vazifalar.</p><div class="stats"><div class="st"><b>#' + pos + '</b><span>sizning o\'rningiz</span></div><div class="st"><b>' + me.wxp + '</b><span>shu hafta XP</span></div><div class="st"><b>' + me.st + '</b><span>streak</span></div></div></div>'
     + '<form id="f-nick" class="card" style="color:var(--ink)"><label class="f" for="b-nick">Reytingdagi ismingiz<input type="text" id="b-nick" maxlength="24" value="' + esc(S.nick) + '"></label><button class="btn" type="submit" style="margin-top:10px">Saqlash</button></form></div></section>'
     + '<section class="wrap band"><div class="tabs" role="group" aria-label="Reyting turi">' + [['week', 'Shu hafta'], ['all', 'Umumiy XP'], ['streak', 'Streak']].map(([k, l]) => '<button data-a="bf" data-x="' + k + '" aria-pressed="' + (BF === k) + '">' + l + '</button>').join('') + '</div>'
-    + (dbReady ? '' : '<p class="mut sm">' + (APP ? 'Umumiy reyting hozircha faqat Claude\'dagi saytda ishlaydi. Bu yerda sizning natijangiz ko\'rsatiladi.' : 'Reyting serverga ulanmoqda yoki bu ko\'rinishda mavjud emas — hozircha faqat sizning natijangiz ko\'rsatiladi.') + '</p>')
+    + (dbReady ? '' : '<p class="mut sm">' + 'Reyting serverga ulanmoqda yoki bu ko\'rinishda mavjud emas — hozircha faqat sizning natijangiz ko\'rsatiladi.' + '</p>')
     + '<div class="scroll"><table><thead><tr><th>#</th><th>Ism</th><th>Daraja</th><th>' + (BF === 'week' ? 'Hafta XP' : BF === 'streak' ? 'Streak' : 'Jami XP') + '</th></tr></thead><tbody>'
     + rows.map((x, i) => '<tr class="' + (x === me ? 'me' : '') + '"><td class="rank">' + (i + 1) + '</td><td>' + esc(x.nick) + (x === me ? ' (siz)' : '') + '</td><td>' + esc(x.lvl) + '</td><td><b>' + x[key] + '</b></td></tr>').join('') + '</tbody></table></div></section>';
 }
@@ -3736,6 +3748,7 @@ spResume();
 const PRL = {
   verbs: ['Fe\'l mashqi', 'Тренажёр глаголов', 'Verb trainer'], cloze: ['Gapda so\'z', 'Слово в предложении', 'Words in sentences'],
   errors: ['Xatolar daftari', 'Тетрадь ошибок', 'Mistakes notebook'], daily: ['Kunlik 10 savol', '10 вопросов дня', 'Daily 10 questions'],
+  audio: ['Qo\'lsiz audio dars', 'Аудиоурок без рук', 'Hands-free audio lesson'], alead: ['Quloqchin taqing va ekranga qaramasdan o\'rganing. Avval savolni eshitasiz, pauzada ispanchasini ovoz chiqarib aytasiz, keyin to\'g\'ri javob yangraydi.', 'Наденьте наушники и учитесь, не глядя на экран. Сначала звучит фраза, в паузе вы вслух говорите её по-испански, затем слышите верный ответ.', 'Put on your headphones and learn without looking at the screen. You hear a prompt, say it aloud in Spanish during the pause, then hear the right answer.'],
   learn: ['O\'rganish', 'Учёба', 'Learn'], start: ['Boshlash', 'Начать', 'Start'], check: ['Tekshirish', 'Проверить', 'Check'], next: ['Keyingisi', 'Дальше', 'Next'], finish: ['Yakunlash', 'Завершить', 'Finish'],
   exit: ['Chiqish', 'Выйти', 'Exit'], right: ['To\'g\'ri!', 'Верно!', 'Correct!'], wrong: ['Noto\'g\'ri', 'Неверно', 'Not quite'], ans: ['To\'g\'ri javob', 'Правильный ответ', 'Correct answer'],
   acc: ['Harflar to\'g\'ri, lekin urg\'u belgisiga e\'tibor bering.', 'Буквы верные, но обратите внимание на знак ударения.', 'The letters are right, but watch the accent mark.'],
@@ -3819,6 +3832,7 @@ function prFix(o) {
   o.e = (Array.isArray(o.e) ? o.e : []).filter(x => x && typeof x.m === 'string' && /^\d+-\d+-\d+$/.test(x.k)).slice(0, 200);
   o.ten = (Array.isArray(o.ten) ? o.ten : []).filter(t => Number.isInteger(t) && t >= 0 && t < 10);
   if (!['A1', 'A2', 'B1', 'B2'].includes(o.lv)) o.lv = '';
+  o.hf = hfFix(o.hf);
   o.mode = o.mode === 'pick' ? 'pick' : 'type'; o.cm = o.cm === 'type' ? 'type' : 'pick'; o.vos = o.vos === 0 ? 0 : 1; o.fx = Number(o.fx) || 0;
   if (!o.dq || typeof o.dq !== 'object') o.dq = { d: '', ok: 0, n: 0, c: 0 };
   return o;
@@ -4068,6 +4082,7 @@ function vDaily() {
   return pSec(pCrumb('daily') + pHead('daily', 'dlead') + b);
 }
 const prCards = () => [
+  ['audio', 'gold', 'A1–C2 · 612 ibora', 'Yo\'lda yoki uy ishlari paytida: savolni eshiting, ispanchasini ovoz chiqarib ayting, javobni tekshiring.', '3 daqiqadan boshlab'],
   ['daily', 'gold', prs().dq.d === today() ? 'Bugun bajarildi' : 'Har kuni', 'So\'z, fe\'l va eski xatolaringiz aralash: 5 daqiqalik takrorlash.', prs().dq.d === today() ? 'Natija: ' + prs().dq.ok + ' / ' + prs().dq.n : '+15 XP qo\'shimcha'],
   ['verbs', 'gold', 'A1–B2 · 167 fe\'l', 'Fe\'lni 10 ta zamonda tuslang. Xato qilgan shakllaringiz ertaroq qaytadi.', prKnown() + ' ta shakl to\'plami o\'zlashtirildi'],
   ['cloze', 'gold', 'A0–C1', 'Tushib qolgan so\'zni tayyor gap ichida toping. So\'z kontekst bilan birga yodda qoladi.', 'Kartalar bilan bitta takrorlash jadvali'],
@@ -4164,6 +4179,171 @@ document.addEventListener('keydown', e => {
 window.addEventListener('hashchange', () => { if (QZ && route() !== QZ.kind) QZ = null; });
 /* /PRACTICE-ENGINE */
 
+/* HF-ENGINE */
+/* Qo'lsiz audio dars (#audio): savol, o'ylash pauzasi, ispancha javob. Iboralar grammatika mavzularining
+   tekshirilgan misollaridan (t.ex) olinadi. Sozlama va eshitilganlar: S.pr.hf */
+const HFL = {
+  topic: ['Mavzu', 'Тема', 'Topic'], mix: ['Aralash mavzular', 'Все темы вперемешку', 'Mixed topics'], how: ['Usul', 'Способ', 'Method'],
+  rec: ['Eslab aytish', 'Вспомнить и сказать', 'Recall and say'], sha: ['Ortidan takrorlash', 'Повторять за диктором', 'Listen and repeat'],
+  recN: ['Tarjimasini eshitasiz, ispanchasini o\'zingiz aytasiz.', 'Звучит перевод, испанскую фразу говорите вы.', 'You hear the translation and say the Spanish yourself.'],
+  shaN: ['Hammasi ispancha: eshitasiz va pauzada takrorlaysiz.', 'Всё по-испански: слушаете и повторяете в паузе.', 'All in Spanish: listen, then repeat in the pause.'],
+  voice: ['Savol tili', 'Язык подсказки', 'Prompt language'], noVoice: ['Bu qurilmada o\'zbekcha ovoz yo\'q, shuning uchun savol ruscha yoki inglizcha o\'qiladi. O\'zbekchasi ekranda ko\'rinadi.', 'На этом устройстве нет узбекского голоса, поэтому подсказка звучит по-русски или по-английски.', 'This device has no Uzbek voice, so prompts are read in Russian or English.'],
+  count: ['Iboralar soni', 'Количество фраз', 'Number of phrases'], pause: ['O\'ylash vaqti', 'Время на ответ', 'Thinking time'], p0: ['Qisqa', 'Короткое', 'Short'], p1: ['O\'rtacha', 'Среднее', 'Medium'], p2: ['Uzun', 'Длинное', 'Long'],
+  min: ['daqiqa', 'мин', 'min'], heard: ['eshitilgan ibora', 'фраз прослушано', 'phrases heard'], screen: ['Dars paytida ekran yoniq turadi: ekran o\'chsa, ko\'p telefonlarda ovoz ham to\'xtaydi.', 'Во время урока экран не гаснет: на многих телефонах звук пропадает вместе с экраном.', 'The screen stays on during the lesson: on many phones the sound stops when it goes off.'],
+  q: ['Tinglang', 'Слушайте', 'Listen'], think: ['Ispanchasini ayting', 'Скажите по-испански', 'Say it in Spanish'], a: ['To\'g\'ri javob', 'Верный ответ', 'The answer'], echo: ['Ovoz chiqarib takrorlang', 'Повторите вслух', 'Repeat aloud'], gap: ['Keyingi ibora', 'Следующая фраза', 'Next phrase'], paused: ['To\'xtatildi', 'Пауза', 'Paused'],
+  stop: ['To\'xtatish', 'Пауза', 'Pause'], go: ['Davom etish', 'Продолжить', 'Resume'], prev: ['Oldingi', 'Назад', 'Previous'], again: ['Qayta', 'Ещё раз', 'Repeat'], hard: ['Qiyin ibora', 'Трудная фраза', 'Hard phrase'], show: ['Javob pauzadan keyin ochiladi', 'Ответ появится после паузы', 'The answer appears after the pause'],
+  done: ['Audio dars tugadi', 'Аудиоурок завершён', 'Lesson complete'], doneN: ['ta ibora mashq qilindi', 'фраз отработано', 'phrases practised'], hardN: ['Qiyin deb belgilangan iboralar keyingi darsda birinchi bo\'lib chiqadi.', 'Отмеченные как трудные фразы придут первыми в следующем уроке.', 'Phrases marked as hard come first in your next lesson.'], more: ['Yana bitta dars', 'Ещё один урок', 'Another lesson'], set: ['Sozlamalar', 'Настройки', 'Settings'],
+  none: ['Bu brauzerda ovoz chiqarib bo\'lmaydi. Chrome, Edge yoki Safari\'da ochib ko\'ring.', 'В этом браузере нет озвучивания. Откройте в Chrome, Edge или Safari.', 'This browser cannot speak. Try Chrome, Edge or Safari.'], fail: ['Ovoz chiqmadi. Telefon ovozini tekshirib, «Davom etish» tugmasini bosing.', 'Звук не воспроизвёлся. Проверьте громкость и нажмите «Продолжить».', 'No sound came out. Check the volume and press Resume.']
+};
+const hfl = k => esc(tri(HFL[k]));
+const HFN = [8, 15, 25], HFLV = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+let HF = null;
+// holat yuklanganda, pastdagi const lardan oldin chaqiriladi: shuning uchun qiymatlar shu yerda yozilgan
+function hfFix(o) {
+  o = o && typeof o === 'object' && !Array.isArray(o) ? o : {};
+  if (!['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].includes(o.lv)) o.lv = ''; if (typeof o.t !== 'string') o.t = '';
+  o.m = o.m === 'sha' ? 'sha' : 'rec'; if (!['uz', 'ru', 'en'].includes(o.q)) o.q = '';
+  if (![8, 15, 25].includes(o.n)) o.n = 8; if (![0, 1, 2].includes(o.p)) o.p = 1;
+  if (!o.h || typeof o.h !== 'object' || Array.isArray(o.h)) o.h = {};
+  for (const k in o.h) if (!Number.isInteger(o.h[k]) || o.h[k] < 0) delete o.h[k];
+  o.x = (Array.isArray(o.x) ? o.x : []).filter(k => typeof k === 'string' && /^[\w-]+:\d+$/.test(k)).slice(0, 60);
+  return o;
+}
+const hfs = () => S.pr.hf;
+const hfLv = () => hfs().lv || LV[clamp(S.lvl, 1, 6)];
+const hfVoices = () => { try { return window.speechSynthesis ? window.speechSynthesis.getVoices() : []; } catch (e) { return []; } };
+const hfHas = l => hfVoices().some(v => String(v.lang).toLowerCase().split(/[-_]/)[0] === l);
+// ovozlar ro'yxati bo'sh bo'lsa (ayrim Android brauzerlari), rus va ingliz ovozi bor deb olamiz, o'zbekcha faqat aniq bo'lsa
+const hfCan = l => hfHas(l) || (l !== 'uz' && (!hfVoices().length || (!!TTS && !hfHas('es'))));
+function hfQ() { const w = hfs().q || S.glang; return [w, 'ru', 'en'].find(hfCan) || ''; }
+const hfMode = () => hfs().m === 'rec' && hfQ() ? 'rec' : 'sha';
+/* shu daraja (va mavzu) iboralari */
+function hfPool() {
+  const ts = gTopics(hfLv()) || [], one = ts.filter(t => t.id === hfs().t);
+  return (one.length ? one : ts).flatMap(t => (t.ex || []).map((e, i) => ({ k: t.id + ':' + i, t: t.id, i, es: e[1], tr: e.slice(2, 5) })));
+}
+const hfHeard = x => !!((hfs().h[x.t] || 0) & (1 << x.i));
+const hfSpoken = s => String(s).replace(/\s*\([^)]*\)/g, '').trim();
+function hfPick() {
+  const all = hfPool(), hard = all.filter(x => hfs().x.includes(x.k)).slice(0, Math.ceil(hfs().n / 2)), rest = all.filter(x => !hard.includes(x));
+  return hard.concat(shuffle(rest.filter(x => !hfHeard(x))), shuffle(rest.filter(hfHeard))).slice(0, hfs().n);
+}
+/* har ibora uchta yangisidan keyin yana bir marta qaytadi */
+function hfOrder(n) {
+  const q = []; for (let k = 0; k < n; k++) { q.push([k, 0]); if (k >= 3) q.push([k - 3, 1]); }
+  for (let k = Math.max(0, n - 3); k < n; k++) q.push([k, 1]);
+  return q;
+}
+const hfThink = es => Math.round((1300 + es.length * 85) * [0.7, 1, 1.6][hfs().p]);
+function hfSteps() {
+  const [k, rep] = HF.q[HF.i], x = HF.it[k], es = ['say', x.es, 'es', 'a'], w = hfThink(x.es);
+  const body = HF.m === 'rec' ? [['say', hfSpoken(x.tr[['uz', 'ru', 'en'].indexOf(HF.ql)]), HF.ql, 'q'], ['wait', w, '', 'think'], es] : [['say', x.es, 'es', 'q'], ['wait', w, '', 'echo'], es];
+  if (!rep) body.push(['wait', Math.round(w * 0.8), '', 'echo'], es);
+  return body.concat([['wait', 900, '', 'gap']]);
+}
+function hfHush() { if (!HF) return; HF.gen++; clearTimeout(HF.tm); clearTimeout(HF.wd); if (HF.web) webStop(); else if (HF.tts && TTS) TTS.stop().catch(() => {}); HF.web = HF.tts = false; }
+function hfSay(text, lang, ok, bad) {
+  const g = HF.gen, live = f => () => { if (HF && HF.gen === g) { clearTimeout(HF.wd); HF.web = HF.tts = false; f(); } }, rate = lang === 'es' ? (HF.lv < 'B' ? 0.85 : 0.95) : 1;
+  // ovoz tugaganini aytmaydigan brauzerda dars osilib qolmasin
+  HF.wd = setTimeout(live(() => { webStop(); ok(); }), 5000 + text.length * 200);
+  const web = () => { HF.web = true; if (!webPlay([{ text, lang }], { rate: () => rate, end: live(ok), fail: live(bad) })) { HF.web = false; live(bad)(); } };
+  if (!TTS || hfHas(lang)) return web();
+  if (WP) webStop();
+  HF.tts = true; TTS.speak(text, { language: lang, rate }).then(live(ok)).catch(e => { if (HF && HF.gen === g) { HF.tts = false; if (e && (e.code === 'stopped' || e.code === 'no_gesture')) { clearTimeout(HF.wd); hfPause(); } else web(); } });
+}
+function hfRun() {
+  if (!HF || HF.done) return; hfHush(); HF.on = true; HF.err = false;
+  const st = hfSteps(), s = st[HF.s], next = () => {
+    if (s[3] === 'a') { HF.open = true; HF.ok.add(HF.q[HF.i][0]); }
+    HF.s++; if (HF.s >= st.length) { HF.i++; HF.s = 0; HF.open = false; if (HF.i >= HF.q.length) return hfDone(); }
+    hfRun();
+  };
+  if (s[3] === 'a' || (HF.m === 'sha')) HF.open = true;
+  HF.ph = s[3]; HF.ms = s[0] === 'wait' ? s[1] : 0; hfPaint(); hfAwake();
+  if (s[0] === 'wait') { const g = HF.gen; HF.tm = setTimeout(() => { if (HF && HF.gen === g) next(); }, s[1]); }
+  else hfSay(s[1], s[2], next, () => { hfPause(); HF.err = true; hfPaint(); });
+}
+function hfPause() { if (!HF || HF.done) return; hfHush(); HF.on = false; hfPaint(); hfAwake(); }
+function hfGo(d) { if (!HF || HF.done) return; HF.i = clamp(HF.i + d, 0, HF.q.length); HF.s = 0; HF.open = false; if (HF.i >= HF.q.length) { hfHush(); hfDone(); } else hfRun(); }
+function hfStop() { if (!HF) return; hfHush(); HF = null; hfAwake(); }
+function hfDone() {
+  hfHush(); HF.done = true; HF.on = false; hfAwake();
+  const o = hfs(), hit = HF.it.filter((x, k) => HF.ok.has(k));
+  hit.forEach(x => { o.h[x.t] = (o.h[x.t] || 0) | (1 << x.i); });
+  o.x = o.x.filter(k => !hit.some(x => x.k === k)).concat([...HF.hard]).slice(-60);
+  if (hit.length >= HF.it.length * 0.7) { addXP(10, 'audio dars'); tAuto('s'); }
+  save(); render(); window.scrollTo(0, 0);
+}
+/* dars paytida ekran o'chmasin */
+let HFW = null;
+function hfAwake() {
+  const on = !!(HF && HF.on && !HF.done);
+  if (!on) { if (HFW) { const l = HFW; HFW = null; if (l.release) l.release().catch(() => {}); } return; }
+  if (HFW || !navigator.wakeLock || document.visibilityState !== 'visible') return;
+  const me = HFW = {}; navigator.wakeLock.request('screen').then(l => { if (HFW !== me) { l.release().catch(() => {}); return; } HFW = l; l.addEventListener('release', () => { if (HFW === l) HFW = null; }); }).catch(() => { if (HFW === me) HFW = null; });
+}
+document.addEventListener('visibilitychange', hfAwake);
+window.addEventListener('pagehide', () => { if (HF && HF.on) hfPause(); });
+window.addEventListener('hashchange', () => { if (route() !== 'audio') hfStop(); });
+try { window.speechSynthesis.addEventListener('voiceschanged', () => { if (route() === 'audio' && S.placed && !HF) render(); }); } catch (e) { /* eski brauzer */ }
+
+const HFI = {
+  pause: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',
+  play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>'
+};
+const hfPlayIn = () => (HF.on ? HFI.pause : HFI.play) + '<span>' + hfl(HF.on ? 'stop' : 'go') + '</span>';
+function hfBody() {
+  const x = HF.it[HF.q[HF.i][0]], wait = HF.on && HF.ms && HF.ph !== 'gap';
+  return '<p class="hfph" role="status">' + hfl(HF.on ? HF.ph : 'paused') + '</p><div class="hfbar">' + (wait ? '<i style="animation-duration:' + HF.ms + 'ms"></i>' : '') + '</div>'
+    + '<p class="hftr">' + esc(tri(x.tr)) + '</p><p class="hfes" lang="es">' + (HF.open ? esc(x.es) : '<span class="mut sm" lang="' + S.glang + '">' + hfl('show') + '</span>') + '</p>' + (HF.err ? '<p class="hferr" role="alert">' + hfl('fail') + '</p>' : '');
+}
+function hfPaint() {
+  const b = $('#hf-body'); if (!b || !HF || HF.done) return;
+  b.innerHTML = hfBody(); $('#hf-play').innerHTML = hfPlayIn(); $('#hf-n').textContent = (HF.i + 1) + ' / ' + HF.q.length; $('#hf-pr').style.width = Math.round(HF.i / HF.q.length * 100) + '%';
+  $('#hf-hard').setAttribute('aria-pressed', String(HF.hard.has(HF.it[HF.q[HF.i][0]].k)));
+}
+function vAudio() {
+  const o = hfs(), lv = hfLv();
+  if (HF && HF.done) {
+    const row = x => '<li' + (HF.hard.has(x.k) ? ' class="hard"' : '') + '><div><b lang="es">' + esc(x.es) + '</b><span class="mut sm">' + esc(tri(x.tr)) + '</span></div>' + gSpk(x.es) + '</li>';
+    return pSec(pCrumb('audio') + '<div class="card hfcard"><h1>' + hfl('done') + '</h1><p><b>' + HF.ok.size + '</b> ' + hfl('doneN') + '</p>' + (HF.hard.size ? '<p class="mut sm">' + hfl('hardN') + '</p>' : '')
+      + '<div class="row hfend"><button class="btn gold" data-a="hfGo">' + hfl('more') + '</button><button class="btn ghost" data-a="hfExit">' + hfl('set') + '</button></div><ul class="hflist">' + HF.it.filter(x => HF.hard.has(x.k)).concat(HF.it.filter(x => !HF.hard.has(x.k))).map(row).join('') + '</ul></div>');
+  }
+  if (HF) return pSec('<div class="hftop"><button class="btn sm ghost" data-a="hfExit">' + pl('exit') + '</button><span id="hf-n">' + (HF.i + 1) + ' / ' + HF.q.length + '</span></div><div class="bar g"><i id="hf-pr" style="width:' + Math.round(HF.i / HF.q.length * 100) + '%"></i></div>'
+    + '<div class="card hfcard"><div id="hf-body">' + hfBody() + '</div><button class="btn hfplay" id="hf-play" data-a="hfPlay">' + hfPlayIn() + '</button>'
+    + '<div class="hfctl"><button class="btn sm ghost" data-a="hfPrev">' + hfl('prev') + '</button><button class="btn sm ghost" data-a="hfRep">' + hfl('again') + '</button><button class="btn sm ghost" data-a="hfNext">' + pl('next') + '</button></div>'
+    + '<button class="btn sm ghost hfhard" id="hf-hard" data-a="hfHard" aria-pressed="' + HF.hard.has(HF.it[HF.q[HF.i][0]].k) + '">' + hfl('hard') + '</button></div><p class="mut sm">' + hfl('screen') + '</p>');
+  if (!canSpeak()) return pSec(pCrumb('audio') + pHead('audio', 'alead') + '<div class="empty">' + hfl('none') + '</div>');
+  gEnsure(lv);
+  const ts = gTopics(lv), m = hfMode(), ql = hfQ(), all = ts ? hfPool() : [], n = Math.min(o.n, all.length || o.n);
+  const tabs = (a, xs, cur) => '<div class="tabs">' + xs.map(([v, l, off]) => '<button data-a="' + a + '" data-x="' + v + '" aria-pressed="' + (v === cur) + '"' + (off ? ' disabled' : '') + '>' + l + '</button>').join('') + '</div>';
+  return pSec(pCrumb('audio') + pHead('audio', 'alead') + '<div class="card prset"><h2>' + pl('level') + '</h2>' + tabs('hfLv', HFLV.filter(gReady).map(l => [l, l]), lv)
+    + (ts ? '<label class="f" for="hf-t" style="margin-top:16px">' + hfl('topic') + '<select id="hf-t"><option value="">' + hfl('mix') + '</option>' + ts.map(t => '<option value="' + t.id + '"' + (t.id === o.t ? ' selected' : '') + '>' + esc(tri(t.t)) + '</option>').join('') + '</select></label>' : '')
+    + '<h2>' + hfl('how') + '</h2>' + tabs('hfM', [['rec', hfl('rec'), !ql], ['sha', hfl('sha')]], m) + '<p class="mut sm">' + hfl(m + 'N') + '</p>'
+    + (m === 'rec' ? '<h2>' + hfl('voice') + '</h2>' + tabs('hfQ', [['uz', 'O\'zbekcha', !hfCan('uz')], ['ru', 'Русский', !hfCan('ru')], ['en', 'English', !hfCan('en')]], ql) + (hfCan('uz') ? '' : '<p class="mut sm">' + hfl('noVoice') + '</p>') : '')
+    + '<h2>' + hfl('count') + '</h2>' + tabs('hfN', HFN.map(x => [x, x + ' · ≈ ' + Math.round(x * 0.36) + ' ' + hfl('min')]), o.n)
+    + '<h2>' + hfl('pause') + '</h2>' + tabs('hfP', [0, 1, 2].map(x => [x, hfl('p' + x)]), o.p)
+    + (ts ? '<div class="row" style="margin-top:18px"><button class="btn gold prgo" data-a="hfGo">' + pl('start') + '</button><span class="mut sm">' + all.filter(hfHeard).length + ' / ' + all.length + ' ' + hfl('heard') + '</span></div>' : '<div style="margin-top:14px">' + gLoadBox(lv) + '</div>') + '</div><p class="mut sm" style="margin-top:14px">' + hfl('screen') + '</p>');
+}
+document.addEventListener('change', e => { if (e.target && e.target.id === 'hf-t') { hfs().t = e.target.value; save(); render(); } });
+Object.assign(A, {
+  hfLv: x => { if (HFLV.includes(x)) { hfs().lv = x; hfs().t = ''; save(); render(); } },
+  hfM: x => { hfs().m = x === 'sha' ? 'sha' : 'rec'; save(); render(); },
+  hfQ: x => { if (['uz', 'ru', 'en'].includes(x)) { hfs().q = x; save(); render(); } },
+  hfN: x => { if (HFN.includes(Number(x))) { hfs().n = Number(x); save(); render(); } },
+  hfP: x => { if ([0, 1, 2].includes(Number(x))) { hfs().p = Number(x); save(); render(); } },
+  hfGo: () => {
+    const it = hfPick(); if (!it.length) return; sayStop(); hfStop();
+    HF = { it, q: hfOrder(it.length), i: 0, s: 0, m: hfMode(), ql: hfQ(), lv: hfLv(), on: true, ph: 'q', ms: 0, open: false, err: false, done: false, gen: 0, tm: 0, wd: 0, web: false, tts: false, ok: new Set(), hard: new Set() };
+    render(); window.scrollTo(0, 0); hfRun();
+  },
+  hfPlay: () => { if (HF) { if (HF.on) hfPause(); else hfRun(); } },
+  hfPrev: () => hfGo(-1), hfNext: () => hfGo(1), hfRep: () => hfGo(0),
+  hfHard: () => { if (!HF || HF.done) return; const k = HF.it[HF.q[HF.i][0]].k; if (HF.hard.has(k)) HF.hard.delete(k); else HF.hard.add(k); $('#hf-hard').setAttribute('aria-pressed', String(HF.hard.has(k))); },
+  hfExit: () => { hfStop(); render(); window.scrollTo(0, 0); }
+});
+/* /HF-ENGINE */
+
 /* APP-ENGINE */
 /* ---------- Ilova sahifasi: o'rnatish, versiya, progressni ko'chirish ---------- */
 const APP = window.TILMIRA_APP || null; // faqat alohida ilova yig'masida bor (app/shell.js)
@@ -4192,19 +4372,22 @@ async function progressUnpack(text) {
   s.wk.xp = Number(s.wk.xp) || 0;
   return s;
 }
+const appInside = () => !!(window.TelegramWebview || window.TelegramWebviewProxy || /Instagram|FBAN|FBAV/.test(navigator.userAgent)); // messenjer ichidagi brauzer
 const appLine = s => esc(s.nick || 'O\'quvchi') + ': ' + LV[s.lvl] + ' daraja, ' + s.xp + ' XP, ' + s.st.cur + ' kunlik streak';
+const APTEXT = 'Espanify: ispan tilini 0 dan C2 gacha o\'rganish ilovasi. DELE, SIELE va Multilevel mocklari bor.';
 function vApp() {
   let top;
   if (APP) {
     const u = APP.update;
     top = '<div class="card"><h2>' + (APP.standalone ? 'Ilova o\'rnatilgan' : 'Telefon yoki kompyuterga o\'rnatish') + '</h2>'
       + (APP.standalone ? '' : APP.canInstall ? '<p>Espanify alohida belgi bilan, brauzer qatorisiz ochiladi.</p><p><button class="btn" data-a="apInstall">O\'rnatish</button></p>'
-        : '<ul class="aplist"><li><b>Android:</b> Chrome menyusi (⋮) → «Ilovani o\'rnatish» yoki «Bosh ekranga qo\'shish».</li><li><b>iPhone:</b> Safari\'da «Ulashish» tugmasi → «Bosh ekranga» (Add to Home Screen).</li><li><b>Kompyuter:</b> Chrome yoki Edge manzil qatoridagi o\'rnatish belgisi.</li></ul>')
+        : (appInside() ? '<p><b>Havola messenjer ichida ochilgan.</b> Avval menyudan (⋮ yoki •••) «Brauzerda ochish»ni tanlang, keyin o\'rnating.</p>' : '') + '<ul class="aplist"><li><b>Android:</b> Chrome menyusi (⋮) → «Ilovani o\'rnatish» yoki «Bosh ekranga qo\'shish».</li><li><b>iPhone:</b> Safari\'da «Ulashish» tugmasi → «Bosh ekranga» (Add to Home Screen).</li><li><b>Kompyuter:</b> Chrome yoki Edge manzil qatoridagi o\'rnatish belgisi.</li></ul>')
       + '<p role="status">' + (APP.offline ? 'Internetsiz ishlashga tayyor.' : APP.failed ? 'Fayllar to\'liq yuklanmadi. Internet bor paytda «Yangilanishni tekshirish» tugmasini bosing.' : 'Internetsiz ishlash uchun fayllar yuklanmoqda…') + '</p>'
       + '<p class="mut sm">Versiya: ' + esc(APP.version) + '. Sayt yangilansa, ilova ham o\'zi yangilanadi.</p>'
       + (u === 'ready' ? '<button class="btn gold" data-a="apUpdate">Yangi versiyani ochish</button>' : '<button class="btn sm ghost" data-a="apCheck"' + (u === 'check' ? ' disabled' : '') + '>' + (u === 'check' ? 'Tekshirilmoqda…' : 'Yangilanishni tekshirish') + '</button>')
       + '</div>';
   } else top = H.APP_URL ? '<div class="card"><h2>Espanify ilovasi</h2><p>Android, iPhone va kompyuterga o\'rnatiladi, internetsiz ham ishlaydi.</p><a class="btn" href="' + esc(H.APP_URL) + '" target="_blank" rel="noopener">Ilovani ochish</a></div>' : '';
+  if (H.APP_URL) top += '<div class="card"><h2>Do\'stlarga ulashish</h2><p>Havolani ochgan odam darhol darajasini aniqlab, bepul o\'rganishni boshlaydi.</p><div class="row"><button class="btn" data-a="apShare">Havolani ulashish</button><a class="btn ghost" href="https://t.me/share/url?url=' + encodeURIComponent(H.APP_URL) + '&text=' + encodeURIComponent(APTEXT) + '" target="_blank" rel="noopener">Telegramda yuborish</a></div></div>';
   const ask = APU.ask;
   return '<section class="wrap band"><h1>Ilova va progress</h1><div class="grid g2" style="margin-top:16px">' + top
     + '<div class="card"><h2>Progressni ko\'chirish</h2><p class="mut sm">Sayt va ilova progressni alohida saqlaydi. Birida kod oling, ikkinchisiga joylang.</p>'
@@ -4226,6 +4409,10 @@ function apBanner() {
 Object.assign(A, {
   apInstall: () => { if (APP) APP.install(); },
   apUpdate: () => { if (APP) { save(); APP.apply(); } },
+  apShare: async () => {
+    if (navigator.share) { try { await navigator.share({ title: 'Espanify', text: APTEXT, url: H.APP_URL }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(H.APP_URL); toast('Havola nusxalandi'); } catch (e) { toast(H.APP_URL); }
+  },
   apCheck: () => { if (APP) APP.check(); },
   apCopy: async () => {
     APU.code = await progressPack(); APU.msg = 'Kodni belgilab, nusxa oling.';
@@ -4245,7 +4432,7 @@ Object.assign(A, {
 });
 if (APP) {
   // mashq, mock, audio yoki yozish paytida sahifa o'zidan-o'zi qayta yuklanmaydi
-  APP.busy = () => !!(S.run || VS || GS || QZ || LP || MPL || SPM || !S.placed || document.querySelector('textarea,#view input[type=text]'));
+  APP.busy = () => !!(S.run || VS || HF || GS || QZ || LP || MPL || SPM || !S.placed || document.querySelector('textarea,#view input[type=text]'));
   APP.beforeReload = () => save();
   APP.onChange = () => { if (route() === 'app' && S.placed && document.activeElement !== $('#ap-in')) render(); apBanner(); };
   window.addEventListener('hashchange', apBanner);
