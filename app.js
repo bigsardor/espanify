@@ -1,4 +1,4 @@
-// Tilmira — ilova mantig'i
+// Espanify — ilova mantig'i
 {
 'use strict';
 const H = window.HB;
@@ -428,7 +428,7 @@ const val = (f, a) => typeof f === 'function' ? f(a) : f;
 const visSteps = () => OSTEPS.filter(s => !s.when || s.when(OB.a));
 function obTop(pct, left, right) {
   return '<div class="obtop"><div class="obbar" aria-hidden="true"><i style="width:' + clamp(Math.round(pct), 0, 100) + '%"></i></div><div class="obnav">'
-    + '<div class="obl">' + (left || '') + '</div><span class="logo obrand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 4h22a3 3 0 0 1 3 3v13a3 3 0 0 1-3 3H14l-7 6v-6H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z" fill="#ffc21a"/><text x="16" y="19" text-anchor="middle" font-family="Sora,sans-serif" font-weight="800" font-size="15" fill="#9e0d25">ñ</text></svg>Tilmira</span>'
+    + '<div class="obl">' + (left || '') + '</div><span class="logo obrand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 4h22a3 3 0 0 1 3 3v13a3 3 0 0 1-3 3H14l-7 6v-6H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z" fill="#ffc21a"/><text x="16" y="19" text-anchor="middle" font-family="Sora,sans-serif" font-weight="800" font-size="15" fill="#9e0d25">ñ</text></svg>Espanify</span>'
     + '<div class="obr">' + (right || '') + '</div></div></div>';
 }
 const backBtn = (a) => '<button class="obicon" data-a="' + a + '" aria-label="Orqaga">' + oi('back') + '</button>';
@@ -453,7 +453,7 @@ function vStart() {
       + '<rect x="268" y="112" width="222" height="104" rx="30" fill="#ffc21a"/><path d="M440 210l26 34-2-40z" fill="#ffc21a"/><text x="379" y="176" text-anchor="middle" font-family="Sora,sans-serif" font-weight="800" font-size="34" fill="#3a2400">¿Qué tal?</text>'
       + '<circle cx="470" cy="46" r="10" fill="var(--red)" opacity=".35"/><circle cx="500" cy="80" r="6" fill="#ffc21a"/><circle cx="40" cy="232" r="7" fill="#ffc21a" opacity=".7"/></svg></div>'
       + '<span class="es">Aprende español a tu ritmo</span><h1>Ispan tilini o\'zingizga mos reja bilan o\'rganing</h1>'
-      + '<p class="sub">Bir necha savolga javob bering — Tilmira maqsadingiz, vaqtingiz va darajangizga qarab shaxsiy reja tuzadi.</p>'
+      + '<p class="sub">Bir necha savolga javob bering — Espanify maqsadingiz, vaqtingiz va darajangizga qarab shaxsiy reja tuzadi.</p>'
       + '<div class="obhow">' + [['clip', 'Qisqa savolnoma', 'Imtihon, maqsad va vaqtingiz · 1 daqiqa'], ['target', 'Moslashuvchan daraja testi', 'Javoblaringizga qarab qiyinlashadi · 3–5 daqiqa'], ['cal', 'Shaxsiy reja', 'Kunlik vazifalar, mocklar va lug\'at']].map(([ic, t, d]) => '<div><span class="ic">' + oi(ic) + '</span><span><b>' + t + '</b><small>' + d + '</small></span></div>').join('') + '</div>'
       + '<button class="btn big" data-a="obGo">Boshlash</button><p class="mut sm obnote">Ro\'yxatdan o\'tish shart emas: natijalar avtomatik saqlanadi.</p><p class="mut sm obnote">Sayt egasi: Sardor. Telegram: <a href="https://t.me/bigsardor" target="_blank" rel="noopener">@bigsardor</a></p></div>';
   } else if (s.kind === 'pick') {
@@ -872,7 +872,7 @@ const DELE_LINKS = [
   ['https://cvc.cervantes.es/ensenanza/dele/b2/indice-B2.htm', 'DELE B2: rasmiy interaktiv namuna'],
   ['https://cervantes.org/es/examenes/dele', 'DELE haqida: sanalar va ro\'yxatdan o\'tish']
 ];
-const deleLinks = () => '<div class="card" id="dele-links" style="margin-top:18px"><h3>Instituto Cervantes rasmiy namunalari</h3><p class="mut sm">Bu havolalar institutning o\'z saytida, yangi oynada ochiladi. Materiallar Instituto Cervantesga tegishli. Tilmira bu institut bilan bog\'liq emas, yuqoridagi mocklarni o\'zimiz yozganmiz.</p><ul class="mlinks">' + DELE_LINKS.map(x => '<li><a href="' + x[0] + '" target="_blank" rel="noopener noreferrer">' + x[1] + '</a></li>').join('') + '</ul></div>';
+const deleLinks = () => '<div class="card" id="dele-links" style="margin-top:18px"><h3>Instituto Cervantes rasmiy namunalari</h3><p class="mut sm">Bu havolalar institutning o\'z saytida, yangi oynada ochiladi. Materiallar Instituto Cervantesga tegishli. Espanify bu institut bilan bog\'liq emas, yuqoridagi mocklarni o\'zimiz yozganmiz.</p><ul class="mlinks">' + DELE_LINKS.map(x => '<li><a href="' + x[0] + '" target="_blank" rel="noopener noreferrer">' + x[1] + '</a></li>').join('') + '</ul></div>';
 function vMock() {
   if (S.run) return S.run.stage === 'grade' && mReady(exById(S.run.ex)) ? vGrade() : vRun();
   if (MS.last) return vResult();
@@ -1930,10 +1930,10 @@ const RUI = {
   res80: ['Ajoyib natija! Matnni yaxshi tushundingiz.', 'Отличный результат! Вы хорошо поняли текст.', 'Great result! You understood the text well.'],
   res50: ['Yomon emas. Xato javoblar izohini o\'qing va dalil gaplarni matnda ko\'ring.', 'Неплохо. Прочитайте разбор ошибок и посмотрите подтверждающие предложения в тексте.', 'Not bad. Read the explanations for your mistakes and look at the supporting sentences.'],
   res0: ['Matnni muhim so\'zlar va tarjima yordamida qayta o\'qing, keyin savollarni qayta yeching.', 'Перечитайте текст с помощью важных слов и перевода, затем решите вопросы заново.', 'Reread the text with the key words and translation, then try the questions again.'],
-  src: ['Manba', 'Источник', 'Source'], srcOrig: ['Tilmira uchun yozilgan original matn. Shaxslar va ba\'zi tafsilotlar o\'quv maqsadida to\'qilgan.', 'Оригинальный текст, написанный для Tilmira. Персонажи и некоторые детали придуманы в учебных целях.', 'Original text written for Tilmira. People and some details are invented for learning purposes.'],
-  srcFact: ['Tilmira uchun yozilgan original matn. Faktlar ochiq manbalar bo\'yicha tekshirilgan.', 'Оригинальный текст, написанный для Tilmira. Факты проверены по открытым источникам.', 'Original text written for Tilmira. Facts checked against public sources.'],
+  src: ['Manba', 'Источник', 'Source'], srcOrig: ['Espanify uchun yozilgan original matn. Shaxslar va ba\'zi tafsilotlar o\'quv maqsadida to\'qilgan.', 'Оригинальный текст, написанный для Espanify. Персонажи и некоторые детали придуманы в учебных целях.', 'Original text written for Espanify. People and some details are invented for learning purposes.'],
+  srcFact: ['Espanify uchun yozilgan original matn. Faktlar ochiq manbalar bo\'yicha tekshirilgan.', 'Оригинальный текст, написанный для Espanify. Факты проверены по открытым источникам.', 'Original text written for Espanify. Facts checked against public sources.'],
   notFound: ['Matn topilmadi.', 'Текст не найден.', 'Text not found.'], loading: ['Yuklanmoqda…', 'Загрузка…', 'Loading…'], loadErr: ['Matnlarni yuklab bo\'lmadi. Internetni tekshirib, qayta urinib ko\'ring.', 'Не удалось загрузить тексты. Проверьте интернет и попробуйте снова.', 'Couldn\'t load the texts. Check your connection and try again.'], retry: ['Qayta urinish', 'Повторить', 'Retry'],
-  inGloss: ['Matn lug\'atidan', 'Из словаря текста', 'From the text glossary'], fromDict: ['Tilmira lug\'atidan: ma\'no gapga qarab o\'zgarishi mumkin.', 'Из словаря Tilmira: значение зависит от контекста.', 'From the Tilmira dictionary: the meaning depends on context.'], notGloss: ['Bu so\'z matn lug\'atida yo\'q. Tarjimani o\'zingiz yozing yoki AI dan so\'rang.', 'Этого слова нет в словаре текста. Впишите перевод сами или спросите ИИ.', 'This word isn\'t in the text glossary. Type your own translation or ask the AI.'],
+  inGloss: ['Matn lug\'atidan', 'Из словаря текста', 'From the text glossary'], fromDict: ['Espanify lug\'atidan: ma\'no gapga qarab o\'zgarishi mumkin.', 'Из словаря Espanify: значение зависит от контекста.', 'From the Espanify dictionary: the meaning depends on context.'], notGloss: ['Bu so\'z matn lug\'atida yo\'q. Tarjimani o\'zingiz yozing yoki AI dan so\'rang.', 'Этого слова нет в словаре текста. Впишите перевод сами или спросите ИИ.', 'This word isn\'t in the text glossary. Type your own translation or ask the AI.'],
   notGlossNoAI: ['Bu so\'z matn lug\'atida yo\'q. Tarjimasini o\'zingiz yozib saqlang.', 'Этого слова нет в словаре текста. Впишите перевод сами и сохраните.', 'This word isn\'t in the text glossary. Type your own translation and save it.'],
   myTr: ['Tarjimangiz', 'Ваш перевод', 'Your translation'], aiTr: ['AI tarjimasi', 'Перевод ИИ', 'AI translation'], aiBusy: ['AI javob bermoqda…', 'ИИ отвечает…', 'The AI is answering…'], aiNote: ['AI tarjimasi taxminiy: kontekstga qarab tekshiring.', 'Перевод ИИ приблизительный: проверьте по контексту.', 'The AI translation is approximate: check it against the context.'], aiErr: ['AI tarjimasini olib bo\'lmadi.', 'Не удалось получить перевод ИИ.', 'Couldn\'t get the AI translation.'],
   close: ['Yopish', 'Закрыть', 'Close'], needTr: ['Avval tarjimani yozing', 'Сначала впишите перевод', 'Type a translation first'], context: ['Matndagi gap', 'Предложение из текста', 'Sentence from the text'],
@@ -2565,7 +2565,7 @@ const LTIP = {
 const LUI = {
   title: ['Tinglash akademiyasi', 'Академия аудирования', 'Listening academy'], lib: ['Audio kutubxonasi', 'Аудиотека', 'Audio library'],
   lead: ['Original dialoglar, e\'lonlar va radio matnlari. Avval tinglang, savollarga javob bering, keyin diktant yozing.', 'Оригинальные диалоги, объявления и радиотексты. Сначала слушайте, отвечайте на вопросы, затем пишите диктант.', 'Original dialogues, announcements and radio texts. Listen first, answer the questions, then try dictation.'],
-  voiceNote: ['Ovoz sun\'iy (platforma ovozi yoki brauzer ovozi): aksent va ohang tabiiy nutqdan farq qilishi mumkin. Matnlar Tilmira uchun yozilgan.', 'Озвучка синтетическая (голос платформы или браузера): акцент и интонация могут отличаться от живой речи. Тексты написаны для Tilmira.', 'The audio is synthetic (platform or browser voice): accent and intonation may differ from natural speech. Scripts are written for Tilmira.'],
+  voiceNote: ['Ovoz sun\'iy (platforma ovozi yoki brauzer ovozi): aksent va ohang tabiiy nutqdan farq qilishi mumkin. Matnlar Espanify uchun yozilgan.', 'Озвучка синтетическая (голос платформы или браузера): акцент и интонация могут отличаться от живой речи. Тексты написаны для Espanify.', 'The audio is synthetic (platform or browser voice): accent and intonation may differ from natural speech. Scripts are written for Espanify.'],
   noVoice: ['Bu qurilmada ispancha ovoz ishlamaydi. Matnni ochib o\'qing yoki Chrome brauzerida sinab ko\'ring.', 'На этом устройстве испанский голос не работает. Откройте текст или попробуйте браузер Chrome.', 'Spanish audio doesn\'t work on this device. Open the transcript or try Chrome.'],
   play: ['Tinglash', 'Слушать', 'Play'], again: ['Qayta tinglash', 'Слушать снова', 'Play again'], pause: ['Pauza', 'Пауза', 'Pause'], resume: ['Davom etish', 'Продолжить', 'Resume'], stop: ['To\'xtatish', 'Стоп', 'Stop'],
   speed: ['Tezlik', 'Скорость', 'Speed'], slow: ['Sekin', 'Медленно', 'Slow'], norm: ['O\'rtacha', 'Обычно', 'Normal'], fast: ['Tabiiy', 'Естественно', 'Natural'],
@@ -4169,17 +4169,17 @@ window.addEventListener('hashchange', () => { if (QZ && route() !== QZ.kind) QZ 
 const APP = window.TILMIRA_APP || null; // faqat alohida ilova yig'masida bor (app/shell.js)
 const SITE_URL = 'https://claude.ai/artifact/FdZJ7E83Z2RbFnk8k2EcnC';
 let APU = { code: '', msg: '', imp: '', ask: null };
-// progress kodi: TILMIRA1: + gzip (bo'lmasa oddiy) JSON, base64
+// progress kodi: ESPANIFY1: (eskisi TILMIRA1: ham o'qiladi) + gzip (bo'lmasa oddiy) JSON, base64
 async function progressPack() {
   const raw = new TextEncoder().encode(JSON.stringify(S));
   let z = raw, tag = 'P';
   if (typeof CompressionStream === 'function') { try { z = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); tag = 'Z'; } catch (e) { z = raw; tag = 'P'; } }
   let b = ''; for (let i = 0; i < z.length; i += 8192) b += String.fromCharCode.apply(null, z.subarray(i, i + 8192));
-  return 'TILMIRA1:' + tag + btoa(b);
+  return 'ESPANIFY1:' + tag + btoa(b);
 }
 const progressClean = v => typeof v === 'string' ? v.replace(/</g, '‹') : Array.isArray(v) ? v.map(progressClean) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => !/[<>"']|^__proto__$/.test(k)).map(([k, x]) => [k, progressClean(x)])) : v;
 async function progressUnpack(text) {
-  const m = String(text).replace(/\s+/g, '').match(/^TILMIRA1:([ZP])([A-Za-z0-9+/=]+)$/); if (!m) throw new Error('format');
+  const m = String(text).replace(/\s+/g, '').match(/^(?:ESPANIFY1|TILMIRA1):([ZP])([A-Za-z0-9+/=]+)$/); if (!m) throw new Error('format');
   let u = Uint8Array.from(atob(m[2]), c => c.charCodeAt(0));
   if (m[1] === 'Z') {
     if (typeof DecompressionStream !== 'function') throw new Error('old');
@@ -4198,19 +4198,19 @@ function vApp() {
   if (APP) {
     const u = APP.update;
     top = '<div class="card"><h2>' + (APP.standalone ? 'Ilova o\'rnatilgan' : 'Telefon yoki kompyuterga o\'rnatish') + '</h2>'
-      + (APP.standalone ? '' : APP.canInstall ? '<p>Tilmira alohida belgi bilan, brauzer qatorisiz ochiladi.</p><p><button class="btn" data-a="apInstall">O\'rnatish</button></p>'
+      + (APP.standalone ? '' : APP.canInstall ? '<p>Espanify alohida belgi bilan, brauzer qatorisiz ochiladi.</p><p><button class="btn" data-a="apInstall">O\'rnatish</button></p>'
         : '<ul class="aplist"><li><b>Android:</b> Chrome menyusi (⋮) → «Ilovani o\'rnatish» yoki «Bosh ekranga qo\'shish».</li><li><b>iPhone:</b> Safari\'da «Ulashish» tugmasi → «Bosh ekranga» (Add to Home Screen).</li><li><b>Kompyuter:</b> Chrome yoki Edge manzil qatoridagi o\'rnatish belgisi.</li></ul>')
       + '<p role="status">' + (APP.offline ? 'Internetsiz ishlashga tayyor.' : APP.failed ? 'Fayllar to\'liq yuklanmadi. Internet bor paytda «Yangilanishni tekshirish» tugmasini bosing.' : 'Internetsiz ishlash uchun fayllar yuklanmoqda…') + '</p>'
       + '<p class="mut sm">Versiya: ' + esc(APP.version) + '. Sayt yangilansa, ilova ham o\'zi yangilanadi.</p>'
       + (u === 'ready' ? '<button class="btn gold" data-a="apUpdate">Yangi versiyani ochish</button>' : '<button class="btn sm ghost" data-a="apCheck"' + (u === 'check' ? ' disabled' : '') + '>' + (u === 'check' ? 'Tekshirilmoqda…' : 'Yangilanishni tekshirish') + '</button>')
       + '</div>';
-  } else top = H.APP_URL ? '<div class="card"><h2>Tilmira ilovasi</h2><p>Android, iPhone va kompyuterga o\'rnatiladi, internetsiz ham ishlaydi.</p><a class="btn" href="' + esc(H.APP_URL) + '" target="_blank" rel="noopener">Ilovani ochish</a></div>' : '';
+  } else top = H.APP_URL ? '<div class="card"><h2>Espanify ilovasi</h2><p>Android, iPhone va kompyuterga o\'rnatiladi, internetsiz ham ishlaydi.</p><a class="btn" href="' + esc(H.APP_URL) + '" target="_blank" rel="noopener">Ilovani ochish</a></div>' : '';
   const ask = APU.ask;
   return '<section class="wrap band"><h1>Ilova va progress</h1><div class="grid g2" style="margin-top:16px">' + top
     + '<div class="card"><h2>Progressni ko\'chirish</h2><p class="mut sm">Sayt va ilova progressni alohida saqlaydi. Birida kod oling, ikkinchisiga joylang.</p>'
     + '<p><button class="btn sm" data-a="apCopy">Progress kodini olish</button></p>'
     + (APU.code ? '<label class="f" for="ap-code">Kod<textarea id="ap-code" class="apcode" readonly>' + esc(APU.code) + '</textarea></label>' : '')
-    + '<label class="f" for="ap-in" style="margin-top:14px">Boshqa qurilmadagi kod<textarea id="ap-in" class="apcode" spellcheck="false" placeholder="TILMIRA1:…">' + esc(APU.imp) + '</textarea></label>'
+    + '<label class="f" for="ap-in" style="margin-top:14px">Boshqa qurilmadagi kod<textarea id="ap-in" class="apcode" spellcheck="false" placeholder="ESPANIFY1:…">' + esc(APU.imp) + '</textarea></label>'
     + (ask ? '<div class="card" style="margin-top:10px;background:var(--bg)" role="alert"><b>Koddagi progress</b><p>' + appLine(ask) + '</p><p class="mut sm">Shu qurilmadagi progress almashtiriladi: ' + appLine(S) + '</p><div class="row"><button class="btn sm" data-a="apApply">Almashtirish</button><button class="btn sm ghost" data-a="apCancel">Bekor qilish</button></div></div>'
       : '<p style="margin-top:10px"><button class="btn sm ghost" data-a="apLoad">Kodni tekshirish</button></p>')
     + (APU.msg ? '<p class="sm" role="status">' + esc(APU.msg) + '</p>' : '') + '</div></div></section>';

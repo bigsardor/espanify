@@ -1,5 +1,5 @@
 {
-  "id": "./", "name": "Tilmira: ispan tili", "short_name": "Tilmira", "lang": "uz",
+  "id": "./", "name": "Espanify: ispan tili", "short_name": "Espanify", "lang": "uz",
   "description": "Ispan tilini 0 dan C2 gacha o'rganish: mashqlar, lug'at, DELE, SIELE va Multilevel mocklari.",
   "start_url": "./#home", "scope": "./", "display": "standalone",
   "background_color": "#c4122f", "theme_color": "#c4122f", "categories": ["education"],

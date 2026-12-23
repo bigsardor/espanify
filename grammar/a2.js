@@ -1,4 +1,4 @@
-// Tilmira — grammatika akademiyasi, A2 mavzulari (avtomatik yig'ilgan, qo'lda tahrirlamang)
+// Espanify — grammatika akademiyasi, A2 mavzulari (avtomatik yig'ilgan, qo'lda tahrirlamang)
 window.HB = window.HB || {}; HB.G = HB.G || {};
 HB.G.A2 = [
 {
