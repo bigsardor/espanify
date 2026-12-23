@@ -108,7 +108,9 @@ HB.GCAT = {
     ['perifrasis-avanzadas', 'Modal perifrazalar va o\'zgarish fe\'llari', 'Las perífrasis modales y los verbos de cambio'],
     ['matices-tiempos', 'Zamonlarning ma\'no nozikliklari', 'Los matices de los tiempos verbales'],
     ['registro', 'Rasmiy va norasmiy uslub', 'El registro formal e informal'],
-    ['estructuras-avanzadas', 'Murakkab gap qurilmalari', 'Las estructuras oracionales avanzadas']
+    ['estructuras-avanzadas', 'Murakkab gap qurilmalari', 'Las estructuras oracionales avanzadas'],
+    ['ser-estar-avanzado', 'Ser va estar: nozik holatlar', 'Ser y estar: usos avanzados'],
+    ['preposiciones-avanzadas', 'Predloglar: nozik holatlar', 'Preposiciones: usos avanzados']
   ],
   C1: [
     ['subjuntivo-avanzado', 'Subjunktivning murakkab qurilmalari', 'Las estructuras avanzadas de subjuntivo'],
