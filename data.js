@@ -93,7 +93,10 @@ HB.GCAT = {
     ['contraste-pasados', 'O\'tgan zamonlar farqi', 'El contraste de los pasados'],
     ['conectores', 'Bog\'lovchi vositalar (konnektorlar)', 'Los conectores del discurso'],
     ['perifrasis', 'Fe\'l perifrazalari', 'Las perífrasis verbales'],
-    ['oraciones-complejas', 'Qo\'shma gap tuzish', 'La oración compuesta']
+    ['oraciones-complejas', 'Qo\'shma gap tuzish', 'La oración compuesta'],
+    ['verbos-preposicion', 'Predlogli fe\'llar', 'Verbos con preposición'],
+    ['articulo-lo', 'Neytral lo: lo bueno, lo que, lo de', 'El artículo neutro «lo»'],
+    ['verbos-pronominales', 'Se bilan ma\'nosi o\'zgaradigan fe\'llar', 'Verbos pronominales']
   ],
   B2: [
     ['subjuntivo-usos', 'Subjunktiv: turli kontekstlar', 'Los usos del subjuntivo'],
