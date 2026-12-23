@@ -117,14 +117,16 @@ HB.GCAT = {
     ['marcadores', 'Murakkab diskurs belgilari', 'Los marcadores discursivos avanzados'],
     ['condicionales-complejas', 'Murakkab shart qurilmalari', 'Las construcciones condicionales complejas'],
     ['construcciones-verbales', 'Murakkab fe\'l qurilmalari', 'Las construcciones verbales avanzadas'],
-    ['sintaxis-academica', 'Akademik va badiiy sintaksis', 'La sintaxis académica y literaria']
+    ['sintaxis-academica', 'Akademik va badiiy sintaksis', 'La sintaxis académica y literaria'],
+    ['formacion-palabras', 'So\'z yasalishi', 'Formación de palabras']
   ],
   C2: [
     ['variacion-estilistica', 'Uslubiy va sintaktik variatsiya', 'La variación estilística y sintáctica'],
     ['pragmatica', 'Pragmatika', 'La pragmática'],
     ['gramatica-idiomatica', 'Idiomatik grammatika', 'La gramática idiomática'],
     ['variedades', 'Ispan tilining mintaqaviy variantlari', 'Las variedades regionales del español'],
-    ['matices-registro', 'Ma\'no va uslubning nozik farqlari', 'Los matices de significado y registro']
+    ['matices-registro', 'Ma\'no va uslubning nozik farqlari', 'Los matices de significado y registro'],
+    ['concordancia-dudas', 'Moslashuv va me\'yorning qiyin holatlari', 'Concordancia y dudas de la norma']
   ]
 };
 // Kontenti tayyor (tekshirilgan) darajalar

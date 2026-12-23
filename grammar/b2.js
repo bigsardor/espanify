@@ -1814,7 +1814,7 @@ HB.G.B2 = [
     ["?", "¿Ya estáis listos para salir?", "Chiqishga tayyormisizlar?", "Вы уже готовы выходить?", "Are you ready to go?"]
   ],
   err: [
-    ["La fiesta está en mi casa.", "La fiesta es en mi casa.", "Tadbir o'tadigan joy: *ser*.", "Место события: *ser*.", "The place of an event: *ser*."],
+    ["El concurso está en el teatro.", "El concurso es en el teatro.", "Tadbir o'tadigan joy: *ser*.", "Место события: *ser*.", "The place of an event: *ser*."],
     ["Soy listo, podemos irnos.", "Estoy listo, podemos irnos.", "«Tayyor»: *estar listo*.", "«Готов»: *estar listo*.", "'Ready' is *estar listo*."],
     ["Es bien que vengas.", "Está bien que vengas.", "*Bien* faqat *estar* bilan.", "*Bien* только с *estar*.", "*Bien* only goes with *estar*."],
     ["La paella es muy rica hoy.", "La paella está muy rica hoy.", "Bugungi ta'm: *estar*.", "Сегодняшний вкус: *estar*.", "How it tastes today: *estar*."],

@@ -2374,7 +2374,7 @@ HB.G.A1 = [
       ],
       e: [
         ["Tu hermana canta muy bien.", "Opang juda yaxshi kuylaydi.", "Твоя сестра очень хорошо поёт.", "Your sister sings very well."],
-        ["Estas maletas son muy pesadas.", "Bu chamadonlar juda og'ir.", "Эти чемоданы очень тяжёлые.", "These suitcases are very heavy."]
+        ["Este libro es muy interesante.", "Bu kitob juda qiziqarli.", "Эта книга очень интересная.", "This book is very interesting."]
       ]
     },
     {
@@ -2483,7 +2483,7 @@ HB.G.A1 = [
     { k: "fill", q: "Comes ___ dulces, y eso no es bueno.", h: ["haddan ko'p", "слишком много", "too many"], a: ["demasiados"], e: ["*Dulces* erkak rodi, ko'plik.", "*Dulces* мужского рода, множественное число.", "*Dulces* is masculine plural."] },
     { k: "fill", q: "¿Me das un poco ___ azúcar?", h: ["bog'lovchi so'z", "связка", "linking word"], a: ["de"], e: ["*Un poco de* + ot.", "*Un poco de* + существительное.", "*Un poco de* + noun."] },
     { k: "tr", q: "Tengo mucho trabajo.", i: ["Ot o'rniga tareas qo'ying.", "Замените на tareas.", "Use tareas instead."], a: ["Tengo muchas tareas.", "Yo tengo muchas tareas."], e: ["*Tareas* ayol rodi, ko'plik: *muchas*.", "*Tareas* женского рода, множественное число: *muchas*.", "*Tareas* is feminine plural: *muchas*."] },
-    { k: "tr", q: "Es un hotel muy caro.", i: "neg", a: ["No es un hotel muy caro."], e: ["*No* fe'ldan oldin.", "*No* перед глаголом.", "*No* before the verb."] },
+    { k: "tr", q: "Es un barrio muy tranquilo.", i: "neg", a: ["No es un barrio muy tranquilo."], e: ["*No* fe'ldan oldin.", "*No* перед глаголом.", "*No* before the verb."] },
     { k: "tr", q: "Hay poca luz en la habitación.", i: ["Teskarisini ayting: ko'p.", "Скажите наоборот: много.", "Say the opposite: a lot."], a: ["Hay mucha luz en la habitación.", "En la habitación hay mucha luz."], e: ["*Luz* ayol rodida: *mucha*.", "*Luz* женского рода: *mucha*.", "*Luz* is feminine: *mucha*."] },
     { k: "fix", q: "Mi jefa habla inglés mucho bien.", w: 4, a: ["muy"], e: ["Ravish oldida *muy*.", "Перед наречием *muy*.", "Before an adverb, *muy*."] },
     { k: "fix", q: "En agosto hay mucho turistas aquí.", w: 3, a: ["muchos"], e: ["*Turistas* ko'plik.", "*Turistas* множественное число.", "*Turistas* is plural."] },
