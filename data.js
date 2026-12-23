@@ -79,7 +79,9 @@ HB.GCAT = {
     ['imperativo', 'Buyruq mayli', 'El imperativo'],
     ['gerundio', 'Gerundiy (estar + ‑ndo)', 'El gerundio'],
     ['relativos', 'Nisbiy olmoshlar (que, donde)', 'Pronombres relativos'],
-    ['conjunciones', 'Asosiy bog\'lovchilar', 'Conjunciones frecuentes']
+    ['conjunciones', 'Asosiy bog\'lovchilar', 'Conjunciones frecuentes'],
+    ['indefinidos', 'Noaniq so\'zlar: algo, alguien, nadie', 'Los indefinidos'],
+    ['adverbios', 'Ravishlar, muddat va vaqt', 'Los adverbios y las expresiones de tiempo']
   ],
   B1: [
     ['subjuntivo-presente', 'Presente de subjuntivo', 'El presente de subjuntivo'],
