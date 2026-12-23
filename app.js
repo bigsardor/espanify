@@ -118,19 +118,79 @@ let undoFn = null;
 /* ---------- ovoz (TTS) ---------- */
 let TTS = null, SAMPLE = null, DB = null, USER = null, UID = null;
 let boardRows = [], dbReady = false;
-function say(text) {
-  text = String(text).replace(/\s*\[…\]/g, '').trim(); // parchadagi tushirib qoldirish belgisi o'qilmaydi
-  if (TTS) { TTS.speak(text, { language: 'es', rate: 0.9 }).catch(() => fallbackSay(text)); return true; }
-  return fallbackSay(text);
+/* Brauzer ovozi: gaplar birma-bir o'qiladi. Pauza joriy gapni to'xtatadi, davom etganda shu gap qayta boshlanadi:
+   ss.pause() va uzun navbat ko'p brauzer va onlayn ovozlarda ishlamaydi yoki osilib qoladi. */
+let WP = null;
+function webCut(text) {
+  const out = [];
+  String(text).replace(/([.!?…]["»)]*)\s+(?=[¿¡«"A-ZÁÉÍÓÚÑ])/g, '$1\n').split('\n').forEach(x => {
+    x = x.trim(); if (!x) return; const l = out.length - 1;
+    if (l >= 0 && (out[l].length + x.length < 140 || /(^|\s)(Sra?|Srta|Dra?|Uds?|Prof|D|Dña)\.$/.test(out[l]))) out[l] += ' ' + x; else out.push(x);
+  });
+  return out;
 }
-function fallbackSay(text) {
-  try {
-    const ss = window.speechSynthesis; if (!ss) throw 0;
-    ss.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'es-ES'; u.rate = 0.9;
-    const v = ss.getVoices().find(x => /^es/i.test(x.lang)); if (v) u.voice = v;
-    ss.speak(u); return true;
-  } catch (e) { toast('Bu qurilmada ovoz chiqarib bo\'lmadi'); return false; }
+function webKill() {
+  const ss = window.speechSynthesis; if (!ss) return;
+  try { ss.cancel(); } catch (e) { /* jim */ }
+  // endigina navbatga qo'yilgan gapni birinchi bekor qilish o'tkazib yuborishi mumkin
+  setTimeout(() => { try { if ((!WP || WP.paused) && (ss.speaking || ss.pending)) ss.cancel(); } catch (e) { /* jim */ } }, 120);
 }
+function webStop() { const p = WP; WP = null; if (p) p.dead = true; webKill(); }
+/* segs: [{ text, voice, pitch }]; o: { rate(), line(i), end(), fail(boshlanganmi) } */
+function webPlay(segs, o) {
+  const ss = window.speechSynthesis; if (!ss || typeof SpeechSynthesisUtterance !== 'function') return null;
+  const old = WP; WP = null; if (old && !old.dead) { old.dead = true; old.o.end(); }
+  const q = []; segs.forEach((g, k) => webCut(g.text).forEach(t => q.push([t, k])));
+  const p = { o, dead: false, paused: false, u: null }; let i = 0, gen = 0, started = false;
+  const done = f => { if (p.dead) return; p.dead = true; if (WP === p) WP = null; f(); };
+  const next = () => {
+    if (p.dead || p.paused) return; if (i >= q.length) return done(o.end);
+    const g = ++gen, k = q[i][1], vs = ss.getVoices().filter(v => /^es/i.test(v.lang)), u = p.u = new SpeechSynthesisUtterance(q[i][0]);
+    u.lang = 'es-ES'; u.rate = o.rate(); u.pitch = segs[k].pitch || 1; if (vs.length) u.voice = vs[(segs[k].voice || 0) % vs.length];
+    const live = () => g === gen && !p.dead && !p.paused;
+    u.onstart = () => { if (live()) { started = true; if (o.line) o.line(k); } };
+    u.onend = () => { if (live()) { i++; next(); } };
+    u.onerror = e => { if (live()) done(e.error === 'interrupted' || e.error === 'canceled' ? o.end : () => o.fail(started)); };
+    try { ss.speak(u); } catch (e) { done(() => o.fail(started)); }
+  };
+  p.pause = () => { if (p.dead || p.paused) return; p.paused = true; gen++; webKill(); };
+  p.resume = () => { if (p.dead || !p.paused) return; p.paused = false; if (ss.speaking || ss.pending) ss.cancel(); next(); };
+  WP = p; const busy = ss.speaking || ss.pending;
+  try { ss.cancel(); if (ss.paused) ss.resume(); } catch (e) { /* jim */ }
+  if (busy) setTimeout(next, 60); else next();
+  return p;
+}
+window.addEventListener('pagehide', () => { if (WP) { const p = WP; webStop(); p.o.end(); } });
+/* bitta so'z yoki gap: ikkinchi bosish to'xtatadi */
+let SAY = null;
+const sayKey = (text, rate) => rate + '|' + text;
+function sayPaint() {
+  document.querySelectorAll('[data-a="say"],[data-a="spSay"],[data-a="spSlow"]').forEach(b => {
+    const on = !!SAY && SAY.k === sayKey(b.dataset.x, b.dataset.a === 'spSlow' ? 0.65 : 0.9);
+    b.classList.toggle('saying', on); if (on) b.setAttribute('aria-pressed', 'true'); else b.removeAttribute('aria-pressed');
+  });
+}
+function sayStop() { if (!SAY) return; const m = SAY; SAY = null; if (m.web) webStop(); else if (TTS) TTS.stop().catch(() => {}); sayPaint(); }
+function say(raw, rate) {
+  rate = rate || 0.9; const text = String(raw).replace(/\s*\[…\]/g, '').trim(); // parchadagi tushirib qoldirish belgisi o'qilmaydi
+  const me = SAY = { k: sayKey(raw, rate), web: false }, end = () => { if (SAY === me) { SAY = null; sayPaint(); } };
+  const web = () => {
+    if (SAY !== me) return; me.web = true;
+    if (!webPlay([{ text }], { rate: () => rate, end, fail: end })) { end(); toast('Bu qurilmada ovoz chiqarib bo\'lmadi'); }
+  };
+  sayPaint();
+  if (!TTS) return web();
+  if (WP) { const p = WP; webStop(); p.o.end(); }
+  TTS.speak(text, { language: 'es', rate }).then(end).catch(e => {
+    const c = e && e.code;
+    if (c === 'not_granted') TTS = null;
+    // to'xtatilgan ovoz boshqa ovoz bilan qayta boshlanmasin
+    if (c === 'stopped' || c === 'not_granted' || c === 'busy' || c === 'no_gesture') return end();
+    web();
+  });
+}
+const sayTap = (text, rate) => { if (SAY && SAY.k === sayKey(text, rate || 0.9)) sayStop(); else say(text, rate); };
+window.addEventListener('hashchange', sayStop);
 const canSpeak = () => !!(TTS || window.speechSynthesis);
 
 /* ---------- bulut (db) ---------- */
@@ -274,6 +334,7 @@ function render() {
   const rk = r + '/' + routeArg();
   if (rk !== lastRoute) { window.scrollTo(0, 0); lastRoute = rk; }
   if (post) post();
+  if (SAY) sayPaint();
 }
 
 /* ---------- 1-kirish: savolnoma → daraja testi → reja tayyorlash → natija ---------- */
@@ -758,44 +819,50 @@ function audioText(p) {
 let MPL = null, MPT = 0;
 function mStop() {
   if (!MPL) return; const m = MPL; MPL = null; clearTimeout(MPT);
-  if (m.web) { try { window.speechSynthesis.cancel(); } catch (e) { /* jim */ } } else if (TTS) TTS.stop().catch(() => {});
+  if (m.web) webStop(); else if (TTS) TTS.stop().catch(() => {});
 }
+/* tinglash tugmalari: ijro paytida pauza va to'xtatish */
+function mCtl(k) {
+  const pr = k === 'pr', on = !!MPL && MPL.k === k, ic = I.speak.replace('<svg', '<svg width="18" height="18"');
+  if (on) return '<button class="btn sm" data-a="mPause">' + (pr ? lu(MPL.paused ? 'resume' : 'pause') : MPL.paused ? 'Davom ettirish' : 'Pauza') + '</button><button class="btn sm ghost" data-a="mHalt">' + (pr ? lu('stop') : 'To\'xtatish') + '</button>';
+  return pr ? '<button class="btn sm gold" data-a="prPlay">' + ic + ' ' + pl('play') + '</button>'
+    : '<button class="btn sm gold" data-a="play" data-x="' + k + '"' + (((S.run && S.run.plays[k]) || 0) >= 2 ? ' disabled' : '') + '>' + ic + ' <span>Tinglash</span></button>';
+}
+const mCtlBox = k => '<span class="mctl row" data-k="' + k + '" style="gap:8px">' + mCtl(k) + '</span>';
 function mPaint() {
-  document.querySelectorAll('[data-a="play"]').forEach(b => { const on = !!MPL && MPL.k === b.dataset.x; b.disabled = on || ((S.run && S.run.plays[b.dataset.x]) || 0) >= 2; const t = b.querySelector('span'); if (t) t.textContent = on ? 'Tinglanmoqda…' : 'Tinglash'; });
+  document.querySelectorAll('.mctl').forEach(b => { const f = b.contains(document.activeElement); b.innerHTML = mCtl(b.dataset.k); if (f) { const n = b.querySelector('button:not(:disabled)'); if (n) n.focus({ preventScroll: true }); } });
+}
+function mPause() {
+  const m = MPL; if (!m) return; m.paused = !m.paused; clearTimeout(MPT);
+  if (m.web) { if (WP) m.paused ? WP.pause() : WP.resume(); } else if (TTS) (m.paused ? TTS.pause() : TTS.resume()).catch(() => {});
+  if (!m.paused) m.guard();
+  mPaint();
 }
 function mPlay(k, p) {
-  mStop();
-  const segs = p.a || [[1, p.audio]], me = MPL = { k, web: false };
+  mStop(); if (SAY) sayStop();
+  const segs = p.a || [[1, p.audio]], me = MPL = { k, web: false, paused: false };
   const end = () => { if (MPL !== me) return; MPL = null; clearTimeout(MPT); mPaint(); };
   // ovoz chiqmasa, sarflangan urinish qaytariladi
   const fail = back => { if (MPL !== me) return; end(); if (back && S.run && S.run.plays[k]) { S.run.plays[k]--; saveSoon(); } if (route() === 'mock') render(); toast('Audio eshitilmadi. Qayta urinib ko\'ring.'); };
   const web = () => {
-    const ss = window.speechSynthesis; if (!ss || typeof SpeechSynthesisUtterance !== 'function') return fail(true);
-    me.web = true; let started = false;
-    try {
-      ss.cancel(); const vs = ss.getVoices().filter(v => /^es/i.test(v.lang));
-      segs.forEach(([w, t], i) => {
-        const u = new SpeechSynthesisUtterance(t); u.lang = 'es-ES'; u.rate = 0.92; u.pitch = [0.85, 1.2, 1][w];
-        if (vs.length) u.voice = vs[w % vs.length];
-        u.onstart = () => { started = true; };
-        if (i === segs.length - 1) u.onend = end;
-        u.onerror = e => { if (e.error !== 'interrupted' && e.error !== 'canceled') fail(!started); };
-        ss.speak(u);
-      });
-    } catch (e) { fail(true); }
+    me.web = true;
+    if (!webPlay(segs.map(([w, text]) => ({ text, voice: w, pitch: [0.85, 1.2, 1][w] })), { rate: () => 0.92, end, fail: started => fail(!started) })) return fail(true);
+    if (me.paused && WP) WP.pause();
   };
   // ba'zi brauzerlar tugaganini bildirmaydi: tugma qulflanib qolmasin
-  MPT = setTimeout(end, 20000 + segs.reduce((a, x) => a + x[1].length, 0) * 130);
+  me.guard = () => { clearTimeout(MPT); MPT = setTimeout(() => { if (MPL === me) { mStop(); mPaint(); } }, 20000 + segs.reduce((a, x) => a + x[1].length, 0) * 130); };
+  me.guard(); mPaint();
   if (!TTS) return web();
+  if (WP) { const o = WP; webStop(); o.o.end(); }
   TTS.speak(segs.map(([w, text], i) => ({ text, voice: MVOICE[w], gapBeforeMs: i && segs[i - 1][0] !== w ? 350 : 0 })), { language: 'es', rate: 0.95 }).then(end).catch(err => {
     if (MPL !== me) return; const c = err && err.code;
     if (c === 'stopped') return end();
-    if (c === 'rate_limited' || c === 'busy') return fail(true);
     if (c === 'not_granted') TTS = null;
+    if (c === 'rate_limited' || c === 'busy' || c === 'no_gesture' || c === 'not_granted') return fail(true);
     web();
   });
 }
-const playCard = (k, name, p) => { const n = S.run.plays[k] || 0, on = !!MPL && MPL.k === k; return '<div class="card row" style="justify-content:space-between"><span><b>' + name + '</b> <span class="mut sm">· ' + (2 - n) + ' marta qoldi</span></span><button class="btn sm gold" data-a="play" data-x="' + k + '"' + (n >= 2 || on ? ' disabled' : '') + '>' + I.speak.replace('<svg', '<svg width="18" height="18"') + ' <span>' + (on ? 'Tinglanmoqda…' : 'Tinglash') + '</span></button></div>' + (canSpeak() ? '' : '<p class="mut sm">Bu qurilmada ovoz mavjud emas: matnni o\'qib javob bering.</p><div class="text" lang="es">' + esc(audioText(p)) + '</div>'); };
+const playCard = (k, name, p) => { const n = S.run.plays[k] || 0; return '<div class="card row" style="justify-content:space-between"><span><b>' + name + '</b> <span class="mut sm">· ' + (2 - n) + ' marta qoldi</span></span>' + mCtlBox(k) + '</div>' + (canSpeak() ? '' : '<p class="mut sm">Bu qurilmada ovoz mavjud emas: matnni o\'qib javob bering.</p><div class="text" lang="es">' + esc(audioText(p)) + '</div>'); };
 /* bank: harfli variantlar (relacionar, huecos) */
 const optOf = (p, a) => { const x = p.k && a && p.k.o.find(y => y[0] === a); return x ? x[0] + ') ' + x[1] : a; };
 const bankHint = p => p.k.p ? 'Har bir savolga bittasini tanlang. Bir variant bir necha marta kelishi mumkin.' : 'Har bir savolga bitta harf tanlang. Ortiqcha variantlar bor.';
@@ -1097,7 +1164,7 @@ const A = {
     obPrefill();
     S.placed = false; render();
   },
-  say: x => { say(x); },
+  say: x => sayTap(x),
   aiPlan: async () => {
     if (!SAMPLE || aiPlan.busy) return;
     aiPlan.busy = true; aiPlan.err = ''; render();
@@ -1168,6 +1235,8 @@ const A = {
     const g = document.querySelectorAll('[data-x^="' + key + '|"]'); g.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.x === x)));
     const mp = document.getElementById('mp-' + key), b = mp && document.querySelector('[data-x="' + x + '"]'); if (mp && b) mp.textContent = b.getAttribute('aria-label');
   },
+  mPause: () => mPause(),
+  mHalt: () => { mStop(); mPaint(); },
   play: x => {
     const r = S.run; if (!r) return; const n = r.plays[x] || 0; if (n >= 2) return;
     const [si, pi] = x.split('-'), sec = exById(r.ex).secs[Number(si)]; const p = pi[0] === 'w' ? sec.tasks[Number(pi.slice(1))] : sec.parts[Number(pi)];
@@ -2555,7 +2624,7 @@ function lStop() {
   LSEQ++;
   if (!LP) return;
   if (LP.mode === 'tts' && TTS) TTS.stop().catch(() => {});
-  if (LP.mode === 'web') { try { window.speechSynthesis.cancel(); } catch (e) { /* jim */ } }
+  if (LP.mode === 'web') webStop();
   LP = null;
 }
 const lWho = (t, i) => { const s = t.spk[t.l[i][0]]; return s ? s[0] : ''; };
@@ -2572,31 +2641,20 @@ function lPaint() {
 }
 function lSetLine(seq, line) { if (!LP || LP.seq !== seq) return; LP.line = line; LP.pos = Math.max(0, seq.indexOf(line)); lPaint(); }
 function lPlay(t, seq, full) {
-  lStop();
+  lStop(); if (SAY) sayStop();
   const token = LSEQ;
   if (full) { const r = lRec(t.id); r.pl++; r.d = today(); saveSoon(); }
   const finish = () => { if (token !== LSEQ) return; LP = null; render(); };
   const fail = () => { if (token !== LSEQ) return; LP = null; toast(lu('noVoice')); render(); };
   const web = () => {
-    const ss = window.speechSynthesis; if (!ss || typeof SpeechSynthesisUtterance !== 'function') return fail();
-    LP = { id: t.id, seq, line: seq[0], pos: 0, paused: false, mode: 'web' };
-    try {
-      ss.cancel();
-      const voices = ss.getVoices().filter(v => /^es/i.test(v.lang));
-      const pitch = [1, 1.25, 0.8, 1.1];
-      seq.forEach((li, k) => {
-        const who = t.l[li][0], u = new SpeechSynthesisUtterance(t.l[li][1]);
-        u.lang = 'es-ES'; u.rate = LRATE; u.pitch = pitch[who % 4];
-        if (voices.length) u.voice = voices[who % voices.length];
-        u.onstart = () => { if (token === LSEQ) lSetLine(seq, li); };
-        if (k === seq.length - 1) u.onend = finish;
-        u.onerror = e => { if (token === LSEQ && e.error !== 'interrupted' && e.error !== 'canceled') fail(); };
-        ss.speak(u);
-      });
-    } catch (e) { fail(); }
+    LP = { id: t.id, seq, line: seq[0], pos: 0, paused: !!LP && LP.paused, mode: 'web' };
+    const pitch = [1, 1.25, 0.8, 1.1], hold = LP.paused;
+    if (!webPlay(seq.map(li => ({ text: t.l[li][1], voice: t.l[li][0], pitch: pitch[t.l[li][0] % 4] })), { rate: () => LRATE, line: k => { if (token === LSEQ) lSetLine(seq, seq[k]); }, end: finish, fail })) return fail();
+    if (hold && WP) WP.pause();
     render();
   };
   if (!TTS) return web();
+  if (WP) { const o = WP; webStop(); o.o.end(); }
   LP = { id: t.id, seq, line: seq[0], pos: 0, paused: false, mode: 'tts' };
   if (!LTTS_SUB && TTS.onLine) { LTTS_SUB = true; TTS.onLine(({ id }) => { if (LP && LP.mode === 'tts' && id != null) lSetLine(LP.seq, Number(id)); }); }
   render();
@@ -2606,7 +2664,7 @@ function lPlay(t, seq, full) {
       if (token !== LSEQ) return;
       const code = err && err.code;
       if (code === 'stopped' || code === 'not_granted') { LP = null; if (code === 'not_granted') TTS = null; render(); return; }
-      if (code === 'rate_limited') { LP = null; toast(lu('noVoice')); render(); return; }
+      if (code === 'rate_limited' || code === 'busy' || code === 'no_gesture') { LP = null; toast(lu('noVoice')); render(); return; }
       web();
     });
 }
@@ -2735,7 +2793,7 @@ Object.assign(A, {
     if (!LP) return;
     LP.paused = !LP.paused;
     if (LP.mode === 'tts' && TTS) (LP.paused ? TTS.pause() : TTS.resume()).catch(() => {});
-    else if (LP.mode === 'web') { try { LP.paused ? window.speechSynthesis.pause() : window.speechSynthesis.resume(); } catch (e) { /* jim */ } }
+    else if (LP.mode === 'web' && WP) LP.paused ? WP.pause() : WP.resume();
     render();
   },
   lRate: x => { LRATE = Number(x) || 0.9; if (LP && LP.mode === 'tts' && TTS && TTS.setRate) TTS.setRate(LRATE).catch(() => {}); render(); },
@@ -3201,13 +3259,8 @@ let SPM = null, SPERR = '', SPAUD = {}, SPTXT = {}, SPSEQ = 0;
 const spWeb = () => window.SpeechRecognition || window.webkitSpeechRecognition || null;
 const spHasStt = () => !!(SPDICT || spWeb());
 const spHasRec = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
-function spHush() { try { if (TTS && TTS.stop) TTS.stop().catch(() => {}); } catch (e) { /* jim */ } try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { /* jim */ } }
-function spSay(text, rate) {
-  if (SPM) return;
-  const r = rate || 0.9;
-  if (TTS) TTS.speak(text, { language: 'es', rate: r }).catch(e => { if (e && e.code === 'not_granted') TTS = null; else if (!e || (e.code !== 'stopped' && e.code !== 'busy')) fallbackSay(text); });
-  else fallbackSay(text);
-}
+function spHush() { SAY = null; try { if (TTS && TTS.stop) TTS.stop().catch(() => {}); } catch (e) { /* jim */ } const p = WP; webStop(); if (p) p.o.end(); sayPaint(); }
+function spSay(text, rate) { if (!SPM) say(text, rate); }
 /* ruxsat berilganda sahifa qayta ochilishi mumkin: joriy mashg'ulot eslab qolinadi */
 const SPRKEY = 'tilmira.spk';
 function spMark() { try { localStorage.setItem(SPRKEY, JSON.stringify({ t: Date.now(), h: location.hash, x: SPTXT, c: SPC })); } catch (e) { /* jim */ } }
@@ -3626,7 +3679,7 @@ const spMonoText = () => (SPTXT[SPCUR] || '').trim();
 Object.assign(A, {
   spLevel: x => { if (spReady(x)) { SPDL = x; render(); } },
   spRetry: x => { delete SPLOAD[x]; spEnsure(x); render(); },
-  spSay: x => spSay(x, 0.9), spSlow: x => spSay(x, 0.65),
+  spSay: x => { if (!SPM) sayTap(x, 0.9); }, spSlow: x => { if (!SPM) sayTap(x, 0.65); },
   spStop: () => spEnd(),
   spCheck: () => { SPCHK = null; const m = 'check'; spHush(); SPERR = ''; if (SPM) return; SPM = { key: m, max: 3, done: o => { SPCHK = { quiet: o.peak > 0 && o.peak < 0.015 }; }, txt: '', part: '', state: 'starting', t0: 0, stt: '', pauses: 0, peak: 0, re: 0 }; const q = SPM; q.tick = setInterval(() => { if (SPM === q && q.t0 && Date.now() - q.t0 >= 3000) spEnd(); else spPaint(); }, 200); spRecOnly(q); render(); },
   spPick: x => { const [i, j] = String(x).split('.').map(Number), t = spItem(SPCUR); if (!t || !t.ex || !t.ex[i]) return; const r = spRec(t.id); if (Array.isArray(r.ex[i])) return; r.ex[i] = [j === 0 ? 1 : 0, j]; if (j === 0) addXP(1); save(); render(); },
@@ -3938,7 +3991,7 @@ function vQuiz() {
   } else {
     const g = eGet(q.x), aud = g.p.audio || g.p.a, tx = g.p.t || g.p.text || '', bk = g.p.k && g.q.o.length === 1;
     h = '<p class="mut gi">' + pl('mockQ') + ': ' + esc(g.e.name) + (g.p.tn ? ' · ' + esc(g.p.tn) : '') + '</p>'
-      + (aud ? '<button class="btn sm gold" data-a="prPlay">' + I.speak.replace('<svg', '<svg width="18" height="18"') + ' ' + pl('play') + '</button>' + (fb ? '<details class="prtx"><summary>' + pl('script') + '</summary><div class="text" lang="es">' + esc(audioText(g.p)) + '</div></details>' : '') : '')
+      + (aud ? mCtlBox('pr') + (fb ? '<details class="prtx"><summary>' + pl('script') + '</summary><div class="text" lang="es">' + esc(audioText(g.p)) + '</div></details>' : '') : '')
       + (tx ? tx.length < 420 ? '<div class="text" lang="es">' + esc(tx) + '</div>' : '<details class="prtx"' + (z.open ? ' open' : '') + '><summary>' + pl('text') + '</summary><div class="text" lang="es">' + esc(tx) + '</div></details>' : '')
       + '<p class="gq" lang="es" style="margin-top:14px">' + esc(g.q.q) + '</p>' + opts(q.o, x => bk ? optOf(g.p, x) : x, 1);
   }

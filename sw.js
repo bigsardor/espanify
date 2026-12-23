@@ -1,7 +1,7 @@
 // Tilmira service worker. FILES: yo'l -> sha256. Fayllar xesh bo'yicha saqlanadi, yangilanishda faqat o'zgarganlari yuklanadi.
-const VERSION = '2026-12-22-44d510';
+const VERSION = '2026-12-23-10db97';
 const FILES = {
- "app.js": "sha256-HQo45I++9ia7Zx4NlABtxhsB9E+GXmSpdU3G6tpTgxM=",
+ "app.js": "sha256-CFGCSEOPGzKDI2Xem7d7dU9KB97Q1u28QlXh/JdepBY=",
  "data.js": "sha256-RmhvdfSyY3B/9fIateFqd55mDXm7O59EEQ6ih6lWgPA=",
  "dele/a1.js": "sha256-LKWHvZD9Vs0FJwTk689UQfRpIGg5L92D6HRIv+ARpDA=",
  "dele/a2.js": "sha256-xTCULpLjdJVbWivhUuCXw0Aae07gMEyikTiOSeSGhxg=",
@@ -26,7 +26,7 @@ const FILES = {
  "icons/icon-192.png": "sha256-YnQ6egxyX1OqOywGI7O+eNNGMxUdLTxQu4p8SOUjGV0=",
  "icons/icon-512.png": "sha256-N5Xfy9IEykyYL3iosDtvBVOZ6lDS0JdOSSe16jxVVpc=",
  "icons/maskable-512.png": "sha256-0C55aPCs6jcOpBOIEuzIumT+B2T6o4YTaO70NDHESzU=",
- "": "sha256-CQMpxnkRAWXJ3i1B60W2glLfws5jztDHFEgwptKGu4U=",
+ "": "sha256-PqxcBtLhUjKMo+g2PFaEPqkSuHOa4CDV4eHbwCkvPh8=",
  "listening/a1.js": "sha256-cs4wnrl8KgdG8jl4TBSaoMM+WW8usLUaxBpsR+kcba0=",
  "listening/a2.js": "sha256-9D3CtCKF9lU4jTucPCnFpsRlqaOJfKdhqkOqmKc0SFU=",
  "listening/b1.js": "sha256-y0b1p915hfXoSrmEvuEBUIjl0DFWYnsOc73G6s7BYRc=",
@@ -40,7 +40,7 @@ const FILES = {
  "reading/b2.js": "sha256-SkKKFILI4rR2kgolIZlOyuN6Xj9SXHexxNKVjAGOIPs=",
  "reading/c1.js": "sha256-ZudxQQcsTPejys55EPRWBbxco4P9/SH8FO5qNHRz+tw=",
  "reading/c2.js": "sha256-Kqij/aUyCrCMgIQh2l9CdZk6/X0iJx653r6SJmxPHDc=",
- "shell.js": "sha256-/nJZmRUGQyinCqOM88oxZCK47oo0qSBk/Jdy1W2fSaE=",
+ "shell.js": "sha256-RL8ULrcUEn1OiGYx/j4nbDzJ82zfqJIeCYM4Z1FwKHw=",
  "speaking/a1.js": "sha256-3CpBL1+kSOuXSia6iUQKEgEd8x3FBFNovVk6x1TVhM8=",
  "speaking/a2.js": "sha256-XQyZZeUJsnBIDQax85lRK1JXkWrQj6DIUqi1yE/WCWc=",
  "speaking/b1.js": "sha256-WDBTnSIXWcjKEcRqz7lHagQfe1Tk7uJOZ9KA6zNjdCA=",
