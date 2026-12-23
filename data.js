@@ -62,7 +62,10 @@ HB.GCAT = {
     ['demostrativos', 'Ko\'rsatish olmoshlari', 'Demostrativos'],
     ['posesivos', 'Egalik olmoshlari', 'Posesivos'],
     ['preguntas', 'Savol tuzish', 'La formación de preguntas'],
-    ['estructura', 'Oddiy gap tuzilishi', 'La estructura básica de la oración']
+    ['estructura', 'Oddiy gap tuzilishi', 'La estructura básica de la oración'],
+    ['gustar', 'Gustar va shunga o\'xshash fe\'llar', 'Gustar y verbos parecidos'],
+    ['cuantificadores', 'Muy, mucho, poco va miqdor', 'Muy, mucho y otros cuantificadores'],
+    ['numeros-hora', 'Sonlar, sana va soat', 'Los números, la fecha y la hora']
   ],
   A2: [
     ['perfecto', 'Pretérito perfecto (he hablado)', 'El pretérito perfecto'],

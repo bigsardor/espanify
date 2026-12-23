@@ -1297,6 +1297,7 @@ const GU = {
   st_hard: ['qiyin', 'трудная', 'struggling'],
   goals: ['Dars maqsadlari', 'Цели урока', 'Learning objectives'],
   rule: ['Qoida va tushuntirish', 'Правило и объяснение', 'Rule and explanation'],
+  deep: ['Chuqurroq tushuntirish', 'Подробное объяснение', 'In depth'], n_deep: ['Chuqurroq', 'Подробнее', 'In depth'], selfQ: ['O\'zingizni tekshiring', 'Проверьте себя', 'Check yourself'],
   esExp: ['Ispan tilidagi izoh', 'Объяснение на испанском', 'Explanation in Spanish'],
   formulas: ['Formulalar', 'Формулы', 'Formulas'],
   examples: ['Misollar', 'Примеры', 'Examples'],
@@ -1542,6 +1543,7 @@ function vGDash() {
     + (soon.length ? '<p class="mut sm" style="margin-top:18px">' + gu('soonLv') + ': ' + soon.join(', ') + '.</p>' : '')
     + '</section>';
 }
+const gBlk = x => '<div class="gbl"><h3>' + esc(tri(x.h)) + '</h3>' + md(tri(x.t)) + (x.e ? '<ul class="gbe">' + x.e.map(e => '<li><span><b lang="es">' + esc(e[0]) + '</b> <span class="mut">— ' + esc(tri(e.slice(1))) + '</span></span>' + gSpk(e[0]) + '</li>').join('') + '</ul>' : '') + '</div>';
 function vGTopic(id) {
   const m = gMeta(id);
   const back = '<a class="btn sm ghost" href="#grammar">← ' + gu('toDash') + '</a>';
@@ -1555,7 +1557,8 @@ function vGTopic(id) {
   const sec = (sid, title, body) => '<section class="gsec" id="' + sid + '"><h2>' + title + '</h2>' + body + '</section>';
   const parts = [
     ['g-goals', gu('goals'), '<ul class="gl">' + t.goals.map(g => '<li>' + I.check + '<span>' + esc(tri(g)) + '</span></li>').join('') + '</ul>'],
-    ['g-rule', gu('rule'), t.bl.map(x => '<div class="gbl"><h3>' + esc(tri(x.h)) + '</h3>' + md(tri(x.t)) + (x.e ? '<ul class="gbe">' + x.e.map(e => '<li><span><b lang="es">' + esc(e[0]) + '</b> <span class="mut">— ' + esc(tri(e.slice(1))) + '</span></span>' + gSpk(e[0]) + '</li>').join('') + '</ul>' : '') + '</div>').join('')],
+    ['g-rule', gu('rule'), t.bl.map(gBlk).join('')],
+    ...(t.dp ? [['g-deep', gu('deep'), t.dp.map(gBlk).join('') + '<div class="gqk"><h3>' + gu('selfQ') + '</h3>' + t.qk.map(q => '<details><summary>' + md(tri(q[0])) + '</summary>' + md(tri(q[1])) + '</details>').join('') + '</div>']] : []),
     ['g-es', gu('esExp'), '<div class="esbox" lang="es">' + md(t.esx) + '</div>'],
     ['g-f', gu('formulas'), '<div class="gf">' + t.f.map(x => '<div><code lang="es">' + esc(x[0]) + '</code><span>' + esc(tri(x.slice(1))) + '</span></div>').join('') + '</div>'],
     ['g-ex', gu('examples'), [['+', 'pos'], ['-', 'neg'], ['?', 'int']].map(([s, k]) => { const xs = t.ex.filter(x => x[0] === s); return xs.length ? '<h3>' + gu(k) + '</h3><ul class="gex">' + xs.map(x => '<li><span><b lang="es">' + esc(x[1]) + '</b><span class="mut">' + esc(tri(x.slice(2))) + '</span></span>' + gSpk(x[1]) + '</li>').join('') + '</ul>' : ''; }).join('')],
