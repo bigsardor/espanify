@@ -2374,7 +2374,7 @@ HB.G.A1 = [
       ],
       e: [
         ["Tu hermana canta muy bien.", "Opang juda yaxshi kuylaydi.", "Твоя сестра очень хорошо поёт.", "Your sister sings very well."],
-        ["Este libro es muy interesante.", "Bu kitob juda qiziqarli.", "Эта книга очень интересная.", "This book is very interesting."]
+        ["Estos edificios son muy altos.", "Bu binolar juda baland.", "Эти здания очень высокие.", "These buildings are very tall."]
       ]
     },
     {
