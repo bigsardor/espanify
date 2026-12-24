@@ -1,4 +1,4 @@
-// Hablify so'z bazasi, B2 (words/build-site.py yig'adi, qo'lda tahrirlamang)
+// Espanify so'z bazasi, B2 (words/build-site.py yig'adi, qo'lda tahrirlamang)
 window.HB = window.HB || {}; HB.W = HB.W || {};
 HB.W.B2 = [
 ["siquiera","","hatto, hech bo'lmasa","хотя бы, даже","even, at least",3,"cualidad","Ni siquiera me saludó.","He didn't even greet me.","","","adv"],

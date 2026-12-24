@@ -1,4 +1,4 @@
-// Hablify so'z bazasi, A2 (words/build-site.py yig'adi, qo'lda tahrirlamang)
+// Espanify so'z bazasi, A2 (words/build-site.py yig'adi, qo'lda tahrirlamang)
 window.HB = window.HB || {}; HB.W = HB.W || {};
 HB.W.A2 = [
 ["si","","agar","если","if",3,"gramatica","Si sí sí, si no no.","If yes yes, If not no.","","","conj","9063086"],

@@ -1,4 +1,4 @@
-// Hablify so'z bazasi, C1 (words/build-site.py yig'adi, qo'lda tahrirlamang)
+// Espanify so'z bazasi, C1 (words/build-site.py yig'adi, qo'lda tahrirlamang)
 window.HB = window.HB || {}; HB.W = HB.W || {};
 HB.W.C1 = [
 ["la mierda","mierda","bok (qo'pol)","дерьмо (груб.)","shit (vulgar)",0,"persona","¡Mierda, he perdido las llaves!","Shit, I've lost my keys!","","","f"],

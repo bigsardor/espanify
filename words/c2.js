@@ -1,4 +1,4 @@
-// Hablify so'z bazasi, C2 (words/build-site.py yig'adi, qo'lda tahrirlamang)
+// Espanify so'z bazasi, C2 (words/build-site.py yig'adi, qo'lda tahrirlamang)
 window.HB = window.HB || {}; HB.W = HB.W || {};
 HB.W.C2 = [
 ["la polla","polla","erkaklik a'zosi (qo'pol)","член (груб.)","dick (vulgar)",0,"sentimiento","«Polla» es vulgar en España.","\"Polla\" is vulgar in Spain.","","","f"],

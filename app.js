@@ -318,21 +318,39 @@ function chips() {
   el.innerHTML = S.placed ? '<span class="chip" title="Streak">' + I.flame + curStreak() + '</span><span class="chip" title="XP">' + S.xp + ' XP</span>' : '';
 }
 let post = null, lastRoute = '', lastOb = '';
+// Sahifa qayta chizilganda klaviatura fokusi yo'qolmasin: bosilgan tugma yangi sahifada qayta topiladi
+function focusKey() {
+  const e = document.activeElement, v = $('#view');
+  if (!e || e === v || !v.contains(e) || !e.matches('button,a,select,input[type=checkbox],input[type=radio]')) return null;
+  const at = n => e.hasAttribute(n) ? '[' + n + '="' + e.getAttribute(n).replace(/["\\]/g, '\\$&') + '"]' : '';
+  const q = e.id ? at('id') : e.tagName.toLowerCase() + at('data-a') + at('data-x') + at('data-i') + at('href');
+  return { q, n: [...v.querySelectorAll(q)].indexOf(e) };
+}
+function focusBack(f) {
+  if (!f || document.activeElement !== document.body) return;
+  const e = $('#view').querySelectorAll(f.q)[f.n]; if (e && !e.disabled) e.focus({ preventScroll: true });
+}
 function render() {
   post = null;
-  const v = $('#view');
+  const v = $('#view'), fk = focusKey();
   if (!S.placed) {
     document.body.classList.add('onb');
     $('#nav-top').innerHTML = ''; $('#nav-bot').innerHTML = ''; v.innerHTML = vStart(); chips();
     const k = OB.phase + OB.i + '-' + OB.lv + '-' + OB.qi; if (k !== lastOb) { window.scrollTo(0, 0); lastOb = k; }
-    lastRoute = ''; if (post) post(); return;
+    lastRoute = ''; document.title = 'Espanify'; focusBack(fk); if (post) post(); return;
   }
   document.body.classList.remove('onb');
   genToday();
   const r = route(); navs(r); chips();
   v.innerHTML = ROUTES[r]();
   const rk = r + '/' + routeArg();
-  if (rk !== lastRoute) { window.scrollTo(0, 0); lastRoute = rk; }
+  if (rk !== lastRoute) {
+    window.scrollTo(0, 0);
+    if (lastRoute && document.activeElement === document.body) v.focus({ preventScroll: true });
+    lastRoute = rk;
+  } else focusBack(fk);
+  const h1 = r === 'home' ? null : v.querySelector('h1'), tt = h1 ? h1.textContent.trim() : '';
+  document.title = tt && tt !== 'Espanify' ? tt + ' · Espanify' : 'Espanify';
   if (post) post();
   if (SAY) sayPaint();
 }
@@ -507,18 +525,17 @@ function vObLoad() {
 }
 function startLoad() {
   const tok = ++OB.load, dur = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 2600, c = 2 * Math.PI * 80;
-  let t0 = 0;
-  const done = () => setTimeout(() => { if (tok === OB.load && OB.phase === 'load') { OB.phase = 'res'; render(); } }, 500);
+  const done = now => setTimeout(() => { if (tok === OB.load && OB.phase === 'load') { OB.phase = 'res'; render(); } }, Math.max(0, OB.t0 + dur + 500 - now));
   const f = now => {
     if (tok !== OB.load || OB.phase !== 'load') return;
-    if (!t0) t0 = now;
-    const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 2);
+    if (!OB.t0) OB.t0 = now;
+    const p = Math.min(1, (now - OB.t0) / dur), e = 1 - Math.pow(1 - p, 2);
     const lr = $('#lr'), lp = $('#lp');
     if (lr) lr.setAttribute('stroke-dasharray', (c * e).toFixed(1) + ' ' + c.toFixed(1));
     if (lp) lp.textContent = Math.round(e * 100) + '%';
     for (let i = 0; i < 4; i++) { const li = $('#ls' + i); if (li) li.classList.toggle('on', e >= (i + 1) / 4 - 0.001); }
     if (p < 1) requestAnimationFrame(f);
-    else { const lt = $('#lt'); if (lt) lt.textContent = 'Tayyor!'; done(); }
+    else { const lt = $('#lt'); if (lt) lt.textContent = 'Tayyor!'; done(now); }
   };
   requestAnimationFrame(f);
 }
@@ -570,7 +587,7 @@ function obResult(lvl, sk) {
   const tg = goalTargets(OB.a.exam);
   if (!tg.includes(OB.a.target)) OB.a.target = tg.find(x => x > lvl) || tg[tg.length - 1];
   if (OB.a.target <= lvl) { const nt = tg.find(x => x > lvl) || Math.min(6, Math.max(lvl, tg[tg.length - 1])); if (nt !== OB.a.target) { OB.bump = OB.a.target; OB.a.target = nt; } }
-  OB.phase = 'load';
+  OB.phase = 'load'; OB.t0 = 0;
 }
 function obPick(x) {
   const s = visSteps()[OB.i]; if (!s || s.kind !== 'pick') return;
@@ -3165,6 +3182,8 @@ const SPUI = {
   aiName: ['Mira: AI suhbatdosh', 'Мира: ИИ-собеседник', 'Mira: AI conversation partner'],
   aiLead: ['Istagan mavzuda ispancha gaplashing. Mira savol beradi, xatoingizni tuzatadi va oxirida nutqingizni tahlil qiladi.', 'Говорите по-испански на любую тему. Мира задаёт вопросы, исправляет ошибки и в конце разбирает вашу речь.', 'Talk in Spanish about anything. Mira asks questions, corrects you and analyses your speech at the end.'],
   aiNote: ['Mira sun\'iy intellekt: u ovozingizni emas, matnga aylangan so\'zlaringizni ko\'radi va xato qilishi mumkin. Suhbat sizning Claude limitingizdan foydalanadi.', 'Мира это ИИ: она видит не голос, а распознанный текст, и может ошибаться. Беседа расходует ваш лимит Claude.', 'Mira is an AI: it sees the recognised text, not your voice, and can be wrong. The chat uses your own Claude allowance.'],
+  aiOnly: ['Faqat saytda ishlaydi, ilovada emas.', 'Работает только на сайте, не в приложении.', 'Works on the site only, not in the app.'],
+  aiSite: ['Saytda ochish', 'Открыть на сайте', 'Open on the site'],
   aiGo: ['Suhbatni boshlash', 'Начать беседу', 'Start talking'], aiNo: ['AI bu ko\'rinishda ishlamaydi. Saytni Claude hisobingiz bilan oching yoki tayyor savollar bilan mashq qiling.', 'ИИ здесь недоступен. Откройте сайт со своим аккаунтом Claude или тренируйтесь по готовым вопросам.', 'AI is not available here. Open the site signed in to Claude, or practise with the ready-made questions.'],
   topic: ['Mavzu', 'Тема', 'Topic'], own: ['O\'z mavzuingiz', 'Своя тема', 'Your own topic'], ownPh: ['Masalan: ish suhbatiga tayyorlanish', 'Например: подготовка к собеседованию', 'For example: preparing for a job interview'], level: ['Daraja', 'Уровень', 'Level'],
   corr: ['Xatolarni tuzatish', 'Исправление ошибок', 'Corrections'], corrNow: ['Har javobdan keyin', 'После каждого ответа', 'After every answer'], corrEnd: ['Faqat oxirida', 'Только в конце', 'Only at the end'],
@@ -3625,9 +3644,9 @@ function vSpeaking() {
   const ready = H.SPREADY || [], mine = LV[clamp(S.lvl || 1, 1, 6)], lv = ready.includes(SPDL) ? SPDL : ready.includes(mine) ? mine : ready[0], rc = spRecommend();
   const weak = Object.keys(S.sak).map(k => [k, S.sak[k][1] ? S.sak[k][0] / S.sak[k][1] : 5]).filter(x => x[1] < 3.5).sort((x, y) => x[1] - y[1]).slice(0, 3);
   const name = id => { const m = spMeta(id); return m ? m.m[2] : 'Mira (AI)'; };
+  const ai = '<a class="card rrec" href="#speaking/ai"><span class="tag red">AI</span><b>' + spu('aiName') + '</b><span class="mut sm">' + spu(window.TILMIRA_APP ? 'aiOnly' : 'aiLead') + '</span></a>';
   return '<section class="wrap band" lang="' + S.glang + '">' + spHead('<h1>' + spu('title') + '</h1>', '<p class="mut" style="max-width:65ch">' + spu('lead') + '</p><p class="mut sm" style="max-width:65ch">' + spu('unofficial') + '</p>')
-    + '<div class="rgrid2 sptop"><a class="card rrec" href="#speaking/ai"><span class="tag red">AI</span><b>' + spu('aiName') + '</b><span class="mut sm">' + spu('aiLead') + '</span></a>'
-    + '<a class="card rrec" href="#speaking/drills"><span class="tag gold">' + S.sdr.length + '</span><b>' + spu('drills') + '</b><span class="mut sm">' + spu(S.sdr.length ? 'drillsLead' : 'drillsNone') + '</span></a></div>'
+    + '<div class="rgrid2 sptop">' + (window.TILMIRA_APP ? '' : ai) + '<a class="card rrec" href="#speaking/drills"><span class="tag gold">' + S.sdr.length + '</span><b>' + spu('drills') + '</b><span class="mut sm">' + spu(S.sdr.length ? 'drillsLead' : 'drillsNone') + '</span></a>' + (window.TILMIRA_APP ? ai : '') + '</div>'
     + (rc ? '<a class="card rrec" style="margin-top:12px" href="#speaking/' + rc.id + '"><span class="tag gold">' + spu('forYou') + ' · ' + GLV[rc.lv] + '</span><b lang="es">' + esc(rc.t) + '</b><span class="mut sm">' + tri(SPK[rc.k]) + '</span></a>' : '')
     + (weak.length ? '<div class="card" style="margin-top:12px"><b>' + spu('weak') + '</b><p class="row" style="gap:6px;margin:8px 0 0">' + weak.map(x => '<span class="tag gold">' + esc(spCritName(x[0])) + ' ' + x[1].toFixed(1) + '/5</span>').join('') + '</p></div>' : '')
     + '<div style="margin-top:12px">' + spSetupHTML() + '</div>'
@@ -3670,6 +3689,9 @@ function vSpItem(id) {
 function vSpAI() {
   const lv = SPT.lv || LV[clamp(S.lvl || 1, 1, 6)];
   let b;
+  // ilovada Claude yo'q: ishlamaydigan shakl o'rniga qayerda ishlashi ko'rsatiladi
+  if (window.TILMIRA_APP && !SAMPLE) return '<section class="wrap band lpage sppage" lang="' + S.glang + '">' + spHead('<h1>' + spu('aiName') + '</h1>', '<p class="mut" style="max-width:65ch">' + spu('aiLead') + '</p>', 'Mira')
+    + '<div class="card"><p style="margin-top:0">' + spu('aiNo') + '</p><p class="row" style="gap:8px;margin-bottom:0"><a class="btn" href="' + SITE_URL + '" target="_blank" rel="noopener">' + spu('aiSite') + '</a><a class="btn ghost" href="#speaking">' + spu('scripted') + '</a></p></div></section>';
   if (SPC && SPC.id === 'ai') b = '<p class="mut sm">' + spu('topic') + ': <b lang="es">' + esc(SPC.topic) + '</b> · ' + SPC.lv + '</p>' + spChatHTML(null);
   else b = '<div class="card"><h3>' + spu('topic') + '</h3><div class="row" style="gap:6px">' + SPTOP.map((x, i) => '<button class="btn sm' + (SPT.topic === i && !SPT.own ? '' : ' ghost') + '" data-a="spTopic" data-x="' + i + '" aria-pressed="' + (SPT.topic === i && !SPT.own) + '">' + esc(tri(x.slice(1))) + '</button>').join('') + '</div>'
     + '<label class="f" for="spown" style="margin-top:12px">' + spu('own') + '<input type="text" id="spown" maxlength="120" value="' + esc(SPT.own) + '" placeholder="' + esc(spu('ownPh')) + '"></label>'
@@ -4436,8 +4458,7 @@ if (APP) {
   APP.beforeReload = () => save();
   APP.onChange = () => { if (route() === 'app' && S.placed && document.activeElement !== $('#ap-in')) render(); apBanner(); };
   window.addEventListener('hashchange', apBanner);
-  const link = ' ' + SITE_URL;
-  SPUI.aiNo = ['Mira hozircha faqat Claude\'dagi saytda ishlaydi:' + link + ' Bu yerda tayyor savollar bilan mashq qiling.', 'Мира пока работает только на сайте в Claude:' + link + ' Здесь тренируйтесь по готовым вопросам.', 'For now Mira works only on the Claude site:' + link + ' Here you can practise with the ready-made questions.'];
+  SPUI.aiNo = ['Mira hozircha faqat Claude\'dagi saytda ishlaydi. Bu yerda tayyor savollar bilan mashq qiling.', 'Мира пока работает только на сайте в Claude. Здесь тренируйтесь по готовым вопросам.', 'For now Mira works only on the Claude site. Here you can practise with the ready-made questions.'];
 }
 /* /APP-ENGINE */
 
