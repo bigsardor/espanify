@@ -4130,7 +4130,7 @@ function pTop(res) {
   const vs = [...new Set(pForms(DQ.q).map(x => x.v[0]))].map(v => ix.by.get(v)).filter(o => o && !res.includes(o));
   return vs.length ? vs.concat(res) : res;
 }
-/* o'qish matnida bosilgan so'zni 10 000 so'zlik lug'atdan topish */
+/* o'qish matnida bosilgan so'zni 12 000 so'zlik lug'atdan topish */
 const PFN = {
   el: ['el, los', ['aniq artikl (erkak rodi)', 'определённый артикль (мужской род)', 'the (masculine)']], la: ['la, las', ['aniq artikl (ayol rodi); uni (ayol rodi)', 'определённый артикль (женский род); её', 'the (feminine); her, it']],
   un: ['un, una', ['bitta, bir (noaniq artikl)', 'один; неопределённый артикль', 'a, one']], unos: ['unos, unas', ['bir nechta', 'несколько', 'some']], lo: ['lo', ['uni, buni; lo + sifat = o\'sha narsa', 'его, это; lo + прилагательное = то, что', 'him, it; lo + adjective = the … thing']],
