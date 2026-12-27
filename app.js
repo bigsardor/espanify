@@ -66,7 +66,7 @@ function fix(o) {
   if (s.run && (!s.run.ex || !H.MOCKS.some(m => m.id === s.run.ex && m.v === s.run.v))) s.run = null;
   if (!['uz', 'ru', 'en'].includes(s.glang)) s.glang = 'uz';
   s.pr = prFix(s.pr);
-  s.hz = { on: s.hz && s.hz.on === 0 ? 0 : 1, t: s.hz && typeof s.hz.t === 'string' ? s.hz.t : '' }; // personajlar
+  s.hz = { on: s.hz && s.hz.on === 0 ? 0 : 1, t: s.hz && typeof s.hz.t === 'string' ? s.hz.t : '', w: hzFixW(s.hz && s.hz.w) }; // personajlar
   if (typeof s.glast !== 'string') s.glast = '';
   return s;
 }
@@ -718,7 +718,7 @@ function vVocab() {
   if (WLV.includes(routeArg())) return vNewWords(routeArg());
   const t = today();
   const levels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
-  return '<section class="wrap band"><h1>Lug\'at va kartalar</h1><p class="mut" style="max-width:65ch">Kartalarni aylantiring, test yeching, juftliklarni toping yoki eshitib yozing. «Bildim» deb belgilangan so\'zlar oraliq takrorlash usulida qayta chiqadi: 1, 3, 7, 14 va 30 kundan keyin.</p>' + wBase()
+  return '<section class="wrap band"><h1>Lug\'at va kartalar</h1><p class="mut" style="max-width:65ch">Kartalarni aylantiring, test yeching, juftliklarni toping yoki eshitib yozing. «Bildim» deb belgilangan so\'zlar oraliq takrorlash usulida qayta chiqadi: 1, 3, 7, 14 va 30 kundan keyin.</p>' + hzWords() + wBase()
     + (S.rw.length ? '<div class="row" style="justify-content:space-between;margin-top:22px"><h2 style="margin:0">Mening so\'zlarim</h2><a class="sm" href="#reading/_words">Ro\'yxatni ochish</a></div><div class="grid g3" style="margin-top:10px">' + deckCard(rwDeck()) + '</div>' : '')
     + '<h2 style="margin-top:34px">Boshlang\'ich to\'plamlar</h2><p class="mut sm">Tez boshlash uchun 12 tagacha so\'zdan iborat kichik to\'plamlar.</p>'
     + levels.map(l => { const ds2 = H.DECKS.filter(d => d.lv === l); if (!ds2.length) return ''; return '<h3 style="margin-top:18px">' + l + '</h3><div class="grid g3">' + ds2.map(deckCard).join('') + '</div>'; }).join('')
@@ -727,6 +727,7 @@ function vVocab() {
 function deckById(id) {
   id = String(id || '');
   if (id === 'rw') return S.rw.length ? rwDeck() : null;
+  if (id === 'hw') return hzDeck();
   if (id.startsWith('rv:')) return rtDeck(id.slice(3));
   if (id.startsWith('c:')) return cuDeck(id);
   if (id.startsWith('b:')) return wDeck(id);
@@ -737,11 +738,11 @@ function deckById(id) {
 function startSession(id, mode, all) {
   const d = deckById(id); if (!d || !d.w.length) return;
   const idx = d.w.map((_, i) => i), t = today();
-  VS = { d, mode, i: 0, ok: 0, n: 0 };
+  VS = { d, mode, i: 0, ok: 0, n: 0 }; pEnsure();
   if (mode === 'cards') {
     let q = d.all ? idx : d.big ? wQueue(d, all) : idx.filter(i => { const c = S.cards[ck(d, i)]; return !c || c.d <= t; });
     if ((all && !d.big) || !q.length) q = idx;
-    VS.q = d.all ? q : (d.big && q !== idx ? q : shuffle(q)).slice(0, 15); VS.flip = false; VS.rep = {}; VS.empty = !all && !idx.some(i => { const c = S.cards[ck(d, i)]; return !c || c.d <= t; });
+    VS.q = d.all ? q : (d.big && q !== idx ? q : shuffle(q)).slice(0, 15); VS.flip = false; VS.rep = {}; VS.empty = !all && !d.all && !idx.some(i => { const c = S.cards[ck(d, i)]; return !c || c.d <= t; });
   } else if (mode === 'quiz') {
     VS.q = shuffle(wPool(d, idx)).slice(0, 10).map(i => { const rev = Math.random() < 0.5; const others = []; for (const j of shuffle(idx)) { if (others.length >= 3) break; if (j !== i && !others.concat(i).some(k => sameGloss(d.w[k][1], d.w[j][1]))) others.push(j); } return { i, rev, o: shuffle([i].concat(others)), pick: null }; });
   } else if (mode === 'match') {
@@ -764,7 +765,7 @@ function vSession() {
         + '<div class="fc' + (VS.flip ? ' flip' : '') + '" id="fc"><div class="in" data-a="vFlip" role="button" tabindex="0" aria-label="Kartani aylantirish"><div class="face front"><span class="w">' + esc(w[0]) + '</span><span style="opacity:.85">Bosing — tarjimasini ko\'ring</span></div>'
         + '<div class="face back"><span class="w" style="font-size:clamp(22px,5vw,30px)">' + esc(w[1]) + '</span><span class="mut">' + esc(w[0]) + '</span><i>' + esc(w[2]) + '</i>' + wExTr(w[3], 'mut sm') + '</div></div></div>'
         + '<div class="row" style="justify-content:center;margin-top:12px">' + (canSpeak() ? '<button class="btn sm ghost" data-a="say" data-x="' + esc(w[0] + '. ' + w[2]) + '">' + I.speak.replace('<svg', '<svg width="18" height="18"') + ' Tinglash</button>' : '') + '<span class="mut sm">' + (VS.i + 1) + ' / ' + VS.q.length + '</span></div>'
-        + (VS.flip ? '<div class="rate"><button class="btn ghost" data-a="vRate" data-x="0">Yana</button><button class="btn ghost" data-a="vRate" data-x="1">Qiyin</button><button class="btn" data-a="vRate" data-x="2">Bildim</button></div>' : '<div class="rate" style="grid-template-columns:1fr"><button class="btn gold" data-a="vFlip">Javobni ko\'rish</button></div>');
+        + (VS.flip ? hzWTip(d, i) + '<div class="rate"><button class="btn ghost" data-a="vRate" data-x="0">Yana</button><button class="btn ghost" data-a="vRate" data-x="1">Qiyin</button><button class="btn" data-a="vRate" data-x="2">Bildim</button></div>' : '<div class="rate" style="grid-template-columns:1fr"><button class="btn gold" data-a="vFlip">Javobni ko\'rish</button></div>');
     }
   } else if (VS.mode === 'quiz') {
     if (VS.i >= VS.q.length) body = finishBox('Natija: ' + VS.ok + ' / ' + VS.q.length, 'quiz');
@@ -772,7 +773,7 @@ function vSession() {
       const q = VS.q[VS.i], w = d.w[q.i];
       body = '<div style="max-width:620px;margin:0 auto"><div class="prog"><i style="width:' + Math.round(VS.i / VS.q.length * 100) + '%"></i></div><p class="mut">' + (q.rev ? 'Ispanchasini toping:' : 'Tarjimasini toping:') + '</p><h2>' + esc(q.rev ? w[1] : w[0]) + '</h2><div class="opts">'
         + q.o.map(j => { const cls = q.pick == null ? '' : j === q.i ? ' right' : j === q.pick ? ' wrong' : ''; return '<button class="opt' + cls + '" data-a="vPick" data-x="' + j + '"' + (q.pick != null ? ' disabled' : '') + '>' + esc(q.rev ? d.w[j][0] : d.w[j][1]) + '</button>'; }).join('')
-        + '</div>' + (q.pick != null ? '<p style="margin-top:12px"><i>' + esc(w[2]) + '</i>' + wExTr(w[3], 'mut sm', 'display:block;margin-top:4px') + '</p><button class="btn" data-a="vNext" style="margin-top:6px">Keyingisi</button>' : '') + '</div>';
+        + '</div>' + (q.pick != null ? '<p style="margin-top:12px"><i>' + esc(w[2]) + '</i>' + wExTr(w[3], 'mut sm', 'display:block;margin-top:4px') + '</p>' + (q.pick !== q.i ? hzWTip(d, q.i) : '') + '<button class="btn" data-a="vNext" style="margin-top:6px">Keyingisi</button>' : '') + '</div>';
     }
   } else if (VS.mode === 'match') {
     const left = Object.keys(VS.gone).length;
@@ -793,7 +794,7 @@ function vSession() {
         + '<p class="mut">Ma\'nosi: ' + esc(w[1]) + '</p>'
         + '<form id="f-listen" class="row" style="justify-content:center;margin-top:10px"><input type="text" id="l-in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ispancha yozing" style="max-width:320px"' + (VS.res ? ' disabled' : '') + '>'
         + (VS.res ? '' : '<button class="btn" type="submit">Tekshirish</button>') + '</form>'
-        + (VS.res ? '<p style="margin-top:12px;font-weight:700;color:' + (VS.res.ok ? 'var(--ok)' : 'var(--bad)') + '">' + esc(VS.res.msg) + '</p><button class="btn" data-a="lNext">Keyingisi</button>' : '') + '</div>';
+        + (VS.res ? '<p style="margin-top:12px;font-weight:700;color:' + (VS.res.ok ? 'var(--ok)' : 'var(--bad)') + '">' + esc(VS.res.msg) + '</p>' + (VS.res.ok ? '' : hzWTip(d, VS.q[VS.i])) + '<button class="btn" data-a="lNext">Keyingisi</button>' : '') + '</div>';
       post = () => { const i = $('#l-in'); if (i && !VS.res) i.focus(); };
     }
   }
@@ -1099,7 +1100,7 @@ function vResult() {
   }).join('');
   return '<section class="hero band"><div class="wrap"><div><span class="tag gold">' + esc(e.name) + '</span><div class="score" style="margin-top:12px">' + esc(sc.total) + '</div><h2 style="margin-top:10px">' + esc(sc.label) + '</h2><p>O\'rtacha natija ' + sc.avg + '%. Natija taxminiy va rasmiy imtihon bahosi o\'rnini bosmaydi.</p><div class="row"><button class="btn gold" data-a="mRetry" data-x="' + e.id + '">Qayta topshirish</button><button class="btn ghost" style="color:#fff;border-color:rgba(255,255,255,.5)" data-a="mDone">Barcha mocklar</button></div></div>'
     + '<div>' + sc.parts.map(p => '<div class="skill" style="grid-template-columns:minmax(0,11em) minmax(0,1fr) 4.5em"><span>' + esc(p.t) + '</span><div class="bar" style="background:rgba(255,255,255,.25)"><i style="width:' + p.pct + '%;background:#ffc21a"></i></div><b>' + esc(p.v) + '</b></div>').join('') + '</div></div></section>'
-    + '<section class="wrap band"><h2>Xatolar tahlili</h2>' + (S.pr.e.some(x => x.m === e.id) ? '<p>Noto\'g\'ri javob bergan savollaringiz xatolar daftariga yozildi. <a href="#errors">Daftarni ochish</a></p>' : '') + '<div class="grid g2">' + review + '</div></section>';
+    + hzMock() + '<section class="wrap band"><h2>Xatolar tahlili</h2>' + (S.pr.e.some(x => x.m === e.id) ? '<p>Noto\'g\'ri javob bergan savollaringiz xatolar daftariga yozildi. <a href="#errors">Daftarni ochish</a></p>' : '') + '<div class="grid g2">' + review + '</div></section>';
 }
 
 /* ---------- treker ---------- */
@@ -1229,12 +1230,13 @@ const A = {
     if (g === 0) { c.b = 0; c.d = t; VS.rep[i] = (VS.rep[i] || 0) + 1; if (VS.rep[i] <= 2) VS.q.push(i); }
     else if (g === 1) { c.b = Math.max(1, c.b); c.d = addD(t, 1); }
     else { c.b = Math.min(5, c.b + 1); c.d = addD(t, INT[c.b]); }
+    if (g === 0) hzWMiss(VS.d, i); else if (g === 2) hzWHit(VS.d, i);
     setCard(i, c); VS.i++; VS.n++; VS.flip = false;
     addXP(g === 2 ? 2 : 1); if (VS.i >= VS.q.length) tAuto('v'); render();
   },
   vPick: x => {
     const q = VS.q[VS.i]; if (q.pick != null) return;
-    q.pick = Number(x);
+    q.pick = Number(x); (q.pick === q.i ? hzWHit : hzWMiss)(VS.d, q.i);
     if (q.pick === q.i) { VS.ok++; addXP(2); const c = Object.assign({}, card(q.i)); if (c.b < 2) { c.b = Math.min(5, c.b + 1); c.d = addD(today(), INT[c.b]); setCard(q.i, c); saveSoon(); } }
     render();
   },
@@ -1891,6 +1893,7 @@ document.addEventListener('submit', e => {
     if (normA(v) === normA(w)) { VS.ok++; VS.res = { ok: true, msg: 'To\'g\'ri! ' + w }; addXP(2); }
     else if (norm(v) === norm(w)) { VS.ok++; VS.res = { ok: true, msg: 'To\'g\'ri, faqat urg\'u belgilariga e\'tibor bering: ' + w }; addXP(1); }
     else VS.res = { ok: false, msg: 'To\'g\'ri javob: ' + w };
+    (VS.res.ok ? hzWHit : hzWMiss)(VS.d, VS.q[VS.i]);
     render();
   }
 });
@@ -4564,7 +4567,7 @@ function lvUp() {
 }
 function lvCard() {
   const u = S.lu; if (!u || u.t !== S.lvl) return ''; const l = LV[u.t], up = S.target <= S.lvl && S.lvl < 6;
-  return '<div class="card lvup" role="status"><h2>Darajangiz oshdi: ' + l + '</h2><p>' + (u.w === 'k' ? l + ' darajasidagi hamma ' + cuOf(l).length + ' ta bo\'lim tekshiruvidan o\'tdingiz.' : l + ' darajasidagi hamma ' + H.GCAT[l].length + ' ta grammatika mavzusini kamida 80% bilan yakunladingiz.' + (lvUnits(l) ? '' : ' Shu darajaning qolgan so\'z, tinglash va o\'qish qadamlari rejada davom etadi.'))
+  return '<div class="card lvup" role="status">' + (hzOn() ? '<div class="hz-duo">' + hzArt(HA, 'bayram', { bust: true }) + hzArt(HL, 'bayram', { bust: true }) + '</div>' : '') + '<h2>Darajangiz oshdi: ' + l + '</h2><p>' + (u.w === 'k' ? l + ' darajasidagi hamma ' + cuOf(l).length + ' ta bo\'lim tekshiruvidan o\'tdingiz.' : l + ' darajasidagi hamma ' + H.GCAT[l].length + ' ta grammatika mavzusini kamida 80% bilan yakunladingiz.' + (lvUnits(l) ? '' : ' Shu darajaning qolgan so\'z, tinglash va o\'qish qadamlari rejada davom etadi.'))
     + '</p><p class="mut sm">Bu Espanify kursidagi natija, rasmiy sertifikat emas.' + (up ? ' Maqsadingizga yetdingiz, endi yangisini qo\'yishingiz mumkin.' : '') + '</p><div class="row">' + (up ? '<button class="btn" data-a="lvAim">Maqsadni ' + LV[S.lvl + 1] + ' qilish</button>' : '') + '<button class="btn' + (up ? ' ghost' : '') + '" data-a="lvSeen">Tushunarli</button></div></div>';
 }
 /* hozirgi bo'lim: darajadagi birinchi o'tilmagan bo'lim, daraja tugasa keyingisidan */
@@ -4765,25 +4768,25 @@ function vScenes() {
   const phr = '<ul class="cuwl">' + s.p.map(p => '<li>' + scSpk(p[0].replace(/ \/ .*/, '')) + '<span><b lang="es">' + esc(p[0]) + '</b><br><span class="mut sm">' + esc(tri(p.slice(1))) + '</span></span></li>').join('') + '</ul>';
   if (!SC || SC.s !== s) {
     const m = S.pr.sm || (s.lv < 'B' ? 'pick' : 'own');
-    return pSec(cr(s.t[0]) + '<div class="gh"><div><span class="tag gold">' + s.lv + ' · ' + s.l.length + ' ' + cul('turns') + '</span><h1 style="margin:8px 0 0" lang="es">' + esc(s.t[0]) + '</h1><p class="mut">' + esc(tri(s.t.slice(1))) + '</p></div>' + gLangSw() + '</div><div class="card"><p style="margin-top:0">' + esc(tri(s.r)) + '</p><h2>' + cul('mode') + '</h2><div class="tabs">' + ['pick', 'own'].map(x => '<button data-a="scMode" data-x="' + x + '" aria-pressed="' + (x === m) + '">' + cul(x) + '</button>').join('') + '</div><p class="mut sm">' + cul(m + 'N') + '</p><button class="btn" data-a="scGo" data-x="' + s.id + '">' + cul('start') + '</button></div><h2>' + cul('phr') + '</h2>' + phr);
+    return pSec(cr(s.t[0]) + '<div class="gh"><div><span class="tag gold">' + s.lv + ' · ' + s.l.length + ' ' + cul('turns') + '</span><h1 style="margin:8px 0 0" lang="es">' + esc(s.t[0]) + '</h1><p class="mut">' + esc(tri(s.t.slice(1))) + '</p></div>' + gLangSw() + '</div>' + hzScIntro(s) + '<div class="card"><p style="margin-top:0">' + esc(tri(s.r)) + '</p><h2>' + cul('mode') + '</h2><div class="tabs">' + ['pick', 'own'].map(x => '<button data-a="scMode" data-x="' + x + '" aria-pressed="' + (x === m) + '">' + cul(x) + '</button>').join('') + '</div><p class="mut sm">' + cul(m + 'N') + '</p><button class="btn" data-a="scGo" data-x="' + s.id + '">' + cul('start') + '</button></div><h2>' + cul('phr') + '</h2>' + phr);
   }
-  const npc = (n, i, open) => '<div class="spb scn"><span class="mut sm">' + esc(s.w[0]) + '</span><p lang="es">' + esc(n[0]) + '</p><div class="row" style="gap:6px">' + scSpk(n[0]) + (open || SC.tr.has(i) ? '' : '<button class="btn sm ghost" data-a="scTr" data-x="' + i + '">' + cul('tr') + '</button>') + '</div>' + (open || SC.tr.has(i) ? '<p class="mut sm" style="margin:6px 0 0">' + esc(tri(n.slice(1))) + '</p>' : '') + '</div>';
+  const npc = (n, i, open) => hzNpc(s, '<div class="spb scn"><span class="mut sm">' + esc(s.w[0]) + (hzOn() ? ' · ' + HZN[hzRole(s)] : '') + '</span><p lang="es">' + esc(n[0]) + '</p><div class="row" style="gap:6px">' + scSpk(n[0]) + (open || SC.tr.has(i) ? '' : '<button class="btn sm ghost" data-a="scTr" data-x="' + i + '">' + cul('tr') + '</button>') + '</div>' + (open || SC.tr.has(i) ? '<p class="mut sm" style="margin:6px 0 0">' + esc(tri(n.slice(1))) + '</p>' : '') + '</div>');
   const mine = (f, t) => '<div class="spb me"><span class="mut sm">' + cul('yourA') + '</span><p lang="es">' + esc(f.said) + '</p></div>';
   const top = '<div class="row" style="justify-content:space-between"><button class="btn sm ghost" data-a="scExit">← ' + cul('exit') + '</button><' + (SC.done ? 'span' : 'h1') + ' class="tag cutt" lang="es">' + esc(s.t[0]) + '</' + (SC.done ? 'span' : 'h1') + '></div><div class="prog"><i style="width:' + Math.round(SC.i / s.l.length * 100) + '%"></i></div>';
   const hist = s.l.slice(0, SC.i).map((t, i) => npc(t.n, i) + mine(SC.log[i], t)).join('');
-  if (SC.done) return '<section class="wrap band gsess" lang="' + S.glang + '">' + top + '<div class="card gcard" style="text-align:center;margin-bottom:18px"><h1 style="margin:0">' + cul('doneS') + '</h1><div class="score" style="margin:10px 0">' + SC.ok + ' / ' + s.l.length + '</div><p class="mut">' + cul('first') + '</p><div class="row" style="justify-content:center">' + (SC.m === 'pick' ? '<button class="btn" data-a="scOwn">' + cul('ownGo') + '</button>' : '<button class="btn" data-a="scGo" data-x="' + s.id + '">' + cul('once') + '</button>') + '<a class="btn ghost" href="#scenes">' + cul('all') + '</a></div></div>'
+  if (SC.done) return '<section class="wrap band gsess" lang="' + S.glang + '">' + top + '<div class="card gcard" style="text-align:center;margin-bottom:18px"><h1 style="margin:0">' + cul('doneS') + '</h1><div class="score" style="margin:10px 0">' + SC.ok + ' / ' + s.l.length + '</div><p class="mut">' + cul('first') + '</p><div class="row" style="justify-content:center">' + (SC.m === 'pick' ? '<button class="btn" data-a="scOwn">' + cul('ownGo') + '</button>' : '<button class="btn" data-a="scGo" data-x="' + s.id + '">' + cul('once') + '</button>') + '<a class="btn ghost" href="#scenes">' + cul('all') + '</a></div></div>' + hzScDone(s, SC.ok)
     + '<div class="spchat">' + hist + npc(s.e, 'e') + '</div><h2>' + cul('phr') + '</h2>' + phr + '</section>';
   const t = s.l[SC.i], fb = SC.fb, key = 'sc:' + s.id + SC.i; let h = '';
   if (SC.m === 'pick') {
     h = '<div class="opts">' + SC.o.map((j, n) => '<button class="opt' + (fb && j === 0 ? ' right' : SC.bad.includes(j) ? ' wrong' : '') + '" data-a="scPick" data-x="' + j + '"' + (fb || SC.bad.includes(j) ? ' disabled' : '') + '><span class="key">' + (n + 1) + '</span><span lang="es">' + esc(scOpt(t, j)[0]) + '</span></button>').join('') + '</div>'
-      + (!fb && SC.bad.length ? '<div class="gfb no" role="status"><b>' + cul('tryA') + '</b><p>' + esc(tri(scOpt(t, SC.bad[SC.bad.length - 1]).slice(1))) + '</p></div>' : '');
+      + (!fb && SC.bad.length ? '<div class="gfb no" role="status"><b>' + cul('tryA') + '</b>' + hzScHelp(s, esc(tri(scOpt(t, SC.bad[SC.bad.length - 1]).slice(1)))) + '</div>' : '');
   } else if (!fb) {
     const rec = SPM && SPM.key === key;
     h = '<form id="sc-form" autocomplete="off"' + (rec ? ' hidden' : '') + '><textarea id="sc-in" class="gin wide" rows="2" maxlength="300" lang="es" autocapitalize="sentences" spellcheck="false" aria-label="' + cul('typeA') + '">' + esc(SC.val) + '</textarea>' + cuAcc('sc-in') + '<div class="row"><button class="btn" type="submit">' + cul('send') + '</button><button class="btn ghost" type="button" data-a="scShow">' + cul('show') + '</button></div></form>'
-      + (spHasStt() ? '<div style="margin-top:12px">' + spMicBtn(key, 'scMic', '', cul('sayIt')) + spErrHTML() + '</div>' : '') + (SC.warn && !rec ? '<div class="gfb no" role="status"><b>' + cul('tryA') + '</b><p>' + cul('missN') + '</p></div>' : '');
+      + (spHasStt() ? '<div style="margin-top:12px">' + spMicBtn(key, 'scMic', '', cul('sayIt')) + spErrHTML() + '</div>' : '') + (SC.warn && !rec ? '<div class="gfb no" role="status"><b>' + cul('tryA') + '</b>' + hzScHelp(s, cul('missN')) + '</div>' : '');
   }
   if (fb) h += '<div class="gfb ok" role="status"><b>' + cul(fb.shown ? 'model' : 'ok') + '</b>' + (SC.m === 'own' && !fb.shown ? '<p>' + cul('hitN') + '</p><p>' + cul('yourA') + ': <span lang="es">' + esc(fb.said) + '</span></p><p class="mut">' + cul('model') + ':</p>' : '') + '<p class="cuans">' + scSpk(t.y[0]) + '<b lang="es">' + esc(t.y[0]) + '</b></p><p class="mut">' + esc(tri(t.y.slice(1))) + '</p></div><button class="btn" id="sc-next" data-a="scNext">' + cul(SC.i + 1 >= s.l.length ? 'fin' : 'nxt') + '</button>';
-  post = () => cuFocus(fb, '#sc-next', '#sc-in');
+  post = () => { cuFocus(fb, '#sc-next', '#sc-in'); if (!fb && (SC.bad.length || SC.warn)) hzShow('.gfb.no'); };
   return '<section class="wrap band gsess" lang="' + S.glang + '">' + top + '<div class="spchat">' + hist + npc(t.n, SC.i) + '</div><div class="card gcard scgoal"><p class="gi"><b>' + cul('your') + ':</b> ' + esc(tri(t.g)) + '</p>' + h + '</div></section>';
 }
 
@@ -5273,6 +5276,123 @@ document.addEventListener('keydown', e => {
 window.addEventListener('resize', () => hzPlace(true));
 window.addEventListener('scroll', () => hzPlace(false), { passive: true });
 window.addEventListener('hashchange', () => setTimeout(() => { if (HZ && HZ.i && route() !== 'home') hzEnd(); else hzPlace(true); }, 0));
+/* ---------- Personajlar: qiyin so'zlar, vaziyat dialoglari, mock natijasi. S.hz.w: [[so'z, tarjima, misol, xatolar, karta kaliti, misol tarjimasi], …] ---------- */
+/* so'zga xos eslab qolish usuli (artiklsiz, kichik harf) */
+const HZMN = (() => {
+  const m = {}, put = (ws, f) => ws.split(' ').forEach(w => { m[w] = f(w); }), b = s => '<b lang="es">' + s + '</b>';
+  put('mano foto moto radio', w => 'Oxiri -o, lekin ayol jinsida: ' + b('la ' + w) + '.' + (w === 'foto' ? ' To\'liq shakli: la fotografía.' : w === 'moto' ? ' To\'liq shakli: la motocicleta.' : ''));
+  put('día mapa sofá tranvía planeta', w => 'Oxiri -a, lekin erkak jinsida: ' + b('el ' + w) + '.');
+  put('problema tema idioma clima sistema programa poema drama diploma síntoma', w => 'Yunonchadan kirgan -ma bilan tugaydigan ko\'p so\'zlar erkak jinsida: ' + b('el ' + w) + '.');
+  put('agua hambre alma arma águila aula hacha ala área', w => 'Birlikda ' + b('el ' + w) + ' deyiladi, lekin so\'z ayol jinsida: ' + b('el ' + w + (w === 'hambre' ? ' tremenda' : w === 'agua' ? ' fría' : ' nueva')) + '.');
+  Object.assign(m, {
+    embarazada: 'Inglizcha «embarrassed» ga o\'xshaydi, ma\'nosi esa homilador. Uyalgan: ' + b('avergonzado') + '.',
+    éxito: 'Inglizcha «exit» emas, muvaffaqiyat. Chiqish joyi: ' + b('salida') + '.',
+    carpeta: 'Inglizcha «carpet» (gilam) emas, papka. Gilam: ' + b('alfombra') + '.',
+    largo: 'Inglizcha «large» (katta) emas, uzun. Katta: ' + b('grande') + '.',
+    ropa: 'Inglizcha «rope» (arqon) emas, kiyim. Arqon: ' + b('cuerda') + '.',
+    vaso: 'Vaza emas, stakan. Gul uchun vaza: ' + b('jarrón') + '.',
+    asistir: 'Inglizcha «assist» ga o\'xshaydi, lekin ko\'pincha qatnashmoq degani: ' + b('asistir a clase') + '.',
+    actual: 'Inglizcha «actual» (haqiqiy) emas, hozirgi. Haqiqiy: ' + b('real') + '.',
+    actualmente: 'Inglizcha «actually» (aslida) emas, hozirgi kunda. Aslida: ' + b('en realidad') + '.',
+    sensible: 'Inglizcha «sensible» (aqlli) emas, ta\'sirchan. Aqlli, mulohazali: ' + b('sensato') + '.',
+    librería: 'Kutubxona emas, kitob do\'koni. Kutubxona: ' + b('biblioteca') + '.',
+    biblioteca: 'Kutubxona. Kitob do\'koni bilan adashtirmang: ' + b('librería') + '.',
+    pescado: 'Tutilgan, ovqatga ishlatiladigan baliq. Suvdagi tirik baliq: ' + b('pez') + '.',
+    pez: 'Suvdagi tirik baliq. Ovqatga ishlatiladigani: ' + b('pescado') + '.',
+    hombro: 'Uchta o\'xshash so\'z: ' + b('hombre') + ' erkak, ' + b('hombro') + ' yelka, ' + b('hambre') + ' ochlik.',
+    hombre: 'Uchta o\'xshash so\'z: ' + b('hombre') + ' erkak, ' + b('hombro') + ' yelka, ' + b('hambre') + ' ochlik.',
+    cuchara: b('cuchara') + ' qoshiq, ' + b('cuchillo') + ' pichoq. Ayol jinsidagisi qoshiq.',
+    cuchillo: b('cuchillo') + ' pichoq, ' + b('cuchara') + ' qoshiq. Erkak jinsidagisi pichoq.',
+    pero: 'Bitta r bilan ' + b('pero') + ' lekin, ikkita r bilan ' + b('perro') + ' it.',
+    perro: 'Ikkita r bilan ' + b('perro') + ' it, bitta r bilan ' + b('pero') + ' lekin.',
+    caballo: b('caballo') + ' ot, ' + b('cabello') + ' soch. Farqi bitta harfda: a yoki e.',
+    cabello: b('cabello') + ' soch, ' + b('caballo') + ' ot. Farqi bitta harfda: e yoki a.',
+    contestar: 'Inglizcha «contest» emas, javob bermoq: ' + b('contestar a una pregunta') + '.',
+    molestar: 'Ma\'nosi oddiy: bezovta qilmoq. Muloyim iltimos: ' + b('¿Le molesta si…?') + '.',
+    recordar: 'Inglizcha «record» (yozib olmoq) emas, eslamoq. Yozib olmoq: ' + b('grabar') + '.',
+    once: 'Inglizcha «once» (bir marta) emas, o\'n bir. Bir marta: ' + b('una vez') + '.',
+    sano: 'Inglizcha «sane» emas, sog\'lom: ' + b('comida sana') + '.',
+    constipado: 'Shamollagan degani: ' + b('estoy constipado') + '.'
+  });
+  return m;
+})();
+const HZISTA = /^(vista|lista|pista|revista|entrevista|conquista|reconquista|autopista|arista|provista|prevista|chista|avista)$/;
+/* matn HTML, tarjima va misol esc qilinadi */
+function hzMemo(w, ex) {
+  const s = String(w).toLowerCase().trim(), k = s.replace(/^(el|la|los|las|un|una)\s+/, ''), fem = /^(la|una)\s/.test(s), b = x => '<b lang="es">' + esc(x) + '</b>';
+  if (Object.prototype.hasOwnProperty.call(HZMN, k)) return HZMN[k];
+  if (!/\s/.test(k)) {
+    if (/(ción|sión)$/.test(k) && (fem || s === k)) return '-ción va -sión bilan tugagan otlar ayol jinsida: ' + b('la ' + k) + '.';
+    if (/[dt]ad$/.test(k) && fem) return '-dad va -tad bilan tugagan otlar ayol jinsida: ' + b('la ' + k) + '.';
+    if (/aje$/.test(k) && /^el\s/.test(s)) return '-aje bilan tugagan otlar erkak jinsida: ' + b('el ' + k) + '.';
+    if (/.{3}mente$/.test(k) && !/^(vehe|cle|de)mente$/.test(k) && s === k) return 'Bu so\'z sifatdan yasalgan: -mente dan oldingi qismini alohida eslab qoling, ' + b(k.slice(0, -5)) + ' + mente.';
+    if (/.{3}ista$/.test(k) && !HZISTA.test(k)) return '-ista erkak uchun ham, ayol uchun ham o\'zgarmaydi: ' + b('el ' + k) + ', ' + b('la ' + k) + '.';
+    const v = (H.VERBS || []).find(x => x[0] === k), yo = v && v[7] && v[7][0] && v[7][0][0];
+    if (yo && yo !== k.slice(0, -2) + 'o') return '«Men» shakli o\'zgacha, fe\'lni shu bilan birga yodlang: ' + b('yo ' + yo) + '.';
+    if (/[aeií]rse$/.test(k) && !/^(nublar|despejar|pudrir|derretir)se$/.test(k)) return '-se fe\'lida shaxs bilan me, te, se ham o\'zgaradi. Masalan, levantarse: ' + b('me levanto, te levantas') + '.';
+  }
+  return ex ? 'So\'zni yolg\'iz emas, gap ichida yodlang va uch marta ovoz chiqarib ayting: <i lang="es">' + esc(ex) + '</i>' : 'So\'zni uch marta ovoz chiqarib ayting va u bilan o\'zingiz haqingizda bitta gap tuzing.';
+}
+function hzFixW(a) { return (Array.isArray(a) ? a : []).filter(x => Array.isArray(x) && typeof x[0] === 'string' && x[0] && x[3] > 0 && typeof x[4] === 'string').slice(0, 60); }
+const hzHard = () => S.hz.w.filter(x => x[3] >= 2).sort((a, b) => b[3] - a[3]);
+/* to'plamdagi so'zda xato: soni ortadi; to'g'ri topilsa kamayadi va nolda ro'yxatdan chiqadi */
+function hzWMiss(d, i) {
+  const w = d.w[i], k = ck(d, i), o = S.hz.w.find(x => x[4] === k);
+  if (o) o[3] = Math.min(9, o[3] + 1);
+  else {
+    S.hz.w.unshift([w[0], String(w[1]), w[2] || '', 1, k, Array.isArray(w[3]) ? w[3] : 0]);
+    if (S.hz.w.length > 60) { let j = S.hz.w.length - 1; for (let q = j; q > 0; q--) if (S.hz.w[q][3] < S.hz.w[j][3]) j = q; S.hz.w.splice(j, 1); }
+  }
+  saveSoon();
+}
+function hzWHit(d, i) {
+  const k = ck(d, i), j = S.hz.w.findIndex(x => x[4] === k); if (j < 0) return;
+  if (--S.hz.w[j][3] < 1) S.hz.w.splice(j, 1); saveSoon();
+}
+const hzWTip = (d, i) => { const k = ck(d, i), o = S.hz.w.find(x => x[4] === k); return o && o[3] >= 2 ? '<div class="hz-wtip" role="status">' + hzCoach(HL, 'tushuntirish', hzMemo(o[0], o[2])) + '</div>' : ''; };
+function hzDeck() {
+  const l = hzHard(); return l.length ? { id: 'hw', n: 'Qiyin so\'zlar', es: 'Palabras difíciles', lv: 'Takror', all: 1, w: l.map(x => [x[0], x[1], x[2], x[5]]), ck: i => l[i][4], back: '#vocab', bl: 'Lug\'at' } : null;
+}
+function hzWords() {
+  const l = hzHard(); if (!l.length) return ''; pEnsure();
+  return '<div class="hz-words" style="margin-top:18px">' + hzCoach(HL, 'oylash', (l.length === 1 ? 'Bitta so\'z sizga qiyin kelyapti: ' : l.length + ' ta so\'z sizga qiyin kelyapti: ') + l.slice(0, 5).map(x => '<b lang="es">' + esc(x[0]) + '</b>').join(', ') + (l.length > 5 ? ' va boshqalar' : '') + '. Har biriga eslab qolish usulini aytaman.',
+    '<button class="btn sm" data-a="vStart" data-x="hw|cards">Takrorlash</button>' + (l.length > 3 ? '<button class="btn sm ghost" data-a="vStart" data-x="hw|quiz">Test</button>' : '')) + '</div>';
+}
+
+/* ---- vaziyatlar: ayol rollarni Lola, erkak rollarni Abdullajon o'ynaydi, ikkinchisi yordam beradi ---- */
+Object.assign(HZT, {
+  role: ['Bu suhbatda men {n} bo\'laman, siz esa suhbatdoshim. Adashsangiz, {h} yordam beradi.', 'В этом разговоре я играю роль: {n}, а вы мой собеседник. Если ошибётесь, поможет {h}.', 'In this conversation I play {n} and you talk to me. If you slip up, {h} will help.'],
+  scAll: ['Suhbatni xatosiz olib bordingiz. Endi boshqa vaziyatni ham sinab ko\'ring.', 'Вы провели разговор без ошибок. Попробуйте и другую ситуацию.', 'You got through the whole conversation without a mistake. Try another situation next.'],
+  scSome: ['Suhbatni oxirigacha olib bordingiz. Adashgan javoblaringizni pastdan bir marta o\'qib chiqing, keyin yana urinib ko\'ring.', 'Вы дошли до конца разговора. Перечитайте ниже ответы, где ошиблись, и попробуйте ещё раз.', 'You made it to the end. Read the answers you missed below, then try once more.']
+});
+const hzRole = s => s.w[1] === 'f' ? HL : HA, hzHelp = s => s.w[1] === 'f' ? HA : HL;
+const hzScIntro = s => hzOn() ? '<div style="margin:16px 0">' + hzCoach(hzRole(s), 'salom', hzT('role', { n: '<b lang="es">' + esc(s.w[0]) + '</b>', h: HZN[hzHelp(s)] })) + '</div>' : '';
+const hzNpc = (s, html) => hzOn() ? '<div class="hz-npc">' + hzArt(hzRole(s), 'salom', { bust: true }) + html + '</div>' : html;
+const hzScHelp = (s, html) => hzOn() ? hzCoach(hzHelp(s), 'oylash', html) : '<p>' + html + '</p>';
+const hzScDone = (s, ok) => hzOn() ? '<div style="margin-bottom:18px">' + hzCoach(hzRole(s), ok >= s.l.length ? 'bayram' : 'topdi', hzT(ok >= s.l.length ? 'scAll' : 'scSome')) + '</div>' : '';
+
+/* ---- mock natijasi: eng past qism, oldingi urinish bilan farq, ertangi rejaga ikkita mashq ---- */
+const HZAC = { g: 'grammar', r: 'reading', l: 'listening', w: 'writing', s: 'speaking' };
+function hzMockLow() {
+  const { e, run } = MS.last, l = e.secs.map((s, i) => ({ t: s.title, k: TYPE_SK[s.type], pct: (run.res[i] && run.res[i].pct) || 0 }));
+  return l.sort((a, b) => a.pct - b.pct)[0];
+}
+function hzMock() {
+  const { e, sc } = MS.last, x = hzMockLow(), old = S.mocks.filter(m => m.ex === e.id).slice(-2, -1)[0], d = old && Number.isFinite(old.pct) ? sc.avg - old.pct : 0;
+  const cmp = d > 0 ? ' Oldingi urinishga qaraganda o\'rtacha natija ' + d + '% ga oshdi.' : '';
+  const html = x.pct >= 80 ? 'Hamma qism 80% yoki undan yuqori, juda yaxshi!' + cmp + ' Natija barqarorligini bilish uchun bir haftadan keyin boshqa mock yechib ko\'ring.'
+    : 'Eng past natija: <b>' + esc(x.t) + '</b>, ' + x.pct + '%.' + cmp + ' Shu ko\'nikmani mashq qilsak, umumiy ball tezroq o\'sadi.';
+  const btn = x.pct >= 80 ? '' : '<a class="btn sm" href="#' + HZAC[x.k] + '">' + SK[x.k] + ' mashqlari</a>' + (MS.last.hz ? '<span class="mut sm">Ertangi vazifalarga qo\'shildi. <a href="#tracker">Treker</a></span>' : '<button class="btn sm ghost" data-a="hzMockPlan">Ertaga uchun 2 ta mashq qo\'shish</button>');
+  return '<section class="wrap hz-home">' + hzCoach(HA, x.pct >= 80 ? 'bayram' : 'tushuntirish', html, btn) + '</section>';
+}
+function hzMockPlan() {
+  if (!MS.last || MS.last.hz) return; MS.last.hz = 1;
+  const x = hzMockLow(), d = addD(today(), 1), put = (t, link, min) => { if (!S.tasks.some(y => y.d === d && y.t === t && !y.done)) S.tasks.push({ id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t, c: x.k, min, d, done: false, link }); };
+  put(SK[x.k] + ': mockdan keyingi mashq', HZAC[x.k], 20);
+  if (S.pr.e.some(y => y.m === MS.last.e.id)) put('Mockdagi xatolarni takrorlash', 'errors', 10); else put(SK[x.k] + ': yana bitta mashq', HZAC[x.k], 10);
+  save(); render(); toast('Ertangi vazifalarga 2 ta mashq qo\'shildi');
+}
+Object.assign(A, { hzMockPlan });
 /* /HZ-ENGINE */
 
 /* APP-ENGINE */
