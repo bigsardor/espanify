@@ -47,7 +47,7 @@ const I = {
 
 /* ---------- holat (state) ---------- */
 const KEY = 'hablify.v1';
-const DEF = () => ({ v: 1, nick: '', placed: false, lvl: 0, target: 3, goal: 'multilevel', exam: '', daily: 30, sk: {}, start: '', xp: 0, days: {}, st: { cur: 0, best: 0, last: '' }, wk: { k: '', xp: 0 }, cards: {}, tasks: [], gen: {}, mocks: [], run: null, best: {}, upd: 0, survey: {}, weak: '', worry: '', examApprox: '', gr: {}, glang: 'uz', glast: '', rd: {}, rk: {}, ls: {}, wa: {}, wak: {}, sa: {}, sak: {}, sh: [], sdr: [], rb: [], rw: [], rlast: '', pr: {} });
+const DEF = () => ({ v: 1, nick: '', placed: false, lvl: 0, target: 3, goal: 'multilevel', exam: '', daily: 30, sk: {}, start: '', xp: 0, days: {}, st: { cur: 0, best: 0, last: '' }, wk: { k: '', xp: 0 }, cards: {}, tasks: [], gen: {}, mocks: [], run: null, best: {}, upd: 0, survey: {}, lvs: [], lu: null, weak: '', worry: '', examApprox: '', gr: {}, glang: 'uz', glast: '', rd: {}, rk: {}, ls: {}, wa: {}, wak: {}, sa: {}, sak: {}, sh: [], sdr: [], rb: [], rw: [], rlast: '', pr: {} });
 function fix(o) {
   const d = DEF(); const s = Object.assign(d, o && typeof o === 'object' ? o : {});
   for (const k of ['sk', 'days', 'cards', 'gen', 'best', 'survey', 'gr', 'rd', 'rk', 'ls', 'wa', 'wak', 'sa', 'sak']) if (!s[k] || typeof s[k] !== 'object' || Array.isArray(s[k])) s[k] = {};
@@ -59,7 +59,9 @@ function fix(o) {
   if (typeof s.rlast !== 'string') s.rlast = '';
   if (!s.st || typeof s.st !== 'object') s.st = { cur: 0, best: 0, last: '' };
   if (!s.wk || typeof s.wk !== 'object') s.wk = { k: '', xp: 0 };
-  s.lvl = clamp(Number(s.lvl) || 0, 0, 6); s.target = clamp(Number(s.target) || 3, 0, 6);
+  s.lvl = clamp(Number(s.lvl) || 0, 0, 6); s.lv0 = s.lv0 == null ? s.lvl : clamp(Number(s.lv0) || 0, 0, s.lvl); // lv0: testdagi daraja
+  s.lvs = (Array.isArray(s.lvs) ? s.lvs : []).filter(x => LV.includes(x)); if (!s.lu || typeof s.lu !== 'object' || !(s.lu.t >= 1 && s.lu.t <= 6)) s.lu = null;
+  s.target = clamp(Number(s.target) || 3, 0, 6);
   s.daily = clamp(Number(s.daily) || 30, 10, 180); s.xp = Number(s.xp) || 0;
   if (s.run && (!s.run.ex || !H.MOCKS.some(m => m.id === s.run.ex && m.v === s.run.v))) s.run = null;
   if (!['uz', 'ru', 'en'].includes(s.glang)) s.glang = 'uz';
@@ -267,28 +269,23 @@ function dayBlocks(i) {
   if (extra) b.push(['s', extra]);
   return b;
 }
-function deckLv(d) { return LV.indexOf(d.lv); }
 const ck = (d, i) => d.ck ? d.ck(i) : d.id + '|' + i;
 function mastery(d) { let n = 0; d.w.forEach((_, i) => { const c = S.cards[ck(d, i)]; if (c && c.b >= 3) n++; }); return d.w.length ? Math.round(n / d.w.length * 100) : 0; }
 function dueCount(d) { const t = today(); let n = 0; d.w.forEach((_, i) => { const c = S.cards[ck(d, i)]; if (c && c.d <= t) n++; }); return n; }
-function nextDeck() {
-  const base = clamp(S.lvl, 1, 6), cap = Math.min(6, S.lvl + 1);
-  for (const l of [base, base + 1, base - 1]) { const d = H.DECKS.find(x => deckLv(x) === l && mastery(x) < 80); if (d) return d; }
-  return H.DECKS.find(d => deckLv(d) <= cap && mastery(d) < 80) || H.DECKS.find(d => dueCount(d) > 0) || H.DECKS[0];
-}
+const planLv = () => (cuNow() || { lv: gramLevel() }).lv;
 function gramLevel() { return LV[clamp(S.lvl < S.target ? S.lvl + 1 : S.lvl, 1, 6)]; }
 function gramTopic(n) { const t = (H.GCAT && H.GCAT[gramLevel()]) || []; return t.length ? t[((n % t.length) + t.length) % t.length][1] : ''; }
 function taskLabel(k, n) {
   const ex = H.MOCKS.find(m => m.id === goalMock()), gr = k === 'g' ? gRecommend() : null, rr = k === 'r' ? rRecommend() : null, lr = k === 'l' ? lRecommend() : null, wr = k === 'w' ? wrRecommend() : null, sr = k === 's' ? spRecommend() : null;
   return {
-    v: ['Lug\'at: «' + nextDeck().n + '» kartalari', 'vocab'],
+    v: ['Lug\'at: yangi ' + planLv() + ' so\'zlari', 'vocab/' + planLv()],
     g: gr ? ['Grammatika: ' + gr.t, 'grammar/' + gr.id] : ['Grammatika: ' + gramTopic(n), ''],
     r: rr ? ['O\'qish: «' + rr.t + '»', 'reading/' + rr.id] : ['O\'qish: mockdagi bitta matn yoki ispancha maqola', 'mock'],
     l: lr ? ['Tinglash: «' + lr.t + '»', 'listening/' + lr.id] : ['Tinglash: mock tinglash qismi yoki ispancha podkast', 'mock'],
     w: wr ? ['Yozish: «' + wr.t + '»', 'writing/' + wr.id] : ['Yozish: 80–150 so\'zli matn yozing', 'mock'],
     s: sr ? ['Gapirish: «' + sr.t + '»', 'speaking/' + sr.id] : ['Gapirish: 2 daqiqalik monolog, ovoz chiqarib', 'mock'],
     m: ['Mock imtihon: ' + (ex ? ex.name : 'istalgan'), 'mock'],
-    x: S.pr.e.length ? ['Takrorlash: xatolar daftari', 'errors'] : ['Takrorlash: fe\'l mashqi', 'verbs']
+    x: S.pr.e.length ? ['Takrorlash: xatolar daftari', 'errors'] : prNew() ? ['Takrorlash: qo\'lsiz audio dars', 'audio'] : ['Takrorlash: fe\'l mashqi', 'verbs']
   }[k];
 }
 function genToday() {
@@ -339,7 +336,7 @@ function render() {
     lastRoute = ''; document.title = 'Espanify'; focusBack(fk); if (post) post(); return;
   }
   document.body.classList.remove('onb');
-  genToday();
+  lvUp(); genToday();
   const r = route(); navs(r); chips();
   v.innerHTML = cuStrip(r) + ROUTES[r]();
   const rk = r + '/' + routeArg();
@@ -649,7 +646,7 @@ function vHome() {
     + '<div class="stats"><div class="st"><b>' + curStreak() + '</b><span>kunlik streak</span></div><div class="st"><b>' + S.xp + '</b><span>jami XP</span></div><div class="st"><b>' + todayXP() + '/' + goalXP() + '</b><span>bugungi XP</span></div></div>'
     + '<div class="row" style="margin-top:18px"><a class="btn gold" href="#' + esc(ns[0]) + '">' + esc(ns[1]) + '</a><a class="btn ghost" style="color:#fff;border-color:rgba(255,255,255,.5)" href="#plan">Rejani ko\'rish</a></div><p class="sm" style="margin:10px 0 0">' + esc(ns[2]) + '</p>'
     + '</div><div class="path">' + pathSVG() + '</div></div></section>'
-    + '<section class="wrap band"><div class="grid g2">'
+    + '<section class="wrap band">' + lvCard() + '<div class="grid g2">'
     + tdHome()
     + '<div class="card"><h2>Kunlik maqsad</h2>' + ring(todayXP(), goalXP(), 'Kunlik maqsad bajarilishi') + '<div><b>' + todayXP() + ' / ' + goalXP() + ' XP</b><p class="mut sm" style="margin:4px 0 0">Kartalar, testlar, mocklar va vazifalar XP beradi. Eng uzun streak: ' + S.st.best + ' kun.</p></div></div>'
     + '<div class="days" aria-label="So\'nggi 7 kun faolligi">' + wdays.join('') + '</div></div>'
@@ -716,6 +713,7 @@ function deckCard(d) {
 }
 function vVocab() {
   if (VS) return vSession();
+  if (WLV.includes(routeArg())) return vNewWords(routeArg());
   const t = today();
   const levels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
   return '<section class="wrap band"><h1>Lug\'at va kartalar</h1><p class="mut" style="max-width:65ch">Kartalarni aylantiring, test yeching, juftliklarni toping yoki eshitib yozing. «Bildim» deb belgilangan so\'zlar oraliq takrorlash usulida qayta chiqadi: 1, 3, 7, 14 va 30 kundan keyin.</p>' + wBase()
@@ -730,6 +728,7 @@ function deckById(id) {
   if (id.startsWith('rv:')) return rtDeck(id.slice(3));
   if (id.startsWith('c:')) return cuDeck(id);
   if (id.startsWith('b:')) return wDeck(id);
+  if (id.startsWith('n:')) return wNewDeck(id.slice(2)).d || null;
   if (id === 'bdue') return wDueDeck();
   return H.DECKS.find(x => x.id === id) || null;
 }
@@ -738,9 +737,9 @@ function startSession(id, mode, all) {
   const idx = d.w.map((_, i) => i), t = today();
   VS = { d, mode, i: 0, ok: 0, n: 0 };
   if (mode === 'cards') {
-    let q = d.big ? wQueue(d, all) : idx.filter(i => { const c = S.cards[ck(d, i)]; return !c || c.d <= t; });
+    let q = d.all ? idx : d.big ? wQueue(d, all) : idx.filter(i => { const c = S.cards[ck(d, i)]; return !c || c.d <= t; });
     if ((all && !d.big) || !q.length) q = idx;
-    VS.q = (d.big && q !== idx ? q : shuffle(q)).slice(0, 15); VS.flip = false; VS.rep = {}; VS.empty = !all && !idx.some(i => { const c = S.cards[ck(d, i)]; return !c || c.d <= t; });
+    VS.q = d.all ? q : (d.big && q !== idx ? q : shuffle(q)).slice(0, 15); VS.flip = false; VS.rep = {}; VS.empty = !all && !idx.some(i => { const c = S.cards[ck(d, i)]; return !c || c.d <= t; });
   } else if (mode === 'quiz') {
     VS.q = shuffle(wPool(d, idx)).slice(0, 10).map(i => { const rev = Math.random() < 0.5; const others = []; for (const j of shuffle(idx)) { if (others.length >= 3) break; if (j !== i && !others.concat(i).some(k => sameGloss(d.w[k][1], d.w[j][1]))) others.push(j); } return { i, rev, o: shuffle([i].concat(others)), pick: null }; });
   } else if (mode === 'match') {
@@ -1183,7 +1182,7 @@ const A = {
     if (!OB.res) return;
     const a = OB.a, fresh = !S.start, ex = obExamDate();
     Object.assign(S, {
-      nick: String(a.nick || '').trim().slice(0, 24) || S.nick || 'O\'quvchi', placed: true, lvl: OB.res.lvl, target: a.target || clamp(OB.res.lvl + 1, 1, 6),
+      nick: String(a.nick || '').trim().slice(0, 24) || S.nick || 'O\'quvchi', placed: true, lvl: OB.res.lvl, lv0: OB.res.lvl, lvs: lvOk(), lu: null, target: a.target || clamp(OB.res.lvl + 1, 1, 6),
       goal: GOALS[a.exam] ? a.exam : 'cefr', daily: a.daily || 30, exam: ex.approx ? '' : ex.date, examApprox: ex.approx ? ex.date : '',
       weak: SK[a.weak] ? a.weak : '', worry: WORRY[a.worry] ? a.worry : '', survey: Object.assign({}, a), start: S.start || today()
     });
@@ -2405,6 +2404,32 @@ function wDueDeck() {
   if (!wAll()) return null; const due = new Set(wDueKeys());
   const rows = WLV.flatMap(l => wRows(l).filter(r => r[5] !== 6 && due.has(wKey(r)))); // bir martalik to'plam: sessiya davomida o'zgarmaydi
   return rows.length ? wMkDeck('bdue', 'Takrorlash', 'Repaso', 'A1–C2', rows) : null;
+}
+/* Rejadagi lug'at darsi: takrorlash muddati kelganlar va kamida 5 ta yangi so'z (avval hozirgi bo'lim mavzusidan, keyin eng ko'p ishlatiladiganlari).
+   Kartalar soni kunlik vaqtga bog'liq. Takrorlash ko'p to'planib qolsa (wFull), yangi so'z qo'shilmaydi.
+   Daraja tugasa keyingisiga o'tadi. Qo'pol so'zlar rejaga o'zi qo'shilmaydi, lug'at va mavzularda turadi. */
+const wRude = r => /\(qo'pol\)|so'kin/.test(r[2]);
+const wDayN = () => clamp(S.daily, 15, 40), wFull = () => wDueKeys().length > wDayN() * 2;
+function wNewDeck(lv) {
+  const at = WLV.indexOf(lv), t = today(), u = cuNow(), low = WLV.slice(0, at + 1), miss = low.filter(l => !wRows(l)), n = wDayN(), full = wFull();
+  if (miss.length) { miss.forEach(wEnsure); return { wait: miss.find(l => WLOAD[l] === 'err') || miss[0] }; }
+  const due = low.flatMap(l => wRows(l).filter(r => r[5] !== 6 && S.cards[wKey(r)] && S.cards[wKey(r)].d <= t)).sort((a, b) => S.cards[wKey(a)].d < S.cards[wKey(b)].d ? -1 : 1).slice(0, full ? n : n - 5);
+  if (!(full && due.length)) for (const l of WLV.slice(at).concat(WLV.slice(0, at))) {
+    const rows = wRows(l); if (!rows) { wEnsure(l); return { wait: l }; }
+    const nw = rows.filter(r => r[5] !== 6 && !S.cards[wKey(r)] && !wRude(r)); if (!nw.length) continue;
+    const top = u && u.lv === l ? u.w : '';
+    const list = due.concat(nw.filter(r => r[6] === top), nw.filter(r => r[6] !== top).slice(0, 15)).slice(0, Math.min(n, due.length + 15));
+    return { d: Object.assign(wMkDeck('n:' + lv, tri(['Yangi so\'zlar', 'Новые слова', 'New words']), 'Palabras nuevas ' + l, l, list), { due: due.length, all: 1 }) };
+  }
+  return due.length ? { d: Object.assign(wMkDeck('n:' + lv, tri(['Takrorlash', 'Повторение', 'Review']), 'Repaso', lv, due), { due: due.length, all: 1 }) } : {};
+}
+function vNewWords(lv) {
+  const x = wNewDeck(lv), d = x.d, open = '<section class="wrap band" lang="' + S.glang + '"><div class="crumb"><a href="#vocab">' + tri(['Kartalar', 'Карточки', 'Flashcards']) + '</a><span aria-hidden="true">/</span><span>' + tri(['Yangi so\'zlar', 'Новые слова', 'New words']) + '</span></div><div class="gh"><div><h1 style="margin-top:0">' + (d ? d.n + ': ' + d.lv : tri(['Yangi so\'zlar', 'Новые слова', 'New words'])) + '</h1>';
+  if (!d) return open + '</div></div>' + (x.wait ? wLoadBox([x.wait]) : '<div class="empty">' + tri(['Bazadagi hamma so\'zni ko\'rib chiqdingiz.', 'Вы прошли все слова базы.', 'You have seen every word in the base.']) + '</div>') + '</section>';
+  const n = d.w.length - d.due;
+  return open + '<p class="mut" style="max-width:65ch">' + tri(!n ? ['Takrorlash uchun ' + d.due + ' ta so\'z. Ular kamaysa, yangi so\'zlar yana qo\'shiladi.', 'На повторение: ' + d.due + '. Когда их станет меньше, снова появятся новые слова.', d.due + ' words to review. New words return once there are fewer of these.'] : [n + ' ta yangi so\'z' + (d.due ? ' va takrorlash uchun ' + d.due + ' ta so\'z' : '') + '. Avval kursdagi mavzuga yaqinlari, keyin eng ko\'p ishlatiladiganlari.', 'Новых слов: ' + n + (d.due ? ', на повторение: ' + d.due : '') + '. Сначала близкие к теме курса, затем самые частые.', n + ' new words' + (d.due ? ' and ' + d.due + ' to review' : '') + '. Words close to your course topic come first, then the most frequent ones.']) + '</p></div>' + gLangSw() + '</div>'
+    + '<div class="row" style="margin:16px 0"><button class="btn gold" data-a="vStart" data-x="n:' + lv + '|cards">' + cul('cards') + '</button></div>'
+    + '<ul class="cuwl">' + d.w.map(w => '<li>' + gSpk(w[0]) + '<span><b lang="es">' + esc(w[0]) + '</b><br><span class="mut sm">' + esc(w[1]) + '</span></span></li>').join('') + '</ul></section>';
 }
 const wLearned = () => Object.keys(S.cards).filter(k => k.startsWith('w|') && S.cards[k] && S.cards[k].b >= 3).length;
 let WPEND = '';
@@ -3918,6 +3943,16 @@ function mkVerbs(n, one) {
   if (q.length < n) q = q.concat(shuffle(rest).slice(0, n - q.length));
   return shuffle(q).map(([v, t]) => qVerb(v, t, prs().mode));
 }
+/* A0–A1: gapdagi har bir so'z A1 lug'atida yoki hozirgi zamon shaklida bo'lsa, gap oson hisoblanadi */
+let CLE = null;
+function clEasy(r) {
+  if (!CLE) {
+    CLE = new Set(Object.keys(PFN));
+    const add = w => String(w).toLowerCase().split(/[^\p{L}]+/u).forEach(x => { if (!x) return; CLE.add(x); CLE.add(x + 's'); CLE.add(x + 'es'); if (/o$/.test(x)) { CLE.add(x.replace(/o$/, 'a')); CLE.add(x.replace(/o$/, 'as')); } if (/or$/.test(x)) CLE.add(x + 'a'); });
+    wRows('A1').forEach(x => { if (x[5] === 6) return; add(wEs(x)); add(x[0]); if (x[5] === 1 && Array.isArray(x[11])) x[11].forEach(f => add(f)); });
+  }
+  return r[7].toLowerCase().split(/[^\p{L}]+/u).every((x, i) => !x || CLE.has(x)) && r[7].split(' ').length <= 9;
+}
 const clRe = f => new RegExp('(^|[^\\p{L}])(' + reEsc(f) + ')(?=$|[^\\p{L}])', 'iu');
 function clItem(r, lv, rows, mode) {
   if (r[5] > 2 || !r[7]) return null;
@@ -3939,11 +3974,29 @@ function clItem(r, lv, rows, mode) {
 }
 function mkCloze(n, lv, mode) {
   const rows = wRows(lv); if (!rows) return [];
+  const out = lv === 'A1' ? clPick(n, lv, mode, rows, clEasy) : clPick(n, lv, mode, rows);
+  if (lv === 'A1' && out.length < n) out.push(...clPick(n, lv, mode, rows).filter(q => !out.some(x => x.w === q.w)).slice(0, n - out.length));
+  return shuffle(out);
+}
+function clPick(n, lv, mode, rows, only) {
   const td = today(), due = [], fresh = [], rest = [], out = [];
-  rows.forEach(r => { if (r[5] > 2 || !r[7]) return; const c = S.cards[wKey(r)]; if (!c) fresh.push(r); else (c.d <= td ? due : rest).push(r); });
+  rows.forEach(r => { if (r[5] > 2 || !r[7] || (only && !only(r))) return; const c = S.cards[wKey(r)]; if (!c) { if (!wRude(r)) fresh.push(r); } else (c.d <= td ? due : rest).push(r); });
   const take = (list, max) => { for (const r of list) { if (out.length >= max) return; const q = clItem(r, lv, rows, mode); if (q) out.push(q); } };
   take(shuffle(due), Math.max(1, n - 3)); take(shuffle(fresh.slice(0, 40)).concat(fresh.slice(40)), n); take(shuffle(rest), n); take(shuffle(due), n);
-  return shuffle(out.filter((q, i) => out.findIndex(x => x.w === q.w) === i));
+  return out.filter((q, i) => out.findIndex(x => x.w === q.w) === i);
+}
+/* A0: so'zning ma'nosini tanlash. Avval o'rganilgan so'zlar, yetmasa kursning hozirgi bo'limidagilar */
+function mkWords(n) {
+  const rows = wRows('A1'); if (!rows) return [];
+  const td = today(), by = new Map(rows.map(r => [wKey(r), r])), u = cuNow(), pack = (u && u.lv === 'A1' ? u : cuOf('A1')[0]).ws.map(w => by.get('w|' + w.toLowerCase())).filter(Boolean);
+  const seen = rows.filter(r => r[5] !== 6 && S.cards[wKey(r)]), due = seen.filter(r => S.cards[wKey(r)].d <= td), pool = [...new Set(seen.concat(pack))];
+  const list = [...new Set(shuffle(due).concat(shuffle(pack.filter(r => S.cards[wKey(r)])), shuffle(seen), shuffle(pack)))].slice(0, n);
+  return shuffle(list.map((r, i) => {
+    const o = [];
+    for (const same of [true, false]) for (const x of shuffle(pool)) { if (o.length >= 3) break; if (x !== r && !o.includes(x) && (x[5] === r[5]) === same && !o.concat([r]).some(y => sameGloss(wGl(x), wGl(y)))) o.push(x); }
+    const rev = i % 2, f = x => rev ? x[0] : wGl(x);
+    return { k: 'w', w: wKey(r), rev, es: r[0], g: [r[2], r[3], r[4]], ex: r[7] || '', a: f(r), o: shuffle([r].concat(o)).map(f), m: 'pick' };
+  }));
 }
 function eGet(x) {
   const e = exById(x.m); if (!e || e.v !== x.v || !mReady(e)) return null;
@@ -3991,7 +4044,7 @@ function qzCheck(given) {
   if (!q.re) {
     if (ok) z.ok++;
     if (q.k === 'v') { const k = q.v + '|' + q.t, c = prs().v[k] || [0, '']; prs().v[k] = ok ? [Math.min(5, c[0] + (c[1] && c[1] > today() ? 0 : 1)), addD(today(), INT[Math.min(5, Math.max(1, c[0] + 1))])] : [0, today()]; }
-    else if (q.k === 'c') { const c = Object.assign({ b: 0, d: '' }, S.cards[q.w]); if (!ok) { c.b = 0; c.d = today(); } else if (!c.d || c.d <= today()) { c.b = Math.min(5, c.b + 1); c.d = addD(today(), INT[c.b]); } S.cards[q.w] = c; }
+    else if (q.k === 'c' || q.k === 'w') { const c = Object.assign({ b: 0, d: '' }, S.cards[q.w]); if (!ok) { c.b = 0; c.d = today(); } else if (!c.d || c.d <= today()) { c.b = Math.min(5, c.b + 1); c.d = addD(today(), INT[c.b]); } S.cards[q.w] = c; }
     else {
       const i = prs().e.findIndex(x => x.m === q.x.m && x.k === q.x.k), x = prs().e[i];
       if (x) { if (!ok) { x.c = 0; x.d = today(); } else if (x.c && x.d <= today()) { prs().e.splice(i, 1); prs().fx++; } else if (!x.c) { x.c = 1; x.d = addD(today(), 2); } }
@@ -4039,6 +4092,8 @@ function vQuiz() {
     const gap = q.m === 'pick' ? '<span class="prgap' + (fb ? ' on' : '') + '">' + (fb ? esc(q.a) : '&nbsp;') + '</span>' : typed('', clamp(q.a.length + 3, 6, 20));
     const s = '<p class="gq" lang="es">' + esc(q.s[0]) + gap + esc(q.s[1]) + '</p><p class="prgl"><b>' + esc(tri(q.g)) + '</b>' + (q.en ? '<span class="mut sm" lang="en">' + esc(q.en) + '</span>' : '') + '</p>';
     h += q.m === 'pick' ? s + opts(q.o, x => x, 1) : '<form id="qz-form" autocomplete="off">' + s + bar + '</form>';
+  } else if (q.k === 'w') {
+    h = '<p class="mut gi">' + cul(q.rev ? 'qtr' : 'qes') + '</p><p class="gq"' + (q.rev ? '>' + esc(tri(q.g)) : ' lang="es" style="display:flex;align-items:center;gap:8px">' + gSpk(q.es) + '<span>' + esc(q.es) + '</span>') + '</p>' + opts(q.o, x => x, q.rev);
   } else {
     const g = eGet(q.x), aud = g.p.audio || g.p.a, tx = g.p.t || g.p.text || '', bk = g.p.k && g.q.o.length === 1;
     h = '<p class="mut gi">' + pl('mockQ') + ': ' + esc(g.e.name) + (g.p.tn ? ' · ' + esc(g.p.tn) : '') + '</p>'
@@ -4049,7 +4104,7 @@ function vQuiz() {
   if (fb) {
     const v = q.k === 'v' ? pVerb(q.v) : null;
     h += '<div class="gfb ' + (fb.ok ? 'ok' : 'no') + '" role="status"><b>' + pl(fb.ok ? 'right' : 'wrong') + '</b>' + (fb.note ? ' <span>' + pl(fb.note) + '</span>' : '')
-      + (!fb.ok || fb.note ? '<p>' + pl('ans') + ': <b lang="es">' + esc(q.k === 'e' ? qzText(q) : q.a) + '</b>' + (q.k === 'e' ? '' : gSpk(q.k === 'c' ? q.full : q.a)) + '</p>' : q.k !== 'e' ? '<p class="prsay">' + gSpk(q.k === 'c' ? q.full : q.a) + '<span lang="es">' + esc(q.k === 'c' ? q.full : q.a) + '</span></p>' : '')
+      + (q.k === 'w' ? '<p class="prsay">' + gSpk(q.es) + '<span><b lang="es">' + esc(q.es) + '</b> ' + esc(tri(q.g)) + '</span></p>' : !fb.ok || fb.note ? '<p>' + pl('ans') + ': <b lang="es">' + esc(q.k === 'e' ? qzText(q) : q.a) + '</b>' + (q.k === 'e' ? '' : gSpk(q.k === 'c' ? q.full : q.a)) + '</p>' : q.k !== 'e' ? '<p class="prsay">' + gSpk(q.k === 'c' ? q.full : q.a) + '<span lang="es">' + esc(q.k === 'c' ? q.full : q.a) + '</span></p>' : '')
       + (v ? (pReg(v[0], q.t, q.p) != null ? '<p class="mut sm">' + pl(pIrr(v, q.t, q.p) ? 'irr1' : 'reg') + '</p>' : '') + '<div class="prtab">' + pGrid(v, q.t, q.p) + '</div>' : '') + '</div><button class="btn" id="qz-next" data-a="qzNext">' + pl(z.i + 1 >= z.q.length ? 'finish' : 'next') + '</button>';
   }
   post = () => {
@@ -4059,7 +4114,7 @@ function vQuiz() {
   return '<section class="wrap band gsess prq" lang="' + S.glang + '">' + back + '<div class="prog"><i style="width:' + Math.round(z.i / z.q.length * 100) + '%"></i></div><div class="card gcard"><p class="mut sm" style="margin:0 0 8px">' + (z.i + 1) + ' / ' + z.q.length + (q.re ? ' · ' + pl('rep') : '') + '</p>' + h + '</div></section>';
 }
 const qzText = q => { const g = eGet(q.x); return g && g.p.k && g.q.o.length === 1 ? optOf(g.p, q.a) : q.a; };
-const qzLine = q => q.k === 'v' ? '<span class="mut" lang="es">' + esc(q.v) + ', ' + PT[q.t][0].toLowerCase() + ', ' + pPer(q.t, q.p) + ':</span> <b lang="es">' + esc(q.a) + '</b>' : q.k === 'c' ? '<b lang="es">' + esc(q.es) + '</b> <span class="mut">' + esc(tri(q.g)) + '</span>' : '<span lang="es">' + esc((eGet(q.x) || { q: { q: '' } }).q.q) + '</span> <b lang="es">' + esc(qzText(q)) + '</b>';
+const qzLine = q => q.k === 'v' ? '<span class="mut" lang="es">' + esc(q.v) + ', ' + PT[q.t][0].toLowerCase() + ', ' + pPer(q.t, q.p) + ':</span> <b lang="es">' + esc(q.a) + '</b>' : q.k === 'c' || q.k === 'w' ? '<b lang="es">' + esc(q.es) + '</b> <span class="mut">' + esc(tri(q.g)) + '</span>' : '<span lang="es">' + esc((eGet(q.x) || { q: { q: '' } }).q.q) + '</span> <b lang="es">' + esc(qzText(q)) + '</b>';
 
 /* sahifalar */
 function vVerbs() {
@@ -4080,10 +4135,10 @@ function vVerbs() {
     + '<h2 style="margin-top:28px">' + pl('all') + '</h2><p class="mut sm">' + pl('allNote') + '</p>' + Object.keys(PTDEF).filter(l => list.some(v => v[1] === l)).map(l => '<h3 style="margin:16px 0 8px">' + l + '</h3><div class="prvl" lang="es">' + list.filter(v => v[1] === l).map(v => '<a href="#verbs/' + encodeURIComponent(v[0]) + '">' + esc(v[0]) + '</a>').join('') + '</div>').join(''));
 }
 let CLV = '';
-const CLVS = ['A1', 'A2', 'B1', 'B2', 'C1'];
+const CLVS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 function vCloze() {
   if (QZ && QZ.kind === 'cloze') return vQuiz();
-  if (!CLVS.includes(CLV)) CLV = LV[clamp(S.lvl, 1, 5)]; wEnsure(CLV);
+  if (!CLVS.includes(CLV)) CLV = LV[clamp(S.lvl, 1, 6)]; wEnsure(CLV);
   return pSec(pCrumb('cloze') + pHead('cloze', 'clead') + '<div class="card prset"><h2>' + pl('level') + '</h2><div class="tabs">' + CLVS.map(l => '<button data-a="clLv" data-x="' + l + '" aria-pressed="' + (l === CLV) + '">' + GLV[l] + '</button>').join('') + '</div><h2>' + pl('how') + '</h2>' + pMode('clMode')
     + (wRows(CLV) ? '<div class="row" style="margin-top:14px"><button class="btn gold prgo" data-a="clGo">' + pl('start') + '</button><span class="mut sm">' + wLearned() + ' ' + pl('known') + '</span></div>' : pLoadBox(WLOAD[CLV] === 'err')) + '</div><p class="mut sm" style="margin-top:18px">' + wu('src') + '</p>');
 }
@@ -4097,12 +4152,15 @@ function vErrors() {
       : wait.length ? pLoadBox(bad) : (due.length ? '' : '<p class="mut">' + pl('later') + '</p>') + '<button class="btn gold prgo" data-a="erGo" style="margin-top:14px">' + pl('start') + '</button><div class="card" style="margin-top:16px">' + ms.map(e => '<div class="task" style="grid-template-columns:minmax(0,1fr) auto"><b>' + esc(e.name) + '</b><span class="tag">' + all.filter(x => x.m === e.id).length + '</span></div>').join('') + '</div>')
     + (gb || wd ? '<div class="grid g2" style="margin-top:18px">' + (gb ? '<a class="deck" href="#grammar" style="min-height:0;text-decoration:none"><h3>' + pl('gerr') + '</h3><span class="mut sm">' + gb + '</span></a>' : '') + (wd ? '<a class="deck" href="#vocab" style="min-height:0;text-decoration:none"><h3>' + pl('werr') + '</h3><span class="mut sm">' + wd + '</span></a>' : '') + '</div>' : ''));
 }
-const dqLv = () => LV[clamp(S.lvl, 1, 5)];
+const dqLv = () => LV[clamp(S.lvl, 1, 6)];
+/* A0: «Hozirgi zamon» mavzusi o'tilmaguncha fe'l shakllari so'ralmaydi */
+const prNew = () => !S.lvl && !(gGet('presente') || {}).tp;
 function mkDaily() {
   const er = shuffle(prDue()).map(qErr).filter(Boolean).slice(0, 3), n = 10 - er.length;
+  if (prNew()) return shuffle(mkWords(n)).concat(er);
   const lv0 = prs().ten, m0 = prs().mode, l0 = prs().lv; prs().ten = []; prs().lv = ''; prs().mode = 'pick';
-  const vb = H.VERBS ? mkVerbs(wRows(dqLv()) ? 4 : n) : []; prs().ten = lv0; prs().mode = m0; prs().lv = l0;
-  return shuffle(vb.concat(mkCloze(n - vb.length, dqLv(), 'pick'))).concat(er);
+  const vb = H.VERBS ? mkVerbs(wRows(dqLv()) ? S.lvl ? 4 : 3 : n) : [], ws = S.lvl ? [] : mkWords(4); prs().ten = lv0; prs().mode = m0; prs().lv = l0;
+  return shuffle(vb.concat(ws, mkCloze(n - vb.length, dqLv(), 'pick').filter(q => !ws.some(x => x.w === q.w)).slice(0, n - vb.length - ws.length))).concat(er);
 }
 function vDaily() {
   if (QZ && QZ.kind === 'daily') return vQuiz();
@@ -4119,7 +4177,7 @@ const prCards = () => [
   ['audio', 'gold', 'A1–C2 · 612 ibora', 'Yo\'lda yoki uy ishlari paytida: savolni eshiting, ispanchasini ovoz chiqarib ayting, javobni tekshiring.', '3 daqiqadan boshlab'],
   ['daily', 'gold', prs().dq.d === today() ? 'Bugun bajarildi' : 'Har kuni', 'So\'z, fe\'l va eski xatolaringiz aralash: 5 daqiqalik takrorlash.', prs().dq.d === today() ? 'Natija: ' + prs().dq.ok + ' / ' + prs().dq.n : '+15 XP qo\'shimcha'],
   ['verbs', 'gold', 'A1–B2 · 167 fe\'l', 'Fe\'lni 10 ta zamonda tuslang. Xato qilgan shakllaringiz ertaroq qaytadi.', prKnown() + ' ta shakl to\'plami o\'zlashtirildi'],
-  ['cloze', 'gold', 'A0–C1', 'Tushib qolgan so\'zni tayyor gap ichida toping. So\'z kontekst bilan birga yodda qoladi.', 'Kartalar bilan bitta takrorlash jadvali'],
+  ['cloze', 'gold', 'A0–C2', 'Tushib qolgan so\'zni tayyor gap ichida toping. So\'z kontekst bilan birga yodda qoladi.', 'Kartalar bilan bitta takrorlash jadvali'],
   ['errors', 'red', prs().e.length + ' ta savol', 'Mocklarda xato qilgan savollaringiz to\'g\'ri topguningizcha shu yerda turadi.', prDue().length ? prDue().length + ' ta savol bugun takrorlanadi' : prs().fx ? prs().fx + ' ta xato tuzatildi' : 'Birinchi mockdan keyin to\'ladi']
 ].map(([k, c, t, d, f]) => '<a class="deck hub" href="#' + k + '"><span class="tag ' + c + '">' + t + '</span><h3>' + PRL[k][0] + '</h3><span class="mut sm">' + d + '</span><span class="sm">' + f + '</span></a>').join('');
 
@@ -4393,7 +4451,7 @@ const CUL = {
   exit: ['Chiqish', 'Выйти', 'Exit'], check: ['Tekshirish', 'Проверить', 'Check'], nxt: ['Keyingisi', 'Дальше', 'Next'], fin: ['Yakunlash', 'Завершить', 'Finish'], ok: ['To\'g\'ri!', 'Верно!', 'Correct!'], no: ['Noto\'g\'ri', 'Неверно', 'Not quite'], ans: ['Javob', 'Ответ', 'Answer'], acc: ['Urg\'u belgisiga e\'tibor bering.', 'Обратите внимание на ударение.', 'Mind the accent mark.'], typeA: ['Javobni yozing', 'Впишите ответ', 'Type the answer'],
   qes: ['Bu so\'z nimani bildiradi?', 'Что значит это слово?', 'What does this word mean?'], qtr: ['Ispanchasini tanlang', 'Выберите испанский вариант', 'Choose the Spanish word'],
   good: ['Bo\'lim o\'tildi!', 'Раздел пройден!', 'Unit passed!'], bad: ['Yana ozgina mashq kerak', 'Нужно ещё немного практики', 'A little more practice needed'], badT: ['O\'tish uchun 80% kerak. Pastdagi xatolarni ko\'rib chiqing va qayta topshiring: savollar har safar yangilanadi.', 'Для зачёта нужно 80%. Разберите ошибки ниже и попробуйте ещё раз: вопросы каждый раз новые.', 'You need 80% to pass. Look at the mistakes below and try again: the questions change every time.'], miss: ['Xatolar', 'Ошибки', 'Mistakes'], again: ['Qayta topshirish', 'Пройти ещё раз', 'Try again'], nextU: ['Keyingi bo\'lim', 'Следующий раздел', 'Next unit'], back: ['Bo\'limga qaytish', 'К разделу', 'Back to the unit'],
-  lvDone: ['Bu darajaning hamma bo\'limi o\'tildi. ¡Enhorabuena!', 'Все разделы этого уровня пройдены. ¡Enhorabuena!', 'You have passed every unit of this level. ¡Enhorabuena!'], load: ['Yuklanmoqda…', 'Загрузка…', 'Loading…'], err: ['Yuklab bo\'lmadi. Internetni tekshiring.', 'Не удалось загрузить. Проверьте интернет.', 'Could not load. Check your connection.'], retry: ['Qayta urinish', 'Повторить', 'Try again'],
+  lvNew: ['Darajangiz oshdi', 'Ваш уровень вырос', 'Your level went up'], lvDone: ['Bu darajaning hamma bo\'limi o\'tildi. ¡Enhorabuena!', 'Все разделы этого уровня пройдены. ¡Enhorabuena!', 'You have passed every unit of this level. ¡Enhorabuena!'], load: ['Yuklanmoqda…', 'Загрузка…', 'Loading…'], err: ['Yuklab bo\'lmadi. Internetni tekshiring.', 'Не удалось загрузить. Проверьте интернет.', 'Could not load. Check your connection.'], retry: ['Qayta urinish', 'Повторить', 'Try again'],
   today: ['Bugungi dars', 'Урок на сегодня', 'Today\'s lesson'], todayD: ['Bugungi dars tugadi. ¡Buen trabajo!', 'Урок на сегодня пройден. ¡Buen trabajo!', 'Today\'s lesson is done. ¡Buen trabajo!'], ten: ['Kunlik 10 savol', '10 вопросов дня', 'Daily 10 questions'],
   scenes: ['Vaziyatlar', 'Ситуации', 'Situations'], slead: ['Qahvaxona, shifokor, ish suhbati: suhbatdosh gapiradi, siz ispancha javob berasiz. Internet va AI kerak emas, har bir xato javobga izoh bor.', 'Кафе, врач, собеседование: собеседник говорит, а вы отвечаете по-испански. ИИ не нужен, к каждому неверному ответу есть объяснение.', 'A café, the doctor, a job interview: the other person speaks and you answer in Spanish. No AI needed, and every wrong answer is explained.'],
   turns: ['ta javob', 'ответов', 'replies'], your: ['Vazifangiz', 'Ваша задача', 'Your task'], start: ['Boshlash', 'Начать', 'Start'], mode: ['Qanday javob berasiz?', 'Как будете отвечать?', 'How will you answer?'], pick: ['Tanlayman', 'Выберу вариант', 'Choose an answer'], own: ['O\'z so\'zim bilan', 'Своими словами', 'In my own words'], pickN: ['Uchta javobdan mosini tanlaysiz.', 'Выбираете подходящий из трёх ответов.', 'You choose the best of three answers.'], ownN: ['Javobni o\'zingiz yozasiz yoki aytasiz. Keyin namuna bilan solishtirasiz.', 'Пишете или произносите ответ, затем сравниваете с образцом.', 'You type or say the answer, then compare it with a model.'],
@@ -4479,10 +4537,26 @@ function cuSteps(u) {
   add('k', '', '', tri(CUL.k), tri(CUL.checkN), cuDone(u));
   return out;
 }
-const cuLv = () => S.pr.cl || gramLevel();
+const cuFrom = () => LV[clamp(S.lv0 < S.target ? S.lv0 + 1 : S.lv0, 1, 6)]; // kurs testda aniqlangan joydan boshlanadi: daraja o'zi oshsa ham o'tilmagan qadamlar qolib ketmaydi
+const cuLv = () => S.pr.cl || (cuNow() || { lv: gramLevel() }).lv;
+/* Daraja o'zi oshadi: shu darajaning hamma bo'lim tekshiruvi yoki hamma grammatika mavzusi 80% bilan o'tilsa.
+   S.lvs: hisobga olingan darajalar (qayta testdan keyin eski natija darajani yana ko'tarib yubormasin) */
+const lvUnits = l => cuOf(l).every(cuDone), lvGram = l => { const t = (H.GCAT && H.GCAT[l]) || []; return !!t.length && t.every(x => (gGet(x[0]) || {}).tp); };
+const lvOk = () => CULV.filter(l => lvUnits(l) || lvGram(l));
+function lvUp() {
+  const nw = lvOk().filter(l => !S.lvs.includes(l)); if (!nw.length) return;
+  S.lvs = S.lvs.concat(nw); const l = nw[nw.length - 1], to = LV.indexOf(l);
+  if (to > S.lvl) { S.lvl = to; S.lu = { t: to, w: lvUnits(l) ? 'k' : 'g' }; if (route() !== 'home') toast('Darajangiz oshdi: ' + l); }
+  save();
+}
+function lvCard() {
+  const u = S.lu; if (!u || u.t !== S.lvl) return ''; const l = LV[u.t], up = S.target <= S.lvl && S.lvl < 6;
+  return '<div class="card lvup" role="status"><h2>Darajangiz oshdi: ' + l + '</h2><p>' + (u.w === 'k' ? l + ' darajasidagi hamma ' + cuOf(l).length + ' ta bo\'lim tekshiruvidan o\'tdingiz.' : l + ' darajasidagi hamma ' + H.GCAT[l].length + ' ta grammatika mavzusini kamida 80% bilan yakunladingiz.' + (lvUnits(l) ? '' : ' Shu darajaning qolgan so\'z, tinglash va o\'qish qadamlari rejada davom etadi.'))
+    + '</p><p class="mut sm">Bu Espanify kursidagi natija, rasmiy sertifikat emas.' + (up ? ' Maqsadingizga yetdingiz, endi yangisini qo\'yishingiz mumkin.' : '') + '</p><div class="row">' + (up ? '<button class="btn" data-a="lvAim">Maqsadni ' + LV[S.lvl + 1] + ' qilish</button>' : '') + '<button class="btn' + (up ? ' ghost' : '') + '" data-a="lvSeen">Tushunarli</button></div></div>';
+}
 /* hozirgi bo'lim: darajadagi birinchi o'tilmagan bo'lim, daraja tugasa keyingisidan */
 function cuNow() {
-  const i = Math.max(0, CULV.indexOf(gramLevel()));
+  const i = Math.max(0, CULV.indexOf(cuFrom()));
   return CUNITS.find(u => CULV.indexOf(u.lv) >= i && !cuDone(u)) || null;
 }
 const cuNext = (u, st = cuSteps(u)) => { return st.find(x => !x.done && !x.late) || st.find(x => !x.done) || null; };
@@ -4509,7 +4583,7 @@ function cuLesson(blocks, plain) {
   const seen = {};
   return blocks.map(([k, min]) => {
     const again = seen[k]; seen[k] = 1; let y = null;
-    if (k === 'v') { const due = wDueKeys().length; y = own(u, ['w']) || (due >= 8 ? { c: 'v', t: 'Lug\'at: ' + due + ' ta so\'zni takrorlash', link: 'vocab' } : ahead(['w'])); }
+    if (k === 'v') { const due = wDueKeys().length; y = own(u, ['w']) || ({ c: 'v', t: 'Lug\'at: ' + (wFull() ? wDayN() + ' ta so\'zni takrorlash' : (due ? 'takrorlash va ' : '') + 'yangi ' + u.lv + ' so\'zlari'), link: 'vocab/' + u.lv }); }
     else if (k === 'x') { const o = open(u); if (o.length && o[0].k === 'k') y = make(u, o[0]); }
     else if (TDK[k]) {
       y = own(u, TDK[k]);
@@ -4591,7 +4665,7 @@ function vCheck() {
   if (CK.done) {
     const ok = CK.pct >= 80, nx = CUNITS[CUNITS.indexOf(u) + 1];
     return '<section class="wrap band gsess" lang="' + S.glang + '">' + head + '<div class="card gcard" style="text-align:center;margin-top:16px"><h1 style="margin:0">' + cul(ok ? 'good' : 'bad') + '</h1><div class="score" style="margin:10px 0">' + CK.ok + ' / ' + CK.q.length + '</div>' + (ok ? '' : '<p class="mut">' + cul('badT') + '</p>')
-      + '<div class="row" style="justify-content:center">' + (ok ? (nx ? '<a class="btn" href="' + cuHref(nx) + '">' + cul('nextU') + '</a>' : '') + '<button class="btn ghost" data-a="ckExit">' + cul('back') + '</button>' : '<button class="btn" data-a="cuCheck" data-x="' + u.id + '">' + cul('again') + '</button><button class="btn ghost" data-a="ckExit">' + cul('back') + '</button>') + '</div></div>'
+      + '<div class="row" style="justify-content:center">' + (ok ? (S.lu && LV[S.lu.t] === u.lv ? '<a class="btn gold" href="#home">' + cul('lvNew') + ': ' + u.lv + '</a>' : '') + (nx ? '<a class="btn" href="' + cuHref(nx) + '">' + cul('nextU') + '</a>' : '') + '<button class="btn ghost" data-a="ckExit">' + cul('back') + '</button>' : '<button class="btn" data-a="cuCheck" data-x="' + u.id + '">' + cul('again') + '</button><button class="btn ghost" data-a="ckExit">' + cul('back') + '</button>') + '</div></div>'
       + (CK.miss.length ? '<h2>' + cul('miss') + '</h2><ul class="cumiss">' + CK.miss.map(q => '<li>' + ckLine(q) + '</li>').join('') + '</ul>' : '') + '</section>';
   }
   const q = CK.q[CK.i], fb = CK.fb; let h;
@@ -4734,6 +4808,8 @@ const cuHub = () => {
 Object.assign(A, {
   cuLv: x => { if (CULV.includes(x)) { S.pr.cl = x; save(); render(); } },
   cuLate: x => { const [id, k] = x.split('|'); if (!cuBy(id)) return; const r = S.pr.cu[id] || (S.pr.cu[id] = { p: 0, sk: [] }); if (!r.sk.includes(k)) r.sk.push(k); save(); render(); },
+  lvSeen: () => { S.lu = null; save(); render(); },
+  lvAim: () => { if (S.lvl < 6) S.target = Math.max(S.target, S.lvl + 1); S.lu = null; save(); render(); },
   cuWords: x => { const [id, m] = x.split('|'); startSession('c:' + id, m, m === 'cards'); if (VS) location.hash = '#vocab'; },
   cuRetry: x => { if (WLOAD[x] === 'err') delete WLOAD[x]; if (GLOAD[x] === 'err') delete GLOAD[x]; render(); },
   cuCheck: x => { const u = cuBy(x), q = u ? ckMake(u) : []; if (q.length < 8) { toast(tri(CUL.load)); return; } CK = { u, q, i: 0, ok: 0, miss: [], fb: null, val: '', done: false }; render(); window.scrollTo(0, 0); },
