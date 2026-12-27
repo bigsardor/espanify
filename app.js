@@ -25,7 +25,7 @@ const SK = { g: 'Grammatika', v: 'Lug\'at', r: 'O\'qish', l: 'Tinglash', w: 'Yoz
 const CATS = { v: 'Lug\'at', g: 'Grammatika', r: 'O\'qish', l: 'Tinglash', w: 'Yozish', s: 'Gapirish', m: 'Mock', x: 'Boshqa' };
 const TYPE_SK = { read: 'r', listen: 'l', gram: 'g', write: 'w', speak: 's' };
 const GOALS = { multilevel: 'Multilevel', dele: 'DELE', siele: 'SIELE', cefr: 'Umumiy CEFR' };
-const GOAL_MOCK = { multilevel: 'multilevel', siele: 'siele', cefr: 'cefr-b1' };
+const GOAL_MOCK = { multilevel: 'multilevel-1', siele: 'siele', cefr: 'cefr-b1' };
 const goalMock = () => S.goal === 'dele' ? 'dele-' + LV[clamp(S.target || 1, 1, 6)].toLowerCase() : GOAL_MOCK[S.goal];
 const INT = [0, 1, 3, 7, 14, 30];
 
@@ -885,10 +885,13 @@ function mPlay(k, p) {
   });
 }
 const playCard = (k, name, p) => { const n = S.run.plays[k] || 0; return '<div class="card row" style="justify-content:space-between"><span><b>' + name + '</b> <span class="mut sm">· ' + (2 - n) + ' marta qoldi</span></span>' + mCtlBox(k) + '</div>' + (canSpeak() ? '' : '<p class="mut sm">Bu qurilmada ovoz mavjud emas: matnni o\'qib javob bering.</p><div class="text" lang="es">' + esc(audioText(p)) + '</div>'); };
+/* q.g: yoziladigan javob (qabul qilinadigan variantlar), q.tf: Verdadero / Falso / No se menciona */
+const MTF = ['Verdadero', 'Falso', 'No se menciona'];
+const qRight = (q, a) => q.g ? !!a && q.g.some(x => pPlain(x) === pPlain(a)) : a === q.o[0];
 /* bank: harfli variantlar (relacionar, huecos) */
-const optOf = (p, a) => { const x = p.k && a && p.k.o.find(y => y[0] === a); return x ? x[0] + ') ' + x[1] : a; };
+const optOf = (p, a) => { const x = p.k && a && p.k.o.find(y => y[0] === a); return x ? x[1] ? x[0] + ') ' + x[1] : x[0] : a; };
 const bankHint = p => p.k.p ? 'Har bir savolga bittasini tanlang. Bir variant bir necha marta kelishi mumkin.' : 'Har bir savolga bitta harf tanlang. Ortiqcha variantlar bor.';
-const bankBox = p => !p.k || p.k.again ? '' : '<p class="mut sm">' + bankHint(p) + '</p>' + (p.k.p ? '' : '<ul class="mbank" lang="es">' + p.k.o.map(x => '<li><b>' + x[0] + '</b><span>' + esc(x[1]) + '</span></li>').join('') + '</ul>');
+const bankBox = p => !p.k || p.k.again ? '' : '<p class="mut sm">' + bankHint(p) + '</p>' + (p.k.p || !p.k.o[0][1] ? '' : '<ul class="mbank" lang="es">' + p.k.o.map(x => '<li><b>' + x[0] + '</b><span>' + esc(x[1]) + '</span></li>').join('') + '</ul>');
 const DELE_LINKS = [
   ['https://cvc.cervantes.es/ensenanza/dele/b1/indice-B1.htm', 'DELE B1: rasmiy interaktiv namuna'],
   ['https://cvc.cervantes.es/ensenanza/dele/b2/indice-B2.htm', 'DELE B2: rasmiy interaktiv namuna'],
@@ -907,7 +910,8 @@ function vMock() {
   }
   const hist = S.mocks.slice().reverse();
   return '<section class="wrap band"><h1>Mock imtihonlar</h1><p class="mut" style="max-width:70ch">Haqiqiy imtihon tuzilmasiga yaqin, vaqt bilan o\'tkaziladigan sinovlar. Natija imtihon shkalasiga aylantiriladi va ko\'nikmalar tahliliga qo\'shiladi.</p>'
-    + '<h2 style="margin-top:24px">DELE: to\'liq mocklar, A1–C2</h2>' + mCards(H.MOCKS.filter(e => e.lazy)) + deleLinks()
+    + '<h2 style="margin-top:24px">Multilevel: to\'liq mock</h2>' + mCards(H.MOCKS.filter(e => e.full))
+    + '<h2 style="margin-top:30px">DELE: to\'liq mocklar, A1–C2</h2>' + mCards(H.MOCKS.filter(e => e.lazy && !e.full)) + deleLinks()
     + '<h2 style="margin-top:30px">Boshqa imtihonlar va qisqa mocklar</h2>' + mCards(H.MOCKS.filter(e => !e.lazy))
     + '<h2 style="margin-top:30px">Natijalar tarixi</h2>' + (hist.length ? '<div class="scroll"><table><thead><tr><th>Sana</th><th>Imtihon</th><th>Natija</th><th>Baho</th></tr></thead><tbody>' + hist.map(m => { const e = exById(m.ex); return '<tr><td>' + fmtD(m.at) + '</td><td>' + esc(e ? e.name : m.ex) + '</td><td><b>' + esc(m.total) + '</b></td><td>' + esc(m.label) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="empty">Hali natija yo\'q.</div>') + '</section>';
 }
@@ -930,12 +934,12 @@ function vRun() {
   if (!mReady(e)) { mEnsure(e); if (!mReady(e)) return '<section class="wrap band"><h2>' + esc(e.name) + '</h2><p class="mut">Vaqt to\'xtab turibdi, javoblaringiz saqlangan.</p>' + mWait(e) + '<button class="btn sm ghost" data-a="mQuit" style="margin-top:14px">Chiqish</button></section>'; }
   let body = '';
   if (s.type === 'write') {
-    body = s.tasks.map((t, ti) => { const id = 'w-' + r.si + '-' + ti, v = r.wr[id] || ''; return '<div class="q"><h3>' + (s.tasks.length > 1 ? (ti + 1) + '-vazifa' : 'Vazifa') + '</h3>' + (t.a ? playCard(r.si + '-w' + ti, 'Audio', t) : '') + '<div class="text" lang="es"' + (t.a ? ' style="margin-top:10px"' : '') + '>' + esc(t.p) + '</div><p class="mut sm">' + t.lo + '–' + t.hi + ' so\'z</p><textarea id="' + id + '" lang="es" spellcheck="false" aria-label="Javobingiz">' + esc(v) + '</textarea><p class="sm"><span id="c-' + id + '">' + words(v) + '</span> so\'z</p></div>'; }).join('');
+    body = s.tasks.map((t, ti) => { const id = 'w-' + r.si + '-' + ti, v = r.wr[id] || ''; return '<div class="q"><h3>' + (t.tn ? '<span lang="es">' + esc(t.tn) + '</span>' : s.tasks.length > 1 ? (ti + 1) + '-vazifa' : 'Vazifa') + '</h3>' + (t.a ? playCard(r.si + '-w' + ti, 'Audio', t) : '') + '<div class="text" lang="es"' + (t.a ? ' style="margin-top:10px"' : '') + '>' + esc(t.p) + '</div><p class="mut sm">' + t.lo + '–' + t.hi + ' so\'z</p><textarea id="' + id + '" lang="es" spellcheck="false" aria-label="Javobingiz">' + esc(v) + '</textarea><p class="sm"><span id="c-' + id + '">' + words(v) + '</span> so\'z</p></div>'; }).join('');
   } else if (s.type === 'speak') {
     const sp = MS.spk;
     body = s.tasks.map((t, ti) => {
       const act = sp && sp.ti === ti;
-      return '<div class="q card"><h3>' + (ti + 1) + '-vazifa</h3><p>' + esc(t.p) + '</p><p class="mut sm">' + (t.prep ? 'Tayyorgarlik ' + durTxt(t.prep) + ', ' : '') + 'gapirish ' + durTxt(t.talk) + '</p>'
+      return (t.tn ? '<h3 class="mtar" lang="es">' + esc(t.tn) + '</h3>' : '') + (t.svg ? '<div class="spsvg">' + t.svg + '</div>' : '') + '<div class="q card"><h3>' + (ti + 1) + '-vazifa</h3><p lang="es" style="white-space:pre-line">' + esc(t.p) + '</p><p class="mut sm">' + (t.prep ? 'Tayyorgarlik ' + durTxt(t.prep) + ', ' : '') + 'gapirish ' + durTxt(t.talk) + '</p>'
         + (act ? '<p class="clock" id="spk-clock">' + (sp.phase === 'prep' ? 'Tayyorlaning: ' : 'Gapiring: ') + fmtClock(sp.left) + '</p><button class="btn sm ghost" data-a="spkStop">To\'xtatish</button>' + (sp.phase === 'prep' ? ' <button class="btn sm" data-a="spkSkip">Tayyorman, gapiraman</button>' : '')
           : '<button class="btn sm" data-a="spkGo" data-x="' + ti + '">' + (t.prep ? 'Tayyorgarlikni boshlash' : 'Gapirishni boshlash') + '</button>') + '</div>';
     }).join('');
@@ -946,9 +950,14 @@ function vRun() {
       if (p.text) top = '<div class="text" lang="es">' + esc(p.text) + '</div>' + (p.note ? '<p class="mut sm">' + esc(p.note) + '</p>' : '');
       if (p.t) top = '<div class="text" lang="es">' + esc(p.t) + '</div>' + bankBox(p);
       if (p.audio || p.a) top = (p.a ? bankBox(p) : '') + playCard(pk, (pi + 1) + '-audio', p);
+      if (!top && p.k) top = bankBox(p);
+      if (p.svg) top = '<div class="spsvg">' + p.svg + '</div>' + top;
+      if (p.qs.some(q => q.g)) top += '<p class="mut sm">Har bir bo\'sh joyga bitta so\'z yozing. Urg\'u belgisi tushib qolsa, javob baribir qabul qilinadi.</p>';
       if (p.tn) top = '<h3 class="mtar" lang="es">' + esc(p.tn) + '</h3><p lang="es">' + esc(p.ins) + '</p>' + top;
       return '<div style="margin-top:22px">' + top + p.qs.map((q, qi) => {
-        const key = pk + '-' + qi, bk = p.k && q.o.length === 1, o = ordFor(key, q.o, bk && p.k.o.map(x => x[0])), cur = r.ans[key], lt = bk && !p.k.p;
+        const key = pk + '-' + qi;
+        if (q.g) return '<div class="q"><label class="mgap" for="mg-' + key + '"><b lang="es">' + esc(q.q) + '</b><input type="text" id="mg-' + key + '" data-mg="' + key + '" lang="es" maxlength="40" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="' + esc(r.ans[key] || '') + '"></label></div>';
+        const bk = p.k && q.o.length === 1, o = ordFor(key, q.o, bk ? p.k.o.map(x => x[0]) : q.tf ? MTF : 0), cur = r.ans[key], lt = bk && !p.k.p;
         return '<div class="q"><b>' + esc(q.q) + '</b><div class="opts' + (lt ? ' lt' : '') + '">' + o.map((x, xi) => '<button class="opt" data-a="ans" data-x="' + key + '|' + xi + '" aria-pressed="' + (cur === x) + '"' + (lt ? ' aria-label="' + esc(optOf(p, x)) + '"' : '') + '>' + esc(bk && !lt ? p.k.o[xi][1] : x) + '</button>').join('') + '</div>' + (lt ? '<p class="mut sm mpick" lang="es" id="mp-' + key + '">' + esc(cur ? optOf(p, cur) : '') + '</p>' : '') + '</div>';
       }).join('') + '</div>';
     }).join('');
@@ -963,7 +972,7 @@ function submitSection() {
   MS.spk = null; mStop();
   if (s.type === 'write' || s.type === 'speak') { r.stage = 'grade'; r.rub = {}; r.ai = null; save(); render(); return; }
   let ok = 0, n = 0;
-  s.parts.forEach((p, pi) => p.qs.forEach((q, qi) => { n++; if (r.ans[r.si + '-' + pi + '-' + qi] === q.o[0]) ok++; }));
+  s.parts.forEach((p, pi) => p.qs.forEach((q, qi) => { n++; if (qRight(q, r.ans[r.si + '-' + pi + '-' + qi])) ok++; }));
   r.res[r.si] = { pct: Math.round(ok / n * 100), ok, n };
   errAdd(e, r.si, r.ans);
   nextSection();
@@ -1086,7 +1095,7 @@ function vResult() {
   const review = e.secs.map((s, si) => {
     if (!s.parts) return '';
     const rows = [];
-    s.parts.forEach((p, pi) => p.qs.forEach((q, qi) => { const a = run.ans[si + '-' + pi + '-' + qi]; if (a !== q.o[0]) rows.push('<li><b>' + esc((p.tn || p.tc ? (p.tn || p.tc) + '. ' : '') + q.q) + '</b><br>Sizning javobingiz: <span style="color:var(--bad)">' + esc(a ? optOf(p, a) : 'javob berilmagan') + '</span> · To\'g\'ri: <span style="color:var(--ok)">' + esc(optOf(p, q.o[0])) + '</span></li>'); }));
+    s.parts.forEach((p, pi) => p.qs.forEach((q, qi) => { const a = run.ans[si + '-' + pi + '-' + qi]; if (!qRight(q, a)) rows.push('<li><b>' + esc((p.tn || p.tc ? (p.tn || p.tc) + '. ' : '') + q.q) + '</b><br>Sizning javobingiz: <span style="color:var(--bad)">' + esc(a ? optOf(p, a) : 'javob berilmagan') + '</span> · To\'g\'ri: <span style="color:var(--ok)">' + esc(optOf(p, q.o[0])) + '</span></li>'); }));
     const tr = s.parts.filter(p => p.audio || p.a).map((p, i) => '<details><summary>' + (i + 1) + '-audio matni</summary><div class="text" lang="es">' + esc(audioText(p)) + '</div></details>').join('');
     return '<div class="card"><h3>' + esc(s.title) + '</h3>' + (rows.length ? '<ul>' + rows.join('') + '</ul>' : '<p>Barcha javoblar to\'g\'ri!</p>') + tr + '</div>';
   }).join('');
@@ -1844,6 +1853,7 @@ document.addEventListener('input', e => {
   if (el.id === 'g-in') { if (GS) GS.val = el.value; }
   else if (el.id === 'ob-nick') OB.a.nick = el.value;
   else if (el.id === 'ob-date') { OB.a.date = el.value; const b = document.getElementById('ob-date-go'); if (b) b.disabled = !(el.value && el.value > today()); }
+  else if (el.dataset && el.dataset.mg && S.run) { S.run.ans[el.dataset.mg] = el.value.trim().slice(0, 40); saveSoon(); }
   else if (el.id && el.id.startsWith('w-') && S.run) {
     S.run.wr[el.id] = el.value.slice(0, 5000);
     const c = document.getElementById('c-' + el.id); if (c) c.textContent = words(el.value);
@@ -3945,15 +3955,15 @@ const eStale = x => { const e = exById(x.m); return !e || e.v !== x.v || (mReady
 function errAdd(e, si, ans) {
   const s = e.secs[si]; if (!s || !s.parts) return;
   s.parts.forEach((p, pi) => p.qs.forEach((q, qi) => {
-    const k = si + '-' + pi + '-' + qi, a = ans[k]; if (a == null) return;
+    const k = si + '-' + pi + '-' + qi, a = ans[k]; if (a == null || a === '') return;
     const i = prs().e.findIndex(x => x.m === e.id && x.k === k);
-    if (a === q.o[0]) return;
+    if (qRight(q, a)) return;
     if (i >= 0) prs().e.splice(i, 1);
     prs().e.unshift({ m: e.id, v: e.v, k, c: 0, d: today() });
   }));
   prs().e = prs().e.slice(0, 200);
 }
-const qErr = x => { const g = eGet(x); if (!g) return null; const bk = g.p.k && g.q.o.length === 1; return { k: 'e', x, a: g.q.o[0], o: bk ? g.p.k.o.map(y => y[0]) : shuffle(g.q.o), m: 'pick' }; };
+const qErr = x => { const g = eGet(x); if (!g) return null; const bk = g.p.k && g.q.o.length === 1; return { k: 'e', x, a: g.q.o[0], o: bk ? g.p.k.o.map(y => y[0]) : g.q.g ? shuffle(g.p.qs.filter(y => y.g).map(y => y.o[0])) : g.q.tf ? MTF : shuffle(g.q.o), m: 'pick' }; };
 function errLoad() { const ids = [...new Set(prs().e.map(x => x.m))]; ids.forEach(id => { const e = exById(id); if (e && !mReady(e)) mEnsure(e); }); return ids.map(exById).filter(Boolean); }
 
 /* mashg'ulot */
@@ -4033,7 +4043,7 @@ function vQuiz() {
   } else {
     const g = eGet(q.x), aud = g.p.audio || g.p.a, tx = g.p.t || g.p.text || '', bk = g.p.k && g.q.o.length === 1;
     h = '<p class="mut gi">' + pl('mockQ') + ': ' + esc(g.e.name) + (g.p.tn ? ' · ' + esc(g.p.tn) : '') + '</p>'
-      + (aud ? mCtlBox('pr') + (fb ? '<details class="prtx"><summary>' + pl('script') + '</summary><div class="text" lang="es">' + esc(audioText(g.p)) + '</div></details>' : '') : '')
+      + (g.p.svg ? '<div class="spsvg">' + g.p.svg + '</div>' : '') + (aud ? mCtlBox('pr') + (fb ? '<details class="prtx"><summary>' + pl('script') + '</summary><div class="text" lang="es">' + esc(audioText(g.p)) + '</div></details>' : '') : '')
       + (tx ? tx.length < 420 ? '<div class="text" lang="es">' + esc(tx) + '</div>' : '<details class="prtx"' + (z.open ? ' open' : '') + '><summary>' + pl('text') + '</summary><div class="text" lang="es">' + esc(tx) + '</div></details>' : '')
       + '<p class="gq" lang="es" style="margin-top:14px">' + esc(g.q.q) + '</p>' + opts(q.o, x => bk ? optOf(g.p, x) : x, 1);
   }
