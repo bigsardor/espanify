@@ -4842,13 +4842,21 @@ function rmIcs(now = new Date()) {
   const p = rmPlan(now), u = now.toISOString().replace(/[-:]|\.\d+/g, '');
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Espanify//Eslatma//UZ', 'BEGIN:VEVENT', 'UID:kunlik-dars@espanify', 'DTSTAMP:' + u, 'SEQUENCE:' + Math.floor(now.getTime() / 6e4), 'DTSTART:' + p.a, 'DTEND:' + p.b, 'RRULE:' + p.rule, 'SUMMARY:' + icsEsc(RMT), 'DESCRIPTION:' + icsEsc(rmText()), 'URL:' + (H.APP_URL || SITE_URL), 'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:PT0M', 'DESCRIPTION:' + icsEsc(RMT), 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
 }
+/* bot Toshkent vaqti bilan ishlaydi: qurilma soati boshqa mintaqada bo'lsa, shunga o'giriladi */
+const RM_BOT = 'espanify_bot';
+function rmTg(now = new Date()) {
+  const t = rmTime(), d = new Date(now); d.setHours(Number(t.slice(0, 2)), Number(t.slice(3)), 0, 0);
+  return 'https://t.me/' + RM_BOT + '?start=' + new Date(d.getTime() + 5 * 36e5).toISOString().slice(11, 16).replace(':', '');
+}
 function rmCard() {
   const pd = planDate().date;
-  return '<div class="card" id="rm"><h2>Kunlik eslatma</h2><p>Telefoningiz taqvimi har kuni shu vaqtda darsni eslatadi' + (pd && pd > today() ? ', ' + fmtD(pd) + 'gacha' : '') + '.</p>'
+  return '<div class="card" id="rm"><h2>Kunlik eslatma</h2><p>Vaqtni tanlang. Telegram bot yoki telefoningiz taqvimi har kuni shu vaqtda darsni eslatadi.</p>'
     + '<div class="row rmrow"><label class="f" for="rm-time">Soat<input type="time" id="rm-time" value="' + rmTime() + '"></label>'
-    + '<a class="btn" id="rm-g" data-a="rmSet" href="' + esc(rmGoogle()) + '" target="_blank" rel="noopener">Google Taqvimga qo\'shish</a>'
+    + '<a class="btn" id="rm-t" data-a="rmSet" href="' + esc(rmTg()) + '" target="_blank" rel="noopener">Telegram\'da eslatish</a>'
+    + '<a class="btn ghost" id="rm-g" data-a="rmSet" href="' + esc(rmGoogle()) + '" target="_blank" rel="noopener">Google Taqvimga qo\'shish</a>'
     + (window.TILMIRA_APP ? '<button class="btn ghost" data-a="rmFile">iPhone va boshqa taqvimlar</button>' : '') + '</div>'
-    + '<p class="mut sm" style="margin-bottom:0">Ochilgan oynada «Saqlash»ni bosing va bildirishnoma yoqilganini tekshiring. ' + (S.rt ? 'Vaqtni o\'zgartirsangiz, eski hodisani taqvimdan o\'chiring.' : 'Eslatmani istagan payt taqvimning o\'zidan o\'chirasiz.') + '</p></div>';
+    + '<p class="mut sm">Telegram: ochilgan botda «Start»ni bosing. U faqat chat raqamingiz va tanlangan vaqtni saqlaydi, /stop yozsangiz o\'chiradi.</p>'
+    + '<p class="mut sm" style="margin-bottom:0">Taqvim: «Saqlash»ni bosing va bildirishnoma yoqilganini tekshiring' + (pd && pd > today() ? '. Hodisa ' + fmtD(pd) + 'gacha takrorlanadi' : '') + '. ' + (S.rt ? 'Vaqtni o\'zgartirsangiz, Telegram tugmasini qayta bosing yoki eski hodisani taqvimdan o\'chiring.' : 'Eslatmani istagan payt taqvimning o\'zidan o\'chirasiz.') + '</p></div>';
 }
 /* ro'yxat muddati: yopilishidan bir hafta oldin, kun bo'yi hodisa */
 function rmReg() {
@@ -4857,7 +4865,7 @@ function rmReg() {
 }
 document.addEventListener('input', e => {
   if (e.target.id !== 'rm-time' || !e.target.value) return;
-  S.rt = e.target.value; save(); const g = $('#rm-g'); if (g) g.href = rmGoogle();
+  S.rt = e.target.value; save(); const g = $('#rm-g'); if (g) g.href = rmGoogle(); const b = $('#rm-t'); if (b) b.href = rmTg();
 });
 
 /* ---- AI chat uchun tayyor so'rov ---- */
