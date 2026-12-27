@@ -1,0 +1,26 @@
+// node test.mjs — haqiqiy SQLite, soxta Telegram
+import { DatabaseSync } from 'node:sqlite'; import w, { nextAt, dailyText, hookSecret } from './worker.js';
+let bad = 0; const ok = (c, m) => { if (!c) bad++; console.log(c ? '✓' : '✗', m); };
+const db = new DatabaseSync(':memory:'); 
+const DB = { prepare: q => ({ run: async () => db.prepare(q).run(), bind: (...a) => { const o = Object.fromEntries(a.map((v, i) => ['?' + (i + 1), v])); return { run: async () => db.prepare(q).run(o), all: async () => ({ results: db.prepare(q).all(o) }) }; } }) };
+const env = { DB, BOT_TOKEN: 'T' }; let sent = [], status = () => 200;
+globalThis.fetch = async (u, o) => { const b = JSON.parse(o.body); sent.push({ m: u.split('/').pop(), ...b }); const m = u.split('/').pop(); return new Response(JSON.stringify(m === 'getMe' ? { ok: tokenOk, result: { username: 'x_bot' } } : m === 'getWebhookInfo' ? { ok: true, result: { url: hookUrl } } : m === 'setWebhook' ? (hookUrl = b.url, { ok: true }) : {}), { status: status(b) }); };
+const SIR = await hookSecret(env); let tokenOk = true, hookUrl = '';
+const open = async e => (await (await w.fetch(new Request('https://x/'), e || env)).text());
+const rows = () => db.prepare('SELECT * FROM subs ORDER BY chat').all(), T = s => Date.parse(s + '+05:00');
+const hook = (b, h = SIR) => w.fetch(new Request('https://x/hook', { method: 'POST', headers: { 'x-telegram-bot-api-secret-token': h }, body: typeof b === 'string' ? b : JSON.stringify(b) }), env);
+const msg = (text, id = 1, type = 'private') => ({ message: { text, chat: { id, type } } });
+const cron = async s => { sent = []; await w.scheduled({ scheduledTime: T(s) }, env); };
+ok(nextAt('19:00', T('2026-12-28T18:59:00')) === T('2026-12-28T19:00:00') && nextAt('19:00', T('2026-12-28T19:00:00')) === T('2026-12-29T19:00:00'), 'keyingi vaqt'); ok(nextAt('02:00', T('2026-12-28T01:00:00')) === T('2026-12-28T02:00:00') && nextAt('00:00', T('2026-12-31T23:59:00')) === T('2027-01-01T00:00:00'), 'yarim tun atrofida');
+ok(/BOT_TOKEN kiritilmagan/.test(await open({ DB })) && !sent.length, 'token yo\'q'); tokenOk = false; ok(/qabul qilmadi/.test(await open()) && !hookUrl, 'token xato'); tokenOk = true;
+ok(await open() === 'Tayyor. Bot ishlayapti: https://t.me/x_bot' && hookUrl === 'https://x/hook' && sent.find(x => x.m === 'setWebhook').secret_token === SIR && /^[0-9a-f]{64}$/.test(SIR), 'o\'zi sozlanadi'); sent = []; await open(); ok(!sent.some(x => x.m === 'setWebhook'), 'ikkinchi ochishda qayta ulanmaydi'); sent = [];
+ok((await hook(msg('/start'), 'x')).status === 403 && (await w.fetch(new Request('https://x/a'), env)).status === 404 && (await hook('{')).status === 400 && !sent.length, 'begona so\'rov rad etiladi');
+await hook(msg('/start')); ok(sent[0].reply_markup.inline_keyboard.flat().length === 8 && !rows().length, '/start vaqt so\'raydi'); await hook(msg('/start 1930')); ok(rows()[0].at === '19:30', 'havoladagi vaqt'); await hook(msg('7:15')); ok(rows().length === 1 && rows()[0].at === '07:15', 'yozilgan vaqt'); await hook(msg('25:00')); ok(rows()[0].at === '07:15', 'noto\'g\'ri vaqt');
+await hook({ callback_query: { id: 'q', data: 't:20:00', message: { chat: { id: 1, type: 'private' } } } }); ok(rows()[0].at === '20:00' && sent.some(x => x.m === 'answerCallbackQuery'), 'tugma'); await hook(msg('/start 1900', -5, 'group')); ok(rows().length === 1, 'guruh e\'tiborsiz'); await hook({}); await hook(msg('/stop')); ok(!rows().length, '/stop o\'chiradi');
+const add = (n, at, day) => { for (let i = 1; i <= n; i++) db.prepare('INSERT OR REPLACE INTO subs VALUES (?, ?, ?)').run(i, at, T(day + 'T' + at + ':00')); };
+add(1, '20:00', '2026-12-28'); await cron('2026-12-28T19:55:00'); ok(!sent.length, 'erta yubormaydi'); await cron('2026-12-28T20:00:00'); ok(sent.length === 1 && sent[0].chat_id === 1, 'vaqtida'); await cron('2026-12-28T20:05:00'); ok(!sent.length, 'takrorlamaydi'); await cron('2026-12-29T20:00:00'); ok(sent.length === 1, 'ertasi kuni');
+await cron('2027-01-05T09:00:00'); ok(!sent.length && rows()[0].next_at === T('2027-01-05T20:00:00'), 'uzilishdan keyin eski eslatma yo\'q');
+add(90, '19:00', '2027-01-06'); const got = []; for (const m of ['00', '05', '10', '15']) { await cron('2027-01-06T19:' + m + ':00'); ok(sent.length <= 40, 'paket ' + sent.length); got.push(...sent.map(x => x.chat_id)); } ok(got.length === 90 && new Set(got).size === 90, '90 kishiga bir martadan');
+status = b => b.chat_id === 2 ? 403 : b.chat_id === 4 ? 429 : 200; add(5, '19:00', '2027-01-07'); db.exec('DELETE FROM subs WHERE chat > 5'); await cron('2027-01-07T19:00:00'); ok(!rows().some(x => x.chat === 2) && rows().find(x => x.chat === 4).next_at === T('2027-01-07T19:00:00'), 'bloklagan o\'chadi, cheklovda kutadi'); status = () => 200; await cron('2027-01-07T19:05:00'); ok(sent.map(x => x.chat_id).join() === '4,5', 'qolganlari keyin: ' + sent.map(x => x.chat_id));
+ok(/14 kun qoldi/.test(dailyText(T('2027-03-10T19:00:00'))) && /oxirgi kuni/.test(dailyText(T('2027-03-24T00:10:00'))) && !/Multilevel/.test(dailyText(T('2027-03-25T19:00:00'))), 'ro\'yxat muddati');
+console.log(bad ? bad + ' FAILED' : 'ALL PASSED'); process.exit(bad ? 1 : 0);

@@ -1,0 +1,8 @@
+{
+  "name": "espanify-eslatma",
+  "private": true,
+  "type": "module",
+  "scripts": { "deploy": "wrangler deploy", "test": "node test.mjs" },
+  "devDependencies": { "wrangler": "^4.45.0" },
+  "cloudflare": { "bindings": { "BOT_TOKEN": { "description": "@BotFather bergan token (Telegram bot token from @BotFather)" } } }
+}
