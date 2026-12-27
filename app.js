@@ -26,7 +26,7 @@ const CATS = { v: 'Lug\'at', g: 'Grammatika', r: 'O\'qish', l: 'Tinglash', w: 'Y
 const TYPE_SK = { read: 'r', listen: 'l', gram: 'g', write: 'w', speak: 's' };
 const GOALS = { multilevel: 'Multilevel', dele: 'DELE', siele: 'SIELE', cefr: 'Umumiy CEFR' };
 const GOAL_MOCK = { multilevel: 'multilevel-1', siele: 'siele', cefr: 'cefr-b1' };
-const goalMock = () => S.goal === 'dele' ? 'dele-' + LV[clamp(S.target || 1, 1, 6)].toLowerCase() : GOAL_MOCK[S.goal];
+const goalMock = () => S.goal === 'dele' ? 'dele-' + LV[clamp(S.target || 1, 1, 6)].toLowerCase() : (S.goal === 'multilevel' && (H.MOCKS.find(e => e.full && !S.mocks.some(m => m.ex === e.id)) || {}).id) || GOAL_MOCK[S.goal]; // Multilevel: hali ishlanmagan birinchi to'liq mock
 const INT = [0, 1, 3, 7, 14, 30];
 
 const I = {
@@ -910,12 +910,12 @@ function vMock() {
   }
   const hist = S.mocks.slice().reverse();
   return '<section class="wrap band"><h1>Mock imtihonlar</h1><p class="mut" style="max-width:70ch">Haqiqiy imtihon tuzilmasiga yaqin, vaqt bilan o\'tkaziladigan sinovlar. Natija imtihon shkalasiga aylantiriladi va ko\'nikmalar tahliliga qo\'shiladi.</p>'
-    + '<h2 style="margin-top:24px">Multilevel: to\'liq mock</h2>' + mCards(H.MOCKS.filter(e => e.full))
+    + '<h2 style="margin-top:24px">Multilevel: to\'liq mocklar, B1–C1</h2>' + mCards(H.MOCKS.filter(e => e.full))
     + '<h2 style="margin-top:30px">DELE: to\'liq mocklar, A1–C2</h2>' + mCards(H.MOCKS.filter(e => e.lazy && !e.full)) + deleLinks()
     + '<h2 style="margin-top:30px">Boshqa imtihonlar va qisqa mocklar</h2>' + mCards(H.MOCKS.filter(e => !e.lazy))
     + '<h2 style="margin-top:30px">Natijalar tarixi</h2>' + (hist.length ? '<div class="scroll"><table><thead><tr><th>Sana</th><th>Imtihon</th><th>Natija</th><th>Baho</th></tr></thead><tbody>' + hist.map(m => { const e = exById(m.ex); return '<tr><td>' + fmtD(m.at) + '</td><td>' + esc(e ? e.name : m.ex) + '</td><td><b>' + esc(m.total) + '</b></td><td>' + esc(m.label) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="empty">Hali natija yo\'q.</div>') + '</section>';
 }
-const mCards = list => { const g = goalMock(); return '<div class="grid g3" style="margin-top:14px">' + list.map(e => '<button class="exam" data-a="mSel" data-x="' + e.id + '"><span class="tag' + (g === e.id ? ' red' : '') + '">' + (g === e.id ? 'Sizning maqsadingiz' : esc(e.lv || e.name)) + '</span><h3>' + esc(e.name) + '</h3><span class="mut sm">' + esc(e.sub) + '</span><span class="sm">' + e.secs.length + ' bo\'lim · ' + e.secs.reduce((a, s) => a + s.min, 0) + ' daqiqa</span></button>').join('') + '</div>'; };
+const mCards = list => { const g = goalMock(); return '<div class="grid g3" style="margin-top:14px">' + list.map(e => '<button class="exam" data-a="mSel" data-x="' + e.id + '"><span class="tag' + (g === e.id ? ' red' : '') + '">' + (g === e.id ? 'Sizning maqsadingiz' : e.full ? 'B1–C1' : esc(e.lv || e.name)) + '</span><h3>' + esc(e.name) + '</h3><span class="mut sm">' + esc(e.sub) + '</span><span class="sm">' + e.secs.length + ' bo\'lim · ' + e.secs.reduce((a, s) => a + s.min, 0) + ' daqiqa</span></button>').join('') + '</div>'; };
 function secCount(s) {
   if (s.n) return s.n + (s.type === 'write' || s.type === 'speak' ? ' ta vazifa' : ' ta savol');
   if (s.tasks) return s.tasks.length + ' ta vazifa';
