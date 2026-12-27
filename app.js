@@ -760,7 +760,7 @@ function vSession() {
       body = (VS.empty ? '<p class="mut" style="text-align:center">Bugun takrorlash muddati kelgan karta yo\'q — qo\'shimcha mashq.</p>' : '')
         + '<div class="prog" style="max-width:520px;margin-inline:auto"><i style="width:' + Math.round(VS.i / VS.q.length * 100) + '%"></i></div>'
         + '<div class="fc' + (VS.flip ? ' flip' : '') + '" id="fc"><div class="in" data-a="vFlip" role="button" tabindex="0" aria-label="Kartani aylantirish"><div class="face front"><span class="w">' + esc(w[0]) + '</span><span style="opacity:.85">Bosing — tarjimasini ko\'ring</span></div>'
-        + '<div class="face back"><span class="w" style="font-size:clamp(22px,5vw,30px)">' + esc(w[1]) + '</span><span class="mut">' + esc(w[0]) + '</span><i>' + esc(w[2]) + '</i></div></div></div>'
+        + '<div class="face back"><span class="w" style="font-size:clamp(22px,5vw,30px)">' + esc(w[1]) + '</span><span class="mut">' + esc(w[0]) + '</span><i>' + esc(w[2]) + '</i>' + wExTr(w[3], 'mut sm') + '</div></div></div>'
         + '<div class="row" style="justify-content:center;margin-top:12px">' + (canSpeak() ? '<button class="btn sm ghost" data-a="say" data-x="' + esc(w[0] + '. ' + w[2]) + '">' + I.speak.replace('<svg', '<svg width="18" height="18"') + ' Tinglash</button>' : '') + '<span class="mut sm">' + (VS.i + 1) + ' / ' + VS.q.length + '</span></div>'
         + (VS.flip ? '<div class="rate"><button class="btn ghost" data-a="vRate" data-x="0">Yana</button><button class="btn ghost" data-a="vRate" data-x="1">Qiyin</button><button class="btn" data-a="vRate" data-x="2">Bildim</button></div>' : '<div class="rate" style="grid-template-columns:1fr"><button class="btn gold" data-a="vFlip">Javobni ko\'rish</button></div>');
     }
@@ -770,7 +770,7 @@ function vSession() {
       const q = VS.q[VS.i], w = d.w[q.i];
       body = '<div style="max-width:620px;margin:0 auto"><div class="prog"><i style="width:' + Math.round(VS.i / VS.q.length * 100) + '%"></i></div><p class="mut">' + (q.rev ? 'Ispanchasini toping:' : 'Tarjimasini toping:') + '</p><h2>' + esc(q.rev ? w[1] : w[0]) + '</h2><div class="opts">'
         + q.o.map(j => { const cls = q.pick == null ? '' : j === q.i ? ' right' : j === q.pick ? ' wrong' : ''; return '<button class="opt' + cls + '" data-a="vPick" data-x="' + j + '"' + (q.pick != null ? ' disabled' : '') + '>' + esc(q.rev ? d.w[j][0] : d.w[j][1]) + '</button>'; }).join('')
-        + '</div>' + (q.pick != null ? '<p style="margin-top:12px"><i>' + esc(w[2]) + '</i></p><button class="btn" data-a="vNext" style="margin-top:6px">Keyingisi</button>' : '') + '</div>';
+        + '</div>' + (q.pick != null ? '<p style="margin-top:12px"><i>' + esc(w[2]) + '</i>' + wExTr(w[3], 'mut sm', 'display:block;margin-top:4px') + '</p><button class="btn" data-a="vNext" style="margin-top:6px">Keyingisi</button>' : '') + '</div>';
     }
   } else if (VS.mode === 'match') {
     const left = Object.keys(VS.gone).length;
@@ -2381,6 +2381,9 @@ const wLoadBox = lvs => lvs.some(l => WLOAD[l] === 'err')
 /* qatorni o'qish */
 const wEs = r => r[1] || r[0];
 const wGl = r => String(tri([r[2], r[3], r[4]]));
+/* misol tarjimasi: o'zbekcha interfeysda o'zbekcha, qolganida inglizcha */
+const wExT = r => S.glang === 'uz' && r[13] ? [r[13], 'uz'] : [r[8] || '', 'en'];
+const wExTr = (t, c, st) => t && t[0] ? '<span class="' + c + '" lang="' + t[1] + '"' + (st ? ' style="' + st + '"' : '') + '>' + esc(t[0]) + '</span>' : '';
 const wArr = x => Array.isArray(x) ? x : [];
 const wKey = r => 'w|' + wEs(r).toLowerCase();
 
@@ -2390,7 +2393,7 @@ function wTopics(lv) {
   const t = (H.WCAT && H.WCAT[lv] && H.WCAT[lv].t) || {}, big = Object.keys(t).filter(k => t[k] >= WMIN), rest = Object.keys(t).filter(k => t[k] < WMIN).reduce((a, k) => a + t[k], 0);
   return big.map(k => [k, t[k]]).concat(rest ? [['otros', rest]] : []);
 }
-function wMkDeck(id, name, es, lv, rows) { return { id, n: name, es, lv, big: 1, rows, w: rows.map(r => [r[0], wGl(r), r[7] || '']), ck: i => wKey(rows[i]) }; }
+function wMkDeck(id, name, es, lv, rows) { return { id, n: name, es, lv, big: 1, rows, w: rows.map(r => [r[0], wGl(r), r[7] || '', wExT(r)]), ck: i => wKey(rows[i]) }; }
 const WDC = {};
 function wDeck(id) {
   const [, lv, top] = id.split(':'), rows = wRows(lv); if (!rows) return null;
@@ -2552,7 +2555,7 @@ function wCardView(s, crumb) {
     + '<div class="wtr">' + GLANG.map(([k, l], i) => '<div' + (k === S.glang ? ' class="on"' : '') + '><span class="mut sm">' + l + '</span><b lang="' + k + '">' + esc(r[2 + i]) + '</b></div>').join('') + '</div>'
     + '<div class="row" style="margin:18px 0">' + (canSpeak() ? '<button class="btn gold" data-a="say" data-x="' + esc(r[0] + (r[7] ? '. ' + r[7] : '')) + '">' + I.speak.replace('<svg', '<svg width="20" height="20"') + ' ' + wu('listen') + '</button>' : '') + wSaveBtn(r, o.s, true) + '</div>'
     + '<div class="grid g2">'
-    + (r[7] ? box('ex', '<p style="font-size:18px;margin:0"><b lang="es">' + esc(r[7]) + '</b></p><p class="mut" lang="en" style="margin:4px 0 0">' + esc(r[8]) + '</p>' + (r[12] ? '<p class="sm" style="margin:8px 0 0"><a href="https://tatoeba.org/en/sentences/show/' + encodeURIComponent(r[12]) + '" target="_blank" rel="noopener">Tatoeba</a></p>' : '')) : '')
+    + (r[7] ? box('ex', '<p style="font-size:18px;margin:0"><b lang="es">' + esc(r[7]) + '</b></p>' + wExTr(wExT(r), 'mut', 'display:block;margin:4px 0 0') + (r[12] ? '<p class="sm" style="margin:8px 0 0"><a href="https://tatoeba.org/en/sentences/show/' + encodeURIComponent(r[12]) + '" target="_blank" rel="noopener">Tatoeba</a></p>' : '')) : '')
     + (o.f ? box('pres', '<div class="wpres">' + r[11].map((f, i) => '<span class="mut">' + pers[i] + '</span><b lang="es">' + esc(f) + '</b>').join('') + '</div>' + (pVerb(wEs(r)) ? '<p style="margin:12px 0 0"><a href="#verbs/' + encodeURIComponent(wEs(r)) + '">' + pl('allT') + '</a></p>' : '')) : '')
     + (wArr(r[9]).length ? box('syn', '<div class="row" style="gap:6px">' + r[9].map(link).join('') + '</div>') : '') + (wArr(r[10]).length ? box('ant', '<div class="row" style="gap:6px">' + r[10].map(link).join('') + '</div>') : '')
     + '</div>' + (near.length ? '<h2 style="margin-top:28px">' + wu('rel') + '</h2><div class="wlist">' + near.map(wRow).join('') + '</div>' : '') + '</section>';
@@ -2601,7 +2604,7 @@ setInterval(() => {
 
 window.addEventListener('claude:export', e => {
   if (e.detail && typeof e.detail.setRows === 'function' && document.querySelector('#d-res .wlist') && wAll()) {
-    e.detail.setRows('#d-res', wSearch(DQ.q, DQ).map(o => ({ Ispancha: o.r[0], 'O\'zbekcha': o.r[2], Ruscha: o.r[3], Inglizcha: o.r[4], Daraja: o.lv, Misol: o.r[7] || '' })));
+    e.detail.setRows('#d-res', wSearch(DQ.q, DQ).map(o => ({ Ispancha: o.r[0], 'O\'zbekcha': o.r[2], Ruscha: o.r[3], Inglizcha: o.r[4], Daraja: o.lv, Misol: o.r[7] || '', 'Misol tarjimasi': wExT(o.r)[0] })));
   }
   if (e.detail && typeof e.detail.setRows === 'function' && document.getElementById('tasks')) {
     e.detail.setRows('#tasks', S.tasks.map(t => ({ Sana: t.d, Vazifa: t.t, 'Bo\'lim': CATS[t.c] || '', Daqiqa: String(t.min), Holat: t.done ? 'bajarildi' : 'kutilmoqda' })));
@@ -3960,7 +3963,7 @@ function clItem(r, lv, rows, mode) {
   let f = '', fi = -1, m = null;
   fs.some((x, i) => { m = x ? clRe(x).exec(r[7]) : null; if (m) { f = x; fi = i; } return !!m; });
   if (!m) return null;
-  const at = m.index + m[1].length, q = { k: 'c', w: wKey(r), a: f, s: [r[7].slice(0, at), r[7].slice(at + f.length)], full: r[7], en: r[8] || '', g: [r[2], r[3], r[4]], es: r[0], lv, m: mode };
+  const at = m.index + m[1].length, q = { k: 'c', w: wKey(r), a: f, s: [r[7].slice(0, at), r[7].slice(at + f.length)], full: r[7], tr: wExT(r), g: [r[2], r[3], r[4]], es: r[0], lv, m: mode };
   if (mode === 'pick') {
     const o = [], gl = [wGl(r)];
     for (const x of shuffle(rows.filter(y => y !== r && y[5] === r[5]))) {
@@ -4090,7 +4093,7 @@ function vQuiz() {
   } else if (q.k === 'c') {
     h = '<p class="mut gi">' + pl('fill') + '</p>';
     const gap = q.m === 'pick' ? '<span class="prgap' + (fb ? ' on' : '') + '">' + (fb ? esc(q.a) : '&nbsp;') + '</span>' : typed('', clamp(q.a.length + 3, 6, 20));
-    const s = '<p class="gq" lang="es">' + esc(q.s[0]) + gap + esc(q.s[1]) + '</p><p class="prgl"><b>' + esc(tri(q.g)) + '</b>' + (q.en ? '<span class="mut sm" lang="en">' + esc(q.en) + '</span>' : '') + '</p>';
+    const s = '<p class="gq" lang="es">' + esc(q.s[0]) + gap + esc(q.s[1]) + '</p><p class="prgl"><b>' + esc(tri(q.g)) + '</b>' + wExTr(q.tr, 'mut sm') + '</p>';
     h += q.m === 'pick' ? s + opts(q.o, x => x, 1) : '<form id="qz-form" autocomplete="off">' + s + bar + '</form>';
   } else if (q.k === 'w') {
     h = '<p class="mut gi">' + cul(q.rev ? 'qtr' : 'qes') + '</p><p class="gq"' + (q.rev ? '>' + esc(tri(q.g)) : ' lang="es" style="display:flex;align-items:center;gap:8px">' + gSpk(q.es) + '<span>' + esc(q.es) + '</span>') + '</p>' + opts(q.o, x => x, q.rev);
