@@ -1,5 +1,5 @@
 // node test.mjs — haqiqiy SQLite, soxta Telegram
-import { DatabaseSync } from 'node:sqlite'; import w, { nextAt, dailyText, hookSecret } from './worker.js';
+import { DatabaseSync } from 'node:sqlite'; import w, { nextAt, dailyText, hookSecret, hero, dayWord } from './worker.js';
 let bad = 0; const ok = (c, m) => { if (!c) bad++; console.log(c ? '✓' : '✗', m); };
 const db = new DatabaseSync(':memory:'); 
 const DB = { prepare: q => ({ run: async () => db.prepare(q).run(), bind: (...a) => { const o = Object.fromEntries(a.map((v, i) => ['?' + (i + 1), v])); return { run: async () => db.prepare(q).run(o), all: async () => ({ results: db.prepare(q).all(o) }) }; } }) };
@@ -23,4 +23,9 @@ await cron('2027-01-05T09:00:00'); ok(!sent.length && rows()[0].next_at === T('2
 add(90, '19:00', '2027-01-06'); const got = []; for (const m of ['00', '05', '10', '15']) { await cron('2027-01-06T19:' + m + ':00'); ok(sent.length <= 40, 'paket ' + sent.length); got.push(...sent.map(x => x.chat_id)); } ok(got.length === 90 && new Set(got).size === 90, '90 kishiga bir martadan');
 status = b => b.chat_id === 2 ? 403 : b.chat_id === 4 ? 429 : 200; add(5, '19:00', '2027-01-07'); db.exec('DELETE FROM subs WHERE chat > 5'); await cron('2027-01-07T19:00:00'); ok(!rows().some(x => x.chat === 2) && rows().find(x => x.chat === 4).next_at === T('2027-01-07T19:00:00'), 'bloklagan o\'chadi, cheklovda kutadi'); status = () => 200; await cron('2027-01-07T19:05:00'); ok(sent.map(x => x.chat_id).join() === '4,5', 'qolganlari keyin: ' + sent.map(x => x.chat_id));
 ok(/14 kun qoldi/.test(dailyText(T('2027-03-10T19:00:00'))) && /oxirgi kuni/.test(dailyText(T('2027-03-24T00:10:00'))) && !/Multilevel/.test(dailyText(T('2027-03-25T19:00:00'))), 'ro\'yxat muddati');
+const D0 = T('2027-01-10T19:00:00'), days = Array.from({ length: 130 }, (_, i) => D0 + i * 864e5);
+ok(days.every(x => { const c = dailyText(x), v = dayWord(x); return c.length < 1024 && c.startsWith(hero(x).n) && v.length === 4 && v.every(y => y && c.includes(y)); }) && new Set(days.map(x => dayWord(x)[0])).size > 50 && hero(D0).n !== hero(D0 + 864e5).n, 'kun so\'zi va navbat');
+ok(dayWord(T('2027-01-10T00:05:00')) === dayWord(T('2027-01-10T23:55:00')), 'kun Toshkent vaqtida almashadi');
+db.exec('DELETE FROM subs'); add(40, '19:00', '2027-01-10'); await cron('2027-01-10T19:00:00'); ok(sent.length === 40 && sent.every(x => x.m === 'sendPhoto' && /^https:.*hz\/(lola|abdullajon)\.png$/.test(x.photo) && x.caption && x.reply_markup), 'rasm bilan');
+db.exec('DELETE FROM subs'); add(40, '19:00', '2027-01-11'); status = b => b.photo ? 400 : 200; await cron('2027-01-11T19:00:00'); ok(sent.length === 41 && sent.filter(x => x.m === 'sendMessage').length === 40 && new Set(sent.filter(x => x.text).map(x => x.chat_id)).size === 40, 'rasm o\'tmasa matn, so\'rov 41'); status = () => 200;
 console.log(bad ? bad + ' FAILED' : 'ALL PASSED'); process.exit(bad ? 1 : 0);
