@@ -47,7 +47,7 @@ const I = {
 
 /* ---------- holat (state) ---------- */
 const KEY = 'hablify.v1';
-const DEF = () => ({ v: 1, nick: '', placed: false, lvl: 0, target: 3, goal: 'multilevel', exam: '', daily: 30, sk: {}, start: '', xp: 0, days: {}, st: { cur: 0, best: 0, last: '' }, wk: { k: '', xp: 0 }, cards: {}, tasks: [], gen: {}, mocks: [], run: null, best: {}, upd: 0, survey: {}, lvs: [], lu: null, weak: '', worry: '', examApprox: '', gr: {}, glang: 'uz', glast: '', rd: {}, rk: {}, ls: {}, wa: {}, wak: {}, sa: {}, sak: {}, sh: [], sdr: [], rb: [], rw: [], rlast: '', pr: {} });
+const DEF = () => ({ v: 1, nick: '', placed: false, lvl: 0, target: 3, goal: 'multilevel', exam: '', daily: 30, sk: {}, start: '', xp: 0, days: {}, st: { cur: 0, best: 0, last: '' }, wk: { k: '', xp: 0 }, cards: {}, tasks: [], gen: {}, mocks: [], run: null, best: {}, upd: 0, survey: {}, lvs: [], lu: null, weak: '', worry: '', examApprox: '', gr: {}, glang: 'uz', glast: '', rd: {}, rk: {}, ls: {}, wa: {}, wak: {}, sa: {}, sak: {}, sh: [], sdr: [], rb: [], rw: [], rlast: '', pr: {}, hz: {} });
 function fix(o) {
   const d = DEF(); const s = Object.assign(d, o && typeof o === 'object' ? o : {});
   for (const k of ['sk', 'days', 'cards', 'gen', 'best', 'survey', 'gr', 'rd', 'rk', 'ls', 'wa', 'wak', 'sa', 'sak']) if (!s[k] || typeof s[k] !== 'object' || Array.isArray(s[k])) s[k] = {};
@@ -66,6 +66,7 @@ function fix(o) {
   if (s.run && (!s.run.ex || !H.MOCKS.some(m => m.id === s.run.ex && m.v === s.run.v))) s.run = null;
   if (!['uz', 'ru', 'en'].includes(s.glang)) s.glang = 'uz';
   s.pr = prFix(s.pr);
+  s.hz = { on: s.hz && s.hz.on === 0 ? 0 : 1, t: s.hz && typeof s.hz.t === 'string' ? s.hz.t : '' }; // personajlar
   if (typeof s.glast !== 'string') s.glast = '';
   return s;
 }
@@ -349,6 +350,7 @@ function render() {
   document.title = tt && tt !== 'Espanify' ? tt + ' · Espanify' : 'Espanify';
   if (post) post();
   if (SAY) sayPaint();
+  if (HZ) hzPlace(false);
 }
 
 /* ---------- 1-kirish: savolnoma → daraja testi → reja tayyorlash → natija ---------- */
@@ -538,7 +540,7 @@ function startLoad() {
 function vObRes() {
   const r = OB.res, a = OB.a, ex = obExamDate(), an = analysis(r.lvl, a.target, a.daily, ex.date, ex.approx);
   return '<div class="obw">' + obTop(100, '', closeBtn()) + '<div class="obmain"><div class="obq">'
-    + '<span class="es">¡Enhorabuena!</span><h1>Darajangiz: ' + LV[r.lvl] + '</h1><p>' + levelText(r.lvl) + '</p>'
+    + '<span class="es">¡Enhorabuena!</span><h1>Darajangiz: ' + LV[r.lvl] + '</h1>' + hzResult(r)
     + (Object.keys(r.sk).length ? '<div class="obskills">' + Object.keys(r.sk).map(k => skillRow(SK[k], r.sk[k])).join('') + '</div><p class="mut sm">' + SKNOTE + '</p>' : '')
     + (OB.bump ? '<p class="obbump">Maqsadingiz ' + LV[OB.bump] + ' edi, siz esa allaqachon ' + LV[r.lvl] + ' darajasidasiz — maqsadni ' + LV[a.target] + ' ga ko\'tardik.</p>' : '')
     + '<div class="sum"><div><span>Yo\'l</span><b>' + LV[r.lvl] + ' → ' + LV[a.target] + '</b></div>' + (a.target > r.lvl + 1 ? '<div><span>Birinchi bosqich: ' + LV[r.lvl + 1] + '</span><b>≈ ' + analysis(r.lvl, r.lvl + 1, a.daily).weeks + ' hafta</b></div>' : '') + '<div><span>Kerakli mashg\'ulot</span><b>≈ ' + an.hrs + ' soat</b></div><div><span>Kuniga ' + a.daily + ' daqiqa bilan</span><b>≈ ' + an.weeks + ' hafta</b></div>'
@@ -646,7 +648,7 @@ function vHome() {
     + '<div class="stats"><div class="st"><b>' + curStreak() + '</b><span>kunlik streak</span></div><div class="st"><b>' + S.xp + '</b><span>jami XP</span></div><div class="st"><b>' + todayXP() + '/' + goalXP() + '</b><span>bugungi XP</span></div></div>'
     + '<div class="row" style="margin-top:18px"><a class="btn gold" href="#' + esc(ns[0]) + '">' + esc(ns[1]) + '</a><a class="btn ghost" style="color:#fff;border-color:rgba(255,255,255,.5)" href="#plan">Rejani ko\'rish</a></div><p class="sm" style="margin:10px 0 0">' + esc(ns[2]) + '</p>'
     + '</div><div class="path">' + pathSVG() + '</div></div></section>'
-    + '<section class="wrap band">' + lvCard() + '<div class="grid g2">'
+    + hzHome() + '<section class="wrap band">' + lvCard() + '<div class="grid g2">'
     + tdHome()
     + '<div class="card"><h2>Kunlik maqsad</h2>' + ring(todayXP(), goalXP(), 'Kunlik maqsad bajarilishi') + '<div><b>' + todayXP() + ' / ' + goalXP() + ' XP</b><p class="mut sm" style="margin:4px 0 0">Kartalar, testlar, mocklar va vazifalar XP beradi. Eng uzun streak: ' + S.st.best + ' kun.</p></div></div>'
     + '<div class="days" aria-label="So\'nggi 7 kun faolligi">' + wdays.join('') + '</div></div>'
@@ -698,7 +700,7 @@ function vPlan() {
     + '<label class="f" for="p-daily">Kunlik vaqt (daqiqa)<input type="number" id="p-daily" min="10" max="180" step="5" value="' + S.daily + '"></label>'
     + '<label class="f" for="p-exam">' + (S.goal === 'cefr' ? 'Maqsad muddati' : 'Imtihon sanasi') + (pd.approx ? ' (taxminiy)' : '') + '<input type="date" id="p-exam" value="' + esc(pd.date) + '"></label>'
     + '<div class="row"><button class="btn" type="submit">Saqlash</button><button class="btn ghost" type="button" data-a="retest">Savolnoma va testni qayta topshirish</button></div></form></div></div></section>'
-    + '<section class="wrap" style="padding-bottom:22px">' + rmCard() + '</section>'
+    + '<section class="wrap" style="padding-bottom:22px">' + rmCard() + '</section><section class="wrap" style="padding-bottom:22px">' + hzCard() + '</section>'
     + '<section class="wrap" style="padding-bottom:10px"><h2>Haftalik jadval</h2><p class="mut">Har kungi dars shu jadvaldan tuziladi, mavzusi kurs yo\'lidagi bo\'limdan olinadi. Bugun — ' + WDL[td] + '.</p><div class="week">'
     + WDL.map((n, i) => '<div class="d"' + (i === td ? ' style="outline:3px solid var(--gold)"' : '') + '><b>' + n + '</b>' + dayBlocks(i).map(([k, m]) => '<div>' + (k === 'm' ? 'Mock imtihon' : k === 'x' ? 'Xatolar ustida ishlash' : CATS[k]) + ' · ' + m + ' daq</div>').join('') + '</div>').join('') + '</div></section>'
     + '<section class="wrap band"><h2>Grammatika yo\'l xaritasi</h2><div class="road">' + roadH + '</div></section>';
@@ -1192,6 +1194,7 @@ const A = {
     save();
     if (fresh) addXP(30, 'daraja testi');
     location.hash = '#plan'; render();
+    if (fresh) hzTour(true);
   },
   obCancel: () => { clearTimeout(OB.adv); OB.load++; S.placed = true; save(); render(); },
   retest: () => {
@@ -1645,7 +1648,7 @@ function gStart(x) {
     else if (GKINDS.includes(kind)) items = shuffle(t.p.map((it, i) => ({ id, key: 'p' + i, it })).filter(c => c.it.k === kind));
   }
   if (!items.length) { toast(gu('empty')); return; }
-  GS = gNew(kind === 'rev' ? '' : id, kind, items);
+  GS = gNew(kind === 'rev' ? '' : id, kind, items); pEnsure();
   window.scrollTo(0, 0); render();
 }
 const gSetName = k => k === 'test' ? gu('test') : k === 'all' ? gu('mixed') : k === 'tb' ? gu('topicBank') : k === 'rev' ? gu('rev') : k === 'redo' ? gu('redo') : gu('k_' + k);
@@ -1676,7 +1679,7 @@ function vGSession() {
   const chk = fb ? '' : '<button class="btn" type="submit">' + gu('check') + '</button>';
   if (it.k === 'mc') {
     if (!g.opts) g.opts = shuffle(it.o.map((_, j) => j));
-    body += '<p class="gq"' + (isEs(it.q) ? ' lang="es"' : '') + '>' + esc(tri(it.q)) + '</p><div class="opts">' + g.opts.map((j, k) => { const cls = !fb ? '' : j === 0 ? ' right' : j === g.pick ? ' wrong' : ''; return '<button class="opt' + cls + '" data-a="gPick" data-x="' + j + '"' + (fb ? ' disabled' : '') + '><span class="key">' + (k + 1) + '</span><span' + (isEs(it.o[j]) ? ' lang="es"' : '') + '>' + esc(tri(it.o[j])) + '</span></button>'; }).join('') + '</div>';
+    body += '<p class="gq"' + (isEs(it.q) ? ' lang="es"' : '') + '>' + esc(tri(it.q)) + '</p><div class="opts">' + g.opts.map((j, k) => { const old = g.hz && g.hz.pick === j, cls = fb && j === 0 ? ' right' : old || (fb && j === g.pick) ? ' wrong' : ''; return '<button class="opt' + cls + '" data-a="gPick" data-x="' + j + '"' + (fb || old ? ' disabled' : '') + '><span class="key">' + (k + 1) + '</span><span' + (isEs(it.o[j]) ? ' lang="es"' : '') + '>' + esc(tri(it.o[j])) + '</span></button>'; }).join('') + '</div>';
   } else if (it.k === 'fill') {
     const ps = String(it.q).split('___'), w = clamp(Math.max.apply(null, it.a.map(a => a.length)) + 3, 5, 22);
     body += '<form id="g-form" autocomplete="off"><p class="gq" lang="es">' + esc(ps[0]) + gInput(it, fb, '', w) + esc(ps.slice(1).join('___')) + '</p>'
@@ -1689,9 +1692,10 @@ function vGSession() {
   } else {
     body += '<p class="gq">' + esc(tri(it.q)) + '</p><form id="g-form" autocomplete="off">' + gInput(it, fb, 'wide') + accBar + chk + '</form>';
   }
-  if (fb) body += gFb(it);
+  if (fb) body += gFb(it); else if (g.hz) body += hzHint(it);
   post = () => {
-    if (fb) { setTimeout(() => { const b = $('#g-next'); if (b && GS === g) b.focus({ preventScroll: true }); }, 0); return; }
+    if (fb) { hzShow('#g-next'); setTimeout(() => { const b = $('#g-next'); if (b && GS === g) b.focus({ preventScroll: true }); }, 0); return; }
+    if (g.hz) { hzShow('.hz-hint'); const o = $('.gcard .opt:not([disabled])'); if (o) o.focus({ preventScroll: true }); }
     const inp = $('#g-in'); if (inp && window.matchMedia && matchMedia('(pointer:fine)').matches) inp.focus({ preventScroll: true });
   };
   return '<section class="wrap band gsess" lang="' + S.glang + '">' + top + tt
@@ -1702,7 +1706,9 @@ function gFb(it) {
   const g = GS, fb = g.fb, full = gFull(it), open = it.k === 'tr' || it.k === 'trn';
   let h = '<div class="gfb ' + (fb.ok ? 'ok' : 'no') + '" role="status"><b>' + (fb.ok ? gu('right') : gu('wrong')) + '</b>' + (!fb.ok && fb.why ? ' <span>' + gu(fb.why) + '</span>' : '') + (fb.self ? ' <span class="mut sm">' + gu('selfNote') + '</span>' : '');
   if (!fb.ok || (open && gN(fb.given) !== gN(it.a[0]))) h += '<p>' + (fb.ok ? gu('model') : gu('answer')) + ': <b lang="es">' + esc(full) + '</b>' + (isEs(it.k === 'mc' ? it.o[0] : full) ? gSpk(full) : '') + '</p>';
-  if (it.e) h += '<p class="mut">' + cuE(it.e) + '</p>';
+  if (fb.ok && fb.second) h += ' <span class="mut sm">' + hzT('second') + '</span>';
+  if (!fb.ok || fb.second) h += hzRule(fb.ok, fb.given, it.k === 'mc' ? (isEs(it.o[0]) ? [it.o[0]] : null) : fb.why ? null : it.a, it.e ? cuE(it.e) : '', it.q);
+  else if (it.e) h += '<p class="mut">' + cuE(it.e) + '</p>';
   if (!fb.ok && open && fb.given) {
     h += '<div class="row" style="margin-top:10px">' + (g.kind !== 'test' ? '<button class="btn sm ghost" data-a="gSelf">' + gu('selfOk') + '</button>' : '')
       + (SAMPLE && !g.ai ? '<button class="btn sm ghost" data-a="gAI">' + gu('aiCheck') + '</button>' : '') + (g.ai === 'busy' ? '<span class="mut sm">' + gu('aiBusy') + '</span>' : '') + '</div>';
@@ -1712,6 +1718,7 @@ function gFb(it) {
 }
 function gAnswer(ok, why, given) {
   const g = GS, c = g.items[g.i];
+  if (g.hz) { g.fb = { ok, why: why || '', given: given == null ? '' : String(given), second: 1 }; saveSoon(); render(); return; } // natijada birinchi javob qoladi
   g.fb = { ok, why: why || '', given: given == null ? '' : String(given) };
   g.res[g.i] = ok; g.giv[g.i] = g.fb.given;
   if (ok) g.ok++;
@@ -1719,6 +1726,7 @@ function gAnswer(ok, why, given) {
   if (!ok) r.w[c.key] = [(Array.isArray(e) ? e[0] : 0) + 1, 1];
   else if (Array.isArray(e) && e[1]) e[1] = 0;
   if (ok && g.kind !== 'test') addXP(1);
+  if (!ok && hzRetry(g, c.it)) { g.hz = { given: g.fb.given, why: g.fb.why, pick: g.pick, sel: g.sel, val: g.val }; g.fb = null; g.pick = null; if (g.hz.why === 'wrongWord') g.sel = null; }
   saveSoon(); render();
 }
 function gCountOk(note) {
@@ -1738,6 +1746,7 @@ function gCheck() {
   if (it.k === 'fix' && GS.sel == null) { toast(gu('fixFirst')); return; }
   if (!v) { if (inp) inp.focus(); return; }
   GS.val = v;
+  if (GS.hz && GS.hz.val === v && (it.k !== 'fix' || GS.hz.sel === GS.sel)) { toast(tri(HZT.same)); if (inp) inp.focus(); return; }
   if (it.k === 'fix' && GS.sel !== it.w) { gAnswer(false, 'wrongWord', GS.sel != null ? String(it.q).split(' ')[GS.sel] + ' → ' + v : v); return; }
   const m = gMatch(v, it.a, !!it.s);
   gAnswer(m === 'ok', m === 'acc' || m === 'punct' ? m : '', v);
@@ -1780,7 +1789,7 @@ Object.assign(A, {
   gRetry: x => { delete GLOAD[x]; gEnsure(x); render(); },
   gJump: x => { const el = document.getElementById(x); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); },
   gStart: x => gStart(x),
-  gPick: x => { if (!GS || GS.fb || GS.i >= GS.items.length) return; const it = GS.items[GS.i].it; if (it.k !== 'mc') return; GS.pick = Number(x); gAnswer(GS.pick === 0, '', tri(it.o[GS.pick])); },
+  gPick: x => { if (!GS || GS.fb || GS.i >= GS.items.length) return; const it = GS.items[GS.i].it; if (it.k !== 'mc' || (GS.hz && GS.hz.pick === Number(x))) return; GS.pick = Number(x); gAnswer(GS.pick === 0, '', tri(it.o[GS.pick])); },
   gTok: x => { if (!GS || GS.fb) return; const j = Number(x), inp = $('#g-in'); if (inp) GS.val = inp.value; GS.sel = GS.sel === j ? null : j; render(); },
   gAcc: x => {
     const inp = $('#g-in'); if (!inp || inp.disabled || !ACC.includes(x)) return;
@@ -1790,7 +1799,7 @@ Object.assign(A, {
   },
   gNext: () => {
     if (!GS || !GS.fb) return;
-    Object.assign(GS, { i: GS.i + 1, fb: null, opts: null, pick: null, sel: null, val: '', ai: null });
+    Object.assign(GS, { i: GS.i + 1, fb: null, opts: null, pick: null, sel: null, val: '', ai: null, hz: null });
     if (GS.i >= GS.items.length) gFinish();
     render(); window.scrollTo(0, 0);
   },
@@ -2135,7 +2144,7 @@ function vRList(a) {
     body = '<p class="mut" style="max-width:70ch">' + rs('wordsLead') + '</p>'
       + (n ? '<div class="row" style="margin:6px 0 16px">' + btn('cards', rs('cards'), true) + btn('quiz', rs('quiz'), n >= 4) + btn('match', rs('match'), n >= 3) + (canSpeak() ? btn('listen', rs('dict'), true) : '') + '</div>' + (n < 4 ? '<p class="mut sm">' + rs('minWords') + '</p>' : '')
         + '<div class="rwlist">' + S.rw.map((x, i) => { const m = x.id && rMeta(x.id); return '<div class="rwrow"><div><b lang="es">' + esc(x.w) + '</b> <span>' + esc(rwTr(x) || '—') + '</span>' + (x.c ? '<p class="mut sm" lang="es">' + esc(x.c) + '</p>' : '') + (m ? '<a class="sm" href="#reading/' + x.id + '">' + rs('fromText') + ': <span lang="es">' + esc(m.m[3]) + '</span></a>' : '') + '</div><div class="row" style="gap:4px;flex-wrap:nowrap">' + gSpk(x.w) + '<button class="icon-btn sm" data-a="rDel" data-x="' + i + '" aria-label="' + esc(rs('unsave') + ': ' + x.w) + '">' + I.trash + '</button></div></div>'; }).join('') + '</div>'
-        : '<div class="empty">' + rs('noWords') + '</div>');
+        : hzEmpty(HL, rs('noWords')));
   }
   return rHero(a) + '<section class="wrap band" lang="' + S.glang + '">' + body + '</section>';
 }
@@ -4108,6 +4117,7 @@ function vQuiz() {
     const v = q.k === 'v' ? pVerb(q.v) : null;
     h += '<div class="gfb ' + (fb.ok ? 'ok' : 'no') + '" role="status"><b>' + pl(fb.ok ? 'right' : 'wrong') + '</b>' + (fb.note ? ' <span>' + pl(fb.note) + '</span>' : '')
       + (q.k === 'w' ? '<p class="prsay">' + gSpk(q.es) + '<span><b lang="es">' + esc(q.es) + '</b> ' + esc(tri(q.g)) + '</span></p>' : !fb.ok || fb.note ? '<p>' + pl('ans') + ': <b lang="es">' + esc(q.k === 'e' ? qzText(q) : q.a) + '</b>' + (q.k === 'e' ? '' : gSpk(q.k === 'c' ? q.full : q.a)) + '</p>' : q.k !== 'e' ? '<p class="prsay">' + gSpk(q.k === 'c' ? q.full : q.a) + '<span lang="es">' + esc(q.k === 'c' ? q.full : q.a) + '</span></p>' : '')
+      + (!fb.ok && !fb.note && (v || q.k === 'c') ? (d => d ? hzCoach(HA, 'oylash', d) : '')(hzDiag(fb.given, v ? pAccept(q) : [q.a])) : '')
       + (v ? (pReg(v[0], q.t, q.p) != null ? '<p class="mut sm">' + pl(pIrr(v, q.t, q.p) ? 'irr1' : 'reg') + '</p>' : '') + '<div class="prtab">' + pGrid(v, q.t, q.p) + '</div>' : '') + '</div><button class="btn" id="qz-next" data-a="qzNext">' + pl(z.i + 1 >= z.q.length ? 'finish' : 'next') + '</button>';
   }
   post = () => {
@@ -4151,7 +4161,7 @@ function vErrors() {
   const all = prs().e, ms = errLoad(), wait = ms.filter(e => !mReady(e)), bad = wait.some(e => MLOAD[e.id] === 'err'), due = prDue(), gb = gBank().length, wd = wDueKeys().length;
   const st = (n, l) => '<div class="card prst"><b>' + n + '</b><span class="mut sm">' + l + '</span></div>';
   return pSec(pCrumb('errors') + pHead('errors', 'elead') + (all.length || prs().fx ? '<div class="prsts">' + st(all.length, pl('inBook')) + st(due.length, pl('today')) + st(prs().fx, pl('fixed')) + '</div>' : '')
-    + (!all.length ? '<div class="empty" style="margin-top:16px">' + pl('none') + '<div style="margin-top:12px"><a class="btn" href="#mock">' + pl('toMock') + '</a></div></div>'
+    + hzErrors() + (!all.length ? '<div style="margin-top:16px">' + hzEmpty(HA, pl('none'), '<a class="btn" href="#mock">' + pl('toMock') + '</a>') + '</div>'
       : wait.length ? pLoadBox(bad) : (due.length ? '' : '<p class="mut">' + pl('later') + '</p>') + '<button class="btn gold prgo" data-a="erGo" style="margin-top:14px">' + pl('start') + '</button><div class="card" style="margin-top:16px">' + ms.map(e => '<div class="task" style="grid-template-columns:minmax(0,1fr) auto"><b>' + esc(e.name) + '</b><span class="tag">' + all.filter(x => x.m === e.id).length + '</span></div>').join('') + '</div>')
     + (gb || wd ? '<div class="grid g2" style="margin-top:18px">' + (gb ? '<a class="deck" href="#grammar" style="min-height:0;text-decoration:none"><h3>' + pl('gerr') + '</h3><span class="mut sm">' + gb + '</span></a>' : '') + (wd ? '<a class="deck" href="#vocab" style="min-height:0;text-decoration:none"><h3>' + pl('werr') + '</h3><span class="mut sm">' + wd + '</span></a>' : '') + '</div>' : ''));
 }
@@ -4680,7 +4690,7 @@ function vCheck() {
         : '<form id="ck-form" autocomplete="off"><input type="text" id="ck-in" class="gin wide' + (fb ? fb.ok ? ' ok' : ' no' : '') + '" lang="es" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" enterkeyhint="done" aria-label="' + cul('typeA') + '" value="' + esc(fb ? fb.given : CK.val) + '"' + (fb ? ' disabled' : '') + '>' + (fb ? '' : cuAcc('ck-in') + '<button class="btn" type="submit">' + cul('check') + '</button>') + '</form>');
   }
   if (fb) h += '<div class="gfb ' + (fb.ok ? 'ok' : 'no') + '" role="status"><b>' + cul(fb.ok ? 'ok' : 'no') + '</b>' + (fb.note ? ' <span>' + cul(fb.note) + '</span>' : '')
-    + (q.k === 'w' ? '<p class="cuans">' + gSpk(q.es) + '<b lang="es">' + esc(q.es) + '</b> <span>' + esc(tri(q.tr)) + '</span></p>' : (fb.ok && !fb.note ? '' : '<p>' + cul('ans') + ': <b>' + ckText(q.q.k === 'mc' ? q.q.o[0] : q.q.a[0]) + '</b></p>') + '<p>' + cuE(q.q.e) + '</p>') + '</div><button class="btn" id="ck-next" data-a="ckNext">' + cul(CK.i + 1 >= CK.q.length ? 'fin' : 'nxt') + '</button>';
+    + (q.k === 'w' ? '<p class="cuans">' + gSpk(q.es) + '<b lang="es">' + esc(q.es) + '</b> <span>' + esc(tri(q.tr)) + '</span></p>' : (fb.ok && !fb.note ? '' : '<p>' + cul('ans') + ': <b>' + ckText(q.q.k === 'mc' ? q.q.o[0] : q.q.a[0]) + '</b></p>') + (fb.ok ? '<p>' + cuE(q.q.e) + '</p>' : hzRule(false, q.o ? q.q.o[q.o[fb.given]] : fb.given, q.o ? (isEs(q.q.o[0]) ? [q.q.o[0]] : null) : fb.note ? null : q.q.a, cuE(q.q.e), q.q.q))) + '</div><button class="btn" id="ck-next" data-a="ckNext">' + cul(CK.i + 1 >= CK.q.length ? 'fin' : 'nxt') + '</button>';
   post = () => cuFocus(fb, '#ck-next', '#ck-in');
   return '<section class="wrap band gsess" lang="' + S.glang + '">' + head + '<div class="prog"><i style="width:' + Math.round(CK.i / CK.q.length * 100) + '%"></i></div><div class="card gcard"><p class="mut sm" style="margin:0 0 8px">' + (CK.i + 1) + ' / ' + CK.q.length + '</p>' + h + '</div></section>';
 }
@@ -4993,6 +5003,278 @@ Object.assign(A, {
 });
 /* /RM-ENGINE */
 
+/* HZ-ENGINE */
+/* ---------- Personajlar: Abdullajon va Lola. Sof SVG, rasm fayllari kerak emas ---------- */
+// hzArt('abdullajon' | 'lola', kayfiyat, { bust: true, side: 'l' | 'r' }) -> SVG matni
+// kayfiyatlar: salom, tushuntirish, oylash, xato, topdi, bayram, soginch
+const hzArt = (() => {
+  let n = 0;
+  const INK = '#2a1719';
+  const P = {
+    abdullajon: { skin: '#f3c19a', shade: '#e2a378', hair: '#2b1a18', sleeve: '#ffc21a', sleeveD: '#e8a500' },
+    lola: { skin: '#f7cdac', shade: '#e8ac86', hair: '#4a2a1e', sleeve: '#ffffff', sleeveD: '#e3dcd8' }
+  };
+  // Qo'l holatlari: o'ng tomon uchun koordinatalar, chap tomon ko'zgu qilib olinadi
+  const ARM = {
+    down: { d: 'M134 160Q152 176 147 204', h: [146, 211] },
+    wave: { d: 'M134 160Q164 156 172 120', h: [174, 110], open: 1 },
+    point: { d: 'M134 162Q156 172 174 152', h: [180, 146], finger: 'M182 143L195 132' },
+    chin: { d: 'M134 162Q160 186 130 150', h: [122, 141], finger: 'M121 137L118 127' },
+    heart: { d: 'M134 162Q160 190 122 182', h: [113, 179] },
+    up: { d: 'M134 160Q160 140 168 98', h: [170, 88], open: 1 },
+    hip: { d: 'M134 160Q170 176 142 200', h: [136, 203] }
+  };
+  const POSE = {
+    salom: ['down', 'wave'], tushuntirish: ['hip', 'point'], oylash: ['down', 'chin'], xato: ['down', 'heart'],
+    topdi: ['hip', 'hip'], bayram: ['up', 'up'], soginch: ['down', 'down']
+  };
+  const arm = (k, left, c) => {
+    const a = ARM[k], [x, y] = a.h;
+    const fingers = a.open ? `<path d="M${x - 5} ${y - 5}L${x - 9} ${y - 14}M${x} ${y - 7}L${x} ${y - 17}M${x + 5} ${y - 5}L${x + 9} ${y - 13}M${x - 7} ${y + 2}L${x - 15} ${y - 1}" stroke="${c.skin}" stroke-width="6.5"/>` : '';
+    return `<g${left ? ' transform="matrix(-1 0 0 1 200 0)"' : ''} fill="none" stroke-linecap="round" stroke-linejoin="round">`
+      + fingers + (a.finger ? `<path d="${a.finger}" stroke="${c.skin}" stroke-width="7"/>` : '')
+      + `<circle cx="${x}" cy="${y}" r="10" fill="${c.skin}"/>`
+      + `<path d="${a.d}" stroke="${c.sleeveD}" stroke-width="22"/><path d="${a.d}" stroke="${c.sleeve}" stroke-width="18"/></g>`;
+  };
+  const eyes = m => {
+    if (m === 'topdi' || m === 'bayram') return `<path d="M72 98q8-11 16 0M112 98q8-11 16 0" fill="none" stroke="${INK}" stroke-width="4.5" stroke-linecap="round"/>`;
+    if (m === 'soginch') return [80, 120].map(x => `<ellipse cx="${x}" cy="97" rx="6.5" ry="8.5" fill="${INK}"/><circle cx="${x + 2}" cy="93" r="2.8" fill="#fff"/><circle cx="${x - 2}" cy="101" r="1.8" fill="#fff"/>`).join('');
+    const [dx, dy] = m === 'oylash' ? [2, -3] : m === 'tushuntirish' ? [1.5, 0] : [0, 0];
+    return '<g class="hz-eye">' + [80, 120].map(x => `<ellipse cx="${x + dx}" cy="${96 + dy}" rx="6.5" ry="8.5" fill="${INK}"/><circle cx="${x + dx + 2.2}" cy="${92.5 + dy}" r="2.6" fill="#fff"/>`).join('') + '</g>';
+  };
+  const brows = (m, c) => {
+    const d = { xato: 'M71 82q8-6 16-7M129 82q-8-6-16-7', soginch: 'M71 83q8-6 16-8M129 83q-8-6-16-8', oylash: 'M71 79q8-5 16-1M112 74q8-7 17-1' }[m] || 'M71 79q8-6 16-2M129 79q-8-6-16-2';
+    return `<path d="${d}" fill="none" stroke="${c.hair}" stroke-width="4" stroke-linecap="round"/>`;
+  };
+  const mouth = m => {
+    if (m === 'salom' || m === 'bayram') return '<path d="M86 112q14 3 28 0q-1 17-14 17t-14-17z" fill="#8e1a2a"/><path d="M92 125q8-6 16 0q-3 4-8 4t-8-4z" fill="#ff8f8f"/>';
+    if (m === 'tushuntirish') return '<path d="M89 113q11 3 22 0q-1 11-11 11t-11-11z" fill="#8e1a2a"/>';
+    const d = { oylash: 'M94 118q7-4 13 0', xato: 'M91 116q9 6 18 0', soginch: 'M92 120q8-6 16 0', topdi: 'M87 113q13 13 26 0' }[m];
+    return `<path d="${d}" fill="none" stroke="#8e1a2a" stroke-width="4" stroke-linecap="round"/>`;
+  };
+  const face = (m, c) => `<ellipse cx="49" cy="97" rx="8" ry="10" fill="${c.shade}"/><ellipse cx="151" cy="97" rx="8" ry="10" fill="${c.shade}"/>`
+    + `<path d="M50 84C50 50 72 38 100 38s50 12 50 46c0 34-22 54-50 54S50 118 50 84z" fill="${c.skin}"/>`
+    + `<ellipse cx="68" cy="110" rx="8.5" ry="5.5" fill="#f08a78" opacity=".5"/><ellipse cx="132" cy="110" rx="8.5" ry="5.5" fill="#f08a78" opacity=".5"/>`
+    + `<path d="M97 106q3 3 6 0" fill="none" stroke="${c.shade}" stroke-width="3" stroke-linecap="round"/>` + eyes(m) + brows(m, c) + mouth(m);
+
+  const boy = (m, c, id) => ({
+    back: '',
+    legs: `<path d="M74 204h52l3 48h-24l-4-28h-2l-4 28H71z" fill="#27365c"/><path d="M71 246h24v6H71zM105 246h24v6h-24z" fill="#1b2745"/>`
+      + shoe(83, '#fff', '#ffc21a') + shoe(117, '#fff', '#ffc21a'),
+    body: `<path d="M64 158q3-18 24-19h24q21 1 24 19l4 54q-40 9-80 0z" fill="#ffc21a"/><path d="M118 139q15 3 18 19l4 54q-13 3-26 4 10-36 4-77z" fill="#e8a500" opacity=".55"/>`
+      + `<path d="M61 205q39 8 78 0l1 8q-40 9-80 0z" fill="#e8a500"/><path d="M76 146q24 24 48 0l-6-11H82z" fill="#e8a500"/><path d="M86 136h28v6q-14 13-28 0z" fill="${c.shade}"/>`
+      + `<path d="M84 168h32a4 4 0 0 1 4 4v15a4 4 0 0 1-4 4H98l-8 7v-7h-6a4 4 0 0 1-4-4v-15a4 4 0 0 1 4-4z" fill="#c4122f"/><path d="M94.5 188v-6q0-4.500 5.500-4.500t5.500 4.500v6M94 173.500q3-3 6-1t6-1" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`,
+    top: `<path d="M50 92C46 62 60 44 100 44s54 18 50 48c-3-8-5-14-6-20-6 3-12 3-17 0-5 4-13 4-18 0-6 4-13 4-18 0-6 4-12 4-17 1-8 3-14 1-18-1-1 6-3 12-6 20z" fill="${c.hair}"/>`
+      + `<path d="M55 58C58 30 66 17 100 17s42 13 45 41q-45 13-90 0z" fill="#1d2a4d"/><path d="M118 18c17 4 24 15 27 40q-9 3-18 4 1-26-9-44z" fill="#141d38"/>`
+      + `<path d="M55 58C56 52 56 50 57 47q43 12 86 0 1 5 2 11-45 13-90 0z" fill="#fff"/><path d="M60 55l5-4 5 6 5-4 5 6 5-4 5 6 5-5 5 5 5-5 5 5 5-6 5 4 5-6 5 4 5-6 5 4" fill="none" stroke="#1d2a4d" stroke-width="2.4" stroke-linejoin="round"/>`
+      + [[74, 36, -20], [100, 33, 0], [126, 36, 20]].map(([x, y, r]) => `<g transform="translate(${x} ${y}) rotate(${r})"><path d="M-1 8C-9 5-8-7 1-8 7-8 7-1 2-1 5 3 3 7-1 8z" fill="#fff"/></g>`).join('')
+  });
+  const shoe = (x, a, b) => `<path d="M${x - 14} 266v-7q2-9 12-9h4q10 0 12 9v7z" fill="${a}"/><path d="M${x - 14} 262h28v5q-14 3-28 0z" fill="${b}"/>`;
+  const braid = s => {
+    const X = x => s ? 200 - x : x;
+    return [[49, 124, 10], [46, 138, 10], [44, 152, 9.5], [44, 166, 9], [45, 179, 8]].map(([x, y, r]) => `<ellipse cx="${X(x)}" cy="${y}" rx="${r}" ry="9" fill="#4a2a1e"/><path d="M${X(x) - r + 3} ${y - 2}q${r - 3} 7 ${2 * r - 6} 0" fill="none" stroke="#6d4331" stroke-width="2.4" stroke-linecap="round"/>`).join('')
+      + `<path d="M${X(45) - 5} 189h10l4 14q-9 5-18 0z" fill="#4a2a1e"/><rect x="${X(45) - 8}" y="184" width="16" height="7" rx="3.5" fill="#ffc21a"/>`;
+  };
+  const girl = (m, c, id) => ({
+    back: `<path d="M44 96C38 52 62 26 100 26s62 26 56 70c-2 18-8 30-16 36H60c-8-6-14-18-16-36z" fill="#3a2017"/>`,
+    legs: `<path d="M80 226h15v28H80zM105 226h15v28h-15z" fill="#fff"/><path d="M80 226h15v6H80zM105 226h15v6h-15z" fill="#d9cfca"/>` + shoe(86, '#ffc21a', '#d99700') + shoe(114, '#ffc21a', '#d99700'),
+    body: `<clipPath id="${id}"><path d="M68 156q3-16 21-17h22q18 1 21 17l15 76q-47 11-94 0z"/></clipPath><g clip-path="url(#${id})"><path d="M40 130h120v120H40z" fill="#12877f"/>`
+      + [[100, 212, 1.15], [66, 216, .95], [134, 216, .95]].map(([x, y, k]) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M0-27L5-19 9-21 14-8 18-9 21 0 18 9 14 8 9 21 5 19 0 27-5 19-9 21-14 8-18 9-21 0-18-9-14-8-9-21-5-19z" fill="#fff"/><path d="M0-19L9-7 13 0 9 7 0 19-9 7-13 0-9-7z" fill="#ffc21a"/><path d="M0-9L6 0 0 9-6 0z" fill="#c4122f"/></g>`).join('')
+      + `<path d="M116 130h44v120h-34q6-60-10-120z" fill="#0a4f4b" opacity=".22"/></g><path d="M73 178q27 7 54 0l2 9q-29 7-58 0z" fill="#ffc21a"/>`
+      + `<path d="M86 135h28v6q-14 14-28 0z" fill="${c.shade}"/><path d="M84 138q6 16 16 16l-7 8q-15-6-14-21zM116 138q-6 16-16 16l7 8q15-6 14-21z" fill="#fff"/>` + braid(0) + braid(1),
+    top: `<path d="M48 96C42 54 64 34 100 34s58 20 52 62c-6-8-11-20-14-31-16 4-32-1-42-11-8 14-24 22-36 23-4 6-8 13-12 19z" fill="${c.hair}"/><path d="M96 54C82 50 68 54 60 66M112 44c12 2 22 9 27 19" fill="none" stroke="#6d4331" stroke-width="3" stroke-linecap="round"/>`
+      + `<g transform="translate(140 50) rotate(24)"><path d="M0 20Q-12 20-13 8T-14-10Q-8-9-5-4L0-13 5-4Q8-9 14-10T13 8 0 20z" fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><path d="M0 20Q-12 20-13 8T-14-10Q-8-9-5-4L0-13 5-4Q8-9 14-10T13 8 0 20z" fill="#e3203f"/><path d="M0-13Q8 4 0 20-8 4 0-13z" fill="#ff6a78"/></g>`
+  });
+  const extra = m => m === 'oylash' ? '<g fill="#ffc21a"><circle cx="160" cy="70" r="4"/><circle cx="170" cy="55" r="6"/><circle cx="184" cy="36" r="9"/></g>'
+    : m === 'bayram' ? [[18, 60, '#ffc21a', 20], [34, 26, '#12877f', 60], [62, 10, '#fff', 10], [140, 8, '#ffc21a', 45], [186, 50, '#fff', 70], [168, 24, '#12877f', 15], [10, 120, '#fff', 40], [190, 122, '#ffc21a', 30]].map(([x, y, f, r]) => `<rect x="${x - 4}" y="${y - 3}" width="9" height="6" rx="1.5" fill="${f}" stroke="${INK}" stroke-opacity=".18" transform="rotate(${r} ${x} ${y})"/>`).join('') : '';
+  return (who, mood = 'salom', o = {}) => {
+    const c = P[who], id = 'hzc' + (++n), b = (who === 'lola' ? girl : boy)(mood, c, id);
+    let [L, R] = POSE[mood]; if (o.side === 'l') [L, R] = [R, L];
+    const box = o.bust ? '22 8 156 156' : '-4 0 208 276';
+    return `<svg class="hz-c" viewBox="${box}" aria-hidden="true">`
+      + (o.bust ? '' : '<ellipse cx="100" cy="267" rx="52" ry="7" fill="#2a0008" opacity=".28"/>')
+      + b.legs + '<g class="hz-bob">' + b.back + b.body + face(mood, c) + b.top + (o.bust && !['oylash'].includes(mood) ? '' : arm(L, true, c) + arm(R, false, c)) + extra(mood) + '</g></svg>';
+  };
+})();
+/* ---------- Personajlar qayerda chiqadi: tanishtiruv, xatolar, bo'sh sahifalar. S.hz: on (0 = rasmsiz), t (tanishtiruv ko'rilgan kun) ---------- */
+const HZN = { abdullajon: 'Abdullajon', lola: 'Lola' }, HA = 'abdullajon', HL = 'lola';
+const hzOn = () => S.hz.on !== 0;
+/* rasm + pufak; personajlar o'chirilgan bo'lsa, shu matnning o'zi. html tayyor (esc qilingan) bo'lishi kerak */
+function hzCoach(who, mood, html, btn, cls) {
+  return '<div class="hz-co' + (hzOn() ? '' : ' hz-plain') + (cls ? ' ' + cls : '') + '">' + (hzOn() ? hzArt(who, mood) : '') + '<div class="hz-bub">' + (hzOn() ? '<b class="hz-nm">' + HZN[who] + '</b>' : '')
+    + '<p>' + html + '</p>' + (btn ? '<div class="row">' + btn + '</div>' : '') + '</div></div>';
+}
+const hzEmpty = (who, html, btn) => hzOn() ? hzCoach(who, 'salom', html, btn) : '<div class="empty">' + html + (btn ? '<div style="margin-top:12px">' + btn + '</div>' : '') + '</div>';
+
+/* ---- xato turini aniqlash: javob oshkor qilinmaydi ---- */
+const HZT = {
+  acc: ['Harflar to\'g\'ri, faqat urg\'u belgisi yoki ñ harfini tekshiring.', 'Буквы верные, проверьте только знак ударения или букву ñ.', 'The letters are right, just check the accent mark or the letter ñ.'],
+  inf: ['{x} fe\'lning lug\'atdagi shakli. Bu gapda boshqa shakli kerak.', '{x} — словарная форма глагола. В этом предложении нужна другая.', '{x} is the dictionary form of the verb. This sentence needs a different form.'],
+  noinf: ['{x} tuslangan shakl. Bu yerda esa fe\'l tuslanmaydi.', '{x} — личная форма. Здесь глагол не спрягается.', '{x} is a conjugated form. Here the verb is not conjugated.'],
+  per: ['{x}: {p} shakli. Gapning egasiga yana qarang.', '{x} — форма для {p}. Посмотрите ещё раз на подлежащее.', '{x} is the form for {p}. Look at the subject again.'],
+  ten: ['Shaxs to\'g\'ri, lekin {x} {t} shakli. Bu gapda boshqa zamon yoki mayl kerak.', 'Лицо верное, но {x} — это {t}. Здесь нужно другое время или наклонение.', 'The person is right, but {x} is {t}. This sentence needs another tense or mood.'],
+  both: ['Fe\'l to\'g\'ri tanlangan, lekin {x} shakli mos emas. Gapning egasi va zamonini tekshiring.', 'Глагол верный, но форма {x} не подходит. Проверьте подлежащее и время.', 'The verb is right, but the form {x} does not fit. Check the subject and the tense.'],
+  oth: ['{x} {v} fe\'lining shakli. Bu yerda boshqa fe\'l kerak.', '{x} — форма глагола {v}. Здесь нужен другой глагол.', '{x} is a form of {v}. A different verb is needed here.'],
+  pl: ['{x} birlikda. Bu yerda ko\'plik kerak.', '{x} стоит в единственном числе. Здесь нужно множественное.', '{x} is singular. A plural is needed here.'],
+  sg: ['{x} ko\'plikda. Bu yerda birlik kerak.', '{x} стоит во множественном числе. Здесь нужно единственное.', '{x} is plural. A singular is needed here.'],
+  gen: ['{x}: jinsi mos emas. Bu so\'z qaysi otga tegishli ekaniga qarang.', '{x}: не тот род. Посмотрите, к какому существительному относится это слово.', '{x} has the wrong gender. Check which noun it goes with.'],
+  ord: ['So\'zlar to\'g\'ri, faqat tartibini tekshiring.', 'Слова верные, проверьте только порядок.', 'The words are right, just check their order.'],
+  miss: ['Deyarli to\'g\'ri, bitta so\'z yetishmayapti.', 'Почти верно, не хватает одного слова.', 'Almost right, one word is missing.'],
+  word: ['Xato boshqa so\'zda. Gapni boshidan yana bir o\'qing.', 'Ошибка в другом слове. Прочитайте предложение ещё раз.', 'The mistake is in another word. Read the sentence again.'],
+  mc: ['Bu variant mos kelmadi. Yana bittasini tanlang, keyin qoidasini birga ko\'ramiz.', 'Этот вариант не подходит. Выберите другой, а потом вместе посмотрим правило.', 'That option does not fit. Try another one, then we will look at the rule together.'],
+  type: ['Hali to\'g\'ri emas. Yana bir urinib ko\'ring, keyin qoidasini birga ko\'ramiz.', 'Пока неверно. Попробуйте ещё раз, а потом вместе посмотрим правило.', 'Not quite yet. Try once more, then we will look at the rule together.'],
+  topic: ['Eng ko\'p xato «{t}» mavzusida: {n} ta. Avval shu qoidani takrorlaymizmi?', 'Больше всего ошибок в теме «{t}»: {n}. Повторим сначала это правило?', 'Most of your mistakes are in “{t}”: {n}. Shall we review that rule first?'],
+  second: ['Ikkinchi urinishda topdingiz, natijada birinchi javob hisoblanadi.', 'Вы нашли ответ со второй попытки, в результат идёт первый ответ.', 'You got it on the second try; the score keeps your first answer.'],
+  same: ['Bu javob hozirgina xato chiqdi. Uni o\'zgartirib ko\'ring.', 'Этот ответ только что оказался неверным. Измените его.', 'That answer was just marked wrong. Change it and try again.'],
+  open: ['Mavzuni ochish', 'Открыть тему', 'Open the topic']
+};
+const hzT = (k, o) => esc(tri(HZT[k])).replace(/\{(\w)\}/g, (_, c) => o && o[c] || '');
+/* ham fe'l shakli, ham boshqa so'z bo'ladigan so'zlar: ular haqida «bu falon fe'l» deyish xato bo'ladi */
+const HZAMB = new Set(('para como entre sobre nada casa casas vino vinos libro libros cuenta cuentas cuento cuentos calle calles llama limpio limpia limpios limpias lleno llena llenos llenas seco seca secos secas libre bajo baja bajos bajas '
+  + 'trabajo trabajos estudio estudios viaje viajes baño baños cena cenas comida comidas bebida bebidas ayuda pregunta preguntas camino caminos cocina cocinas juego juegos deseo deseos dibujo dibujos gasto gastos regalo regalos '
+  + 'marca marcas nota notas parte partes pase paso pasos sal sales sino suelo cambio cambios corte cortes corto corta cortos cortas duro dura fría frío fríos frías fuera junto junta juntos juntas lista listas media medio pesca pinta plancha '
+  + 'prueba pruebas rico saco salida tarde techo toca traje uno una unos unas vela ve visto vista vistas vuelta vuelo abierto abierta hecho hecha hechos dicho muerto muerta puesto puesta roto rota entrada llamada parada mira busca compra compras '
+  + 'este esta ese esa cerca contra según durante mediante cierto cierta ciertos ciertas caso casos falta faltas gana ganas charla ducha espera firma forma formas lucha marcha noto practica práctica').split(' '));
+/* jins va son haqida faqat aniq bilganda gapiramiz: neytral «lo, esto», ravish «mucho» va lug'atda yo'q fe'l shakllari (gustas, avisarás) chetda qoladi */
+const HZNEU = /^(lo|esto|eso|aquello|ello)$/, HZADV = /^(much|poc|tant|demasiad|tod|medi|cuant|cuánt)[oa]s?$/;
+const hzVerb = w => /([aei]r[áé]s?|(?:[aei]|[bdl])r[íi]as?|ab[ao]s?|[aeiáéí]ras?|[aei]ses?)$/.test(w) || /^(ha|has|he|gust[aeo]s?|encant[ae]s?|cada|cadas)$/.test(w) || pForms(w).some(y => y.t >= 0 && pN(y.f) === w);
+function hzWord(g, a, prev) {
+  const x = '<b lang="es">' + esc(g) + '</b>', num = (p, q) => p.length > 1 && !/^(no|do|e|y)$/.test(p) && (q === p + 's' || (/[^aeiouáéíóú]$/.test(p) && q === p + 'es'));
+  if (g === a) return '';
+  if (pPlain(g).replace(/n~/g, 'n') === pPlain(a).replace(/n~/g, 'n')) return hzT('acc');
+  const amb = HZAMB.has(g) || HZAMB.has(a), f = w => amb ? [] : pForms(w).filter(y => pN(y.f) === w), G = f(g), F = f(a), inf = w => (H.VERBS || []).some(v => v[0] === w);
+  const same = G.filter(y => F.some(z => z.v === y.v));
+  if (!amb && inf(g) && F.some(z => z.v[0] === g)) return hzT('inf', { x });
+  if (!amb && inf(a) && G.some(y => y.v[0] === a)) return G.some(y => y.t >= 0) ? hzT('noinf', { x }) : '';
+  if (same.length) {
+    if (same.concat(F).some(y => y.t < 0)) { if (same.every(y => y.t >= 0) && F.every(y => y.t < 0)) return hzT('noinf', { x }); if (same.some(y => y.t >= 0)) return hzT('both', { x }); }
+    else {
+      const prs2 = same.flatMap(y => F.filter(z => z.v === y.v).map(z => [y, z]));
+      if (prs2.some(([y, z]) => y.t === z.t && y.p === z.p)) return '';
+      const per = prs2.filter(([y, z]) => y.t === z.t), ten = prs2.filter(([y, z]) => y.p === z.p && y.t !== z.t);
+      const one = (l, k) => new Set(l.map(p => p[0][k])).size === 1;
+      if (per.length && !ten.length && one(per, 't')) return hzT('per', { x, p: '<i lang="es">' + [...new Set(per.map(p => pPer(p[0].t, p[0].p)))].join(' / ') + '</i>' });
+      if (ten.length && !per.length && one(ten, 't')) return hzT('ten', { x, t: '<i lang="es">' + PT[ten[0][0].t][0].toLowerCase() + '</i>' });
+      return hzT('both', { x });
+    }
+  } else if (G.length && F.length && G.concat(F).every(y => y.t >= 0) && new Set(G.map(y => y.v[0])).size === 1) return hzT('oth', { x, v: '<i lang="es">' + esc(G[0].v[0]) + '</i>' });
+  else if ((G.length || F.length) && !G.concat(F).some(y => y.t < 0)) return '';
+  const GP = [['el', 'la'], ['un', 'una'], ['uno', 'una'], ['este', 'esta'], ['ese', 'esa'], ['aquel', 'aquella'], ['buen', 'buena'], ['algún', 'alguna'], ['ningún', 'ninguna'], ['primer', 'primera']];
+  const gp = GP.some(p => p.includes(g) && p.includes(a));
+  if (HZNEU.test(g) || HZNEU.test(a) || (HZADV.test(a) && /o$/.test(a)) || /^(he|has|ha|hemos|habéis|han|había|habían|habría|habrían|haya|hayan|hubiera|hubieran)$/.test(prev || '') || (!gp && (hzVerb(g) || hzVerb(a)))) return '';
+  if (num(g, a)) return hzT('pl', { x }); if (num(a, g)) return hzT('sg', { x });
+  const sw = w => w.replace(/([oa])(s?)$/, (_, v, s) => (v === 'o' ? 'a' : 'o') + s);
+  if ((g.length > 1 && sw(g) !== g && sw(g) === a) || gp) return hzT('gen', { x });
+  return '';
+}
+function hzDiag(given, ans, q) {
+  const g = pN(given); if (!g) return '';
+  for (const a0 of ans) {
+    const a = pN(a0), G = g.split(' '), F = a.split(' ');
+    if (g === a) continue;
+    if (pPlain(g).replace(/n~/g, 'n') === pPlain(a).replace(/n~/g, 'n')) return hzT('acc');
+    if (G.length === F.length) {
+      const d = G.map((w, i) => i).filter(i => G[i] !== F[i]);
+      if (d.length === 1) { const u = G[d[0]], v = F[d[0]], r = /^(el|la)$/.test(u) && /^(el|la)$/.test(v) && /(___|\b(el|la)) h?[aá]/i.test((q || '') + ' ' + a) ? '' : hzWord(u, v, F[d[0] - 1]); if (r) return r; }
+      else if (G.slice().sort().join(' ') === F.slice().sort().join(' ')) return hzT('ord');
+    } else if (F.length > 2 && F.length === G.length + 1 && F.some((w, i) => F.filter((_, j) => j !== i).join(' ') === g)) return hzT('miss');
+  }
+  return '';
+}
+
+/* ---- grammatika mashqi: birinchi xatodan keyin yana bir urinish (testda emas) ---- */
+const hzRetry = (g, it) => g.kind !== 'test' && (it.k === 'fill' || it.k === 'fix' || (it.k === 'mc' && it.o.length > 2));
+function hzHint(it) {
+  const h = GS.hz, d = h.why === 'wrongWord' ? hzT('word') : it.k === 'mc' ? (isEs(it.o[0]) ? hzDiag(h.given, [it.o[0]], it.q) : '') : hzDiag(h.given, it.a, it.q);
+  return '<div role="status">' + hzCoach(HA, 'oylash', d || hzT(it.k === 'mc' ? 'mc' : 'type'), '', 'hz-hint') + '</div>';
+}
+/* javobdan keyin: Lola qoidani aytadi */
+const hzRule = (ok, given, ans, e, q) => { const d = ok || !ans ? '' : hzDiag(given, ans, q); return d || e ? hzCoach(HL, ok ? 'topdi' : 'tushuntirish', [d, e].filter(Boolean).join(' ')) : ''; };
+function hzShow(q) {
+  const e = $(q); if (!e || !e.getBoundingClientRect) return;
+  const r = e.getBoundingClientRect(), lim = window.innerHeight - (window.innerWidth <= 860 ? 88 : 24); if (r.bottom > lim) window.scrollBy({ top: Math.min(r.bottom - lim, 420), behavior: 'auto' });
+}
+
+/* ---- daraja natijasi, bosh sahifa, xatolar daftari ---- */
+function hzResult(r) {
+  const k = Object.keys(r.sk).sort((a, b) => r.sk[b] - r.sk[a]), hi = k[0], lo = k[k.length - 1];
+  return hzCoach(HA, 'topdi', levelText(r.lvl) + (k.length > 1 && r.sk[hi] > r.sk[lo] ? ' Testda eng yaxshi natijangiz: <b>' + SK[hi] + '</b>. Ko\'proq e\'tibor kerak: <b>' + SK[lo] + '</b>.' : ''));
+}
+function hzHome() {
+  if (!S.hz.t) return '<section class="wrap hz-home">' + hzCoach(HA, 'salom', 'Assalomu alaykum! Men Abdullajonman, bu yerda Lola ham bor. Endi xatolaringizni birga tuzatamiz. Avval saytni ko\'rsatib beraymi? Bir daqiqa ham ketmaydi.', '<button class="btn sm" data-a="hzTour">Ko\'rsating</button><button class="btn sm ghost" data-a="hzSkip">Kerak emas</button>') + '</section>';
+  if (S.st.last && diffD(S.st.last, today()) > 1) return '<section class="wrap hz-home">' + hzCoach(HA, 'soginch', 'Qaytganingiz yaxshi bo\'ldi! Bugun yengil boshlaymiz: 10 ta savol, taxminan 5 daqiqa.', '<a class="btn sm" href="#daily">Boshlash</a>') + '</section>';
+  return '';
+}
+function hzErrors() {
+  const n = {}; gBank().forEach(b => { n[b.id] = (n[b.id] || 0) + 1; });
+  const id = Object.keys(n).sort((a, b) => n[b] - n[a])[0]; if (!id || n[id] < 2) return '';
+  return '<div style="margin-top:16px">' + hzCoach(HL, 'oylash', hzT('topic', { t: esc(gTitle(id)), n: String(n[id]) }), '<a class="btn sm" href="#grammar/' + id + '">' + hzT('open') + '</a>') + '</div>';
+}
+const hzCard = () => '<div class="card hz-set"><div class="hz-duo">' + hzArt(HA, 'salom', { bust: true }) + hzArt(HL, 'salom', { bust: true }) + '</div><div><h2>Abdullajon va Lola</h2><p class="mut">Xato qilganingizda kelib, sababini tushuntiradi. O\'chirsangiz, izohlar rasmsiz chiqadi.</p>'
+  + '<label class="prchk"><input type="checkbox" id="hz-on"' + (hzOn() ? ' checked' : '') + '><span>Personajlar ko\'rinsin</span></label><p style="margin:12px 0 0"><button class="btn sm ghost" data-a="hzTour">Sayt bo\'ylab tanishtiruv</button></p></div></div>';
+
+/* ---- tanishtiruv: sahifa ustida, kerakli joy yoritiladi ---- */
+let HZ = null; // { i, back }
+const HZTOUR = [
+  [HA, 'salom', '', () => 'Assalomu alaykum' + (S.nick && S.nick !== 'O\'quvchi' ? ', ' + esc(S.nick) : '') + '! Men Abdullajonman. Lola ikkimiz saytni tez ko\'rsatib beramiz.'],
+  [HL, 'tushuntirish', '.path', () => 'Men Lolaman. Bu sizning yo\'lingiz: hozir <b>' + LV[S.lvl] + '</b>, maqsad <b>' + LV[S.target] + '</b>. ' + (hzSeen('.path') ? 'Bosqichlar o\'tilgani sari bayroqchalar sariq bo\'ladi.' : 'O\'sganingiz sari darajangiz shu yerda yangilanadi.')],
+  [HA, 'tushuntirish', '#today', () => 'Har kuni shu yerdan boshlang. Bugun nima o\'qishni sayt o\'zi tanlab beradi, sizga faqat bajarish qoladi.'],
+  [HL, 'tushuntirish', 'nav a[href="#learn"]', () => 'Grammatika, lug\'at, o\'qish, tinglash, yozish va gapirish shu yerda. Xohlagan mavzuni alohida ochsangiz ham bo\'ladi.'],
+  [HA, 'tushuntirish', 'nav a[href="#mock"]', () => 'Multilevel, DELE, SIELE va CEFR sinovlari shu yerda. Mock paytida biz chiqmaymiz, xuddi haqiqiy imtihondagidek.'],
+  [HL, 'topdi', '#chips .chip', () => 'Olovcha necha kun ketma-ket shug\'ullanganingizni ko\'rsatadi. Kam bo\'lsa ham, har kuni bo\'lgani yaxshi.'],
+  [HA, 'xato', '', () => 'Mashqda xato qilsangiz, qo\'rqmang: Lola ikkimiz kelib, sababini tushuntiramiz. Bizni Reja sahifasida o\'chirib qo\'yish ham mumkin.']
+];
+const hzSeen = q => [...document.querySelectorAll(q)].find(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }) || null;
+function hzBox() {
+  let b = document.getElementById('hz-tour');
+  if (!b) {
+    b = document.createElement('div'); b.id = 'hz-tour'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true'); b.setAttribute('aria-label', 'Sayt bilan tanishtiruv');
+    b.innerHTML = '<div class="hz-hole"></div><div class="hz-say"></div>'; document.body.appendChild(b);
+  }
+  return b;
+}
+const hzInert = on => document.querySelectorAll('body > header, body > nav, body > main, body > footer').forEach(e => { if (on) e.setAttribute('inert', ''); else e.removeAttribute('inert'); });
+function hzDraw() {
+  if (!HZ) return;
+  const b = hzBox(), [w, m, , f] = HZTOUR[HZ.i], last = HZ.i === HZTOUR.length - 1;
+  hzInert(true);
+  b.querySelector('.hz-say').innerHTML = '<div class="hz-co">' + hzArt(w, m) + '<div class="hz-bub"><button class="hz-x" data-a="hzEnd" aria-label="Tanishtiruvni yopish">×</button><b class="hz-nm">' + HZN[w] + ' <span>' + (HZ.i + 1) + ' / ' + HZTOUR.length + '</span></b><p aria-live="polite">' + f() + '</p><div class="row">'
+    + (HZ.i ? '<button class="btn sm ghost" data-a="hzStep" data-x="-1">Orqaga</button>' : '') + (last ? '<button class="btn sm" id="hz-go" data-a="hzEnd">' + (HZ.back ? 'Rejamni ko\'rish' : 'Boshladik') + '</button>' : '<button class="btn sm" id="hz-go" data-a="hzStep" data-x="1">Keyingi</button>') + '</div></div></div>';
+  hzPlace(true); $('#hz-go').focus({ preventScroll: true });
+}
+function hzPlace(scroll) {
+  if (!HZ) return;
+  const b = hzBox(), hole = b.firstChild, say = b.lastChild, q = HZTOUR[HZ.i][2], el = q && (hzSeen(q) || (q === '.path' && hzSeen('#view h1 + p'))), H0 = window.innerHeight, W = document.documentElement.clientWidth, c = say.offsetHeight, w = say.offsetWidth;
+  if (!el) { hole.style.cssText = 'left:50%;top:-60px;width:0;height:0'; say.style.left = (W - w) / 2 + 'px'; say.style.top = Math.max(8, (H0 - c) / 2) + 'px'; return; }
+  const fixed = el.closest('nav,header'), top = 74; let r = el.getBoundingClientRect();
+  if (scroll && !fixed) { window.scrollBy({ top: r.top - top - 8, behavior: 'instant' }); r = el.getBoundingClientRect(); }
+  const y = r.top - 6, h = fixed ? r.height + 12 : Math.min(r.height + 12, Math.max(90, H0 - y - c - 34));
+  hole.style.cssText = 'left:' + (r.left - 6) + 'px;top:' + y + 'px;width:' + (r.width + 12) + 'px;height:' + h + 'px';
+  say.style.left = clamp(r.left + r.width / 2 - w / 2, 8, Math.max(8, W - w - 8)) + 'px';
+  say.style.top = (y + h + 12 + c <= H0 - 8 ? y + h + 12 : Math.max(8, y - c - 12)) + 'px';
+}
+function hzEnd() {
+  if (!HZ) return; const to = HZ.back; HZ = null; S.hz.t = today(); saveSoon();
+  const b = document.getElementById('hz-tour'); if (b) b.remove(); hzInert(false); if (to && route() === 'home') location.hash = to; render(); window.scrollTo(0, 0); $('#view').focus({ preventScroll: true });
+}
+/* auto: birinchi kirish. Reja sahifasida salomlashadi, bosh sahifani ko'rsatadi va oxirida rejaga qaytaradi */
+function hzTour(auto) { HZ = { i: 0, back: auto ? '#plan' : '' }; hzDraw(); }
+Object.assign(A, {
+  hzTour: () => hzTour(), hzEnd: () => hzEnd(), hzSkip: () => { S.hz.t = today(); saveSoon(); render(); },
+  hzStep: x => { if (!HZ) return; HZ.i = clamp(HZ.i + Number(x), 0, HZTOUR.length - 1); if (HZ.i && route() !== 'home') location.hash = '#home'; hzDraw(); }
+});
+document.addEventListener('change', e => { if (e.target.id === 'hz-on') { S.hz.on = e.target.checked ? 1 : 0; saveSoon(); render(); } });
+document.addEventListener('keydown', e => {
+  if (!HZ) return;
+  if (e.key === 'Escape') { e.preventDefault(); hzEnd(); return; }
+  if (e.key !== 'Tab') return;
+  const l = [...hzBox().querySelectorAll('button')], i = l.indexOf(document.activeElement); e.preventDefault(); l[(i + (e.shiftKey ? -1 : 1) + l.length) % l.length].focus();
+});
+window.addEventListener('resize', () => hzPlace(true));
+window.addEventListener('scroll', () => hzPlace(false), { passive: true });
+window.addEventListener('hashchange', () => setTimeout(() => { if (HZ && HZ.i && route() !== 'home') hzEnd(); else hzPlace(true); }, 0));
+/* /HZ-ENGINE */
+
 /* APP-ENGINE */
 /* ---------- Ilova sahifasi: o'rnatish, versiya, progressni ko'chirish ---------- */
 const APP = window.TILMIRA_APP || null; // faqat alohida ilova yig'masida bor (app/shell.js)
@@ -5081,7 +5363,7 @@ Object.assign(A, {
 });
 if (APP) {
   // mashq, mock, audio yoki yozish paytida sahifa o'zidan-o'zi qayta yuklanmaydi
-  APP.busy = () => !!(S.run || VS || HF || GS || QZ || LP || MPL || SPM || !S.placed || document.querySelector('textarea,#view input[type=text]'));
+  APP.busy = () => !!(S.run || VS || HF || GS || QZ || LP || MPL || SPM || !S.placed || HZ || document.querySelector('textarea,#view input[type=text]'));
   APP.beforeReload = () => save();
   APP.onChange = () => { if (route() === 'app' && S.placed && document.activeElement !== $('#ap-in')) render(); apBanner(); };
   window.addEventListener('hashchange', apBanner);

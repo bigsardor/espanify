@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Espanify</title>
-<meta name="claude:search" content="Espanify is a Spanish learning web app from zero to C2 with an interface in Uzbek. A placement test sets your level and study plan; then you practise with a grammar academy from A1 to C2, a reading academy of original texts with comprehension questions, a searchable Spanish dictionary of over 14,000 words and phrases with Uzbek, Russian and English translations, spaced-repetition flashcards by topic, timed mock exams for CEFR, Multilevel, DELE and SIELE, a task tracker, daily streaks and a leaderboard. Bold red and saffron design.">
+<meta name="claude:search" content="Espanify is a Spanish learning web app from zero to C2 with an interface in Uzbek. A placement test sets your level and study plan; then you practise with a grammar academy from A1 to C2, a reading academy of original texts with comprehension questions, a searchable Spanish dictionary of over 14,000 words and phrases with Uzbek, Russian and English translations, spaced-repetition flashcards by topic, timed mock exams for CEFR, Multilevel, DELE and SIELE, daily streaks and a leaderboard. Two cartoon guides, Abdullajon and Lola, show you around and explain your mistakes.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Espanify: ispan tilini 0 dan C2 gacha o'rganish ilovasi. Mashqlar, lug'at, DELE, SIELE va Multilevel mocklari.">
 <link rel="canonical" href="https://bigsardor.github.io/espanify/">
@@ -636,6 +636,24 @@ h1.cutt{margin:0;font:700 13px/1.6 Inter,system-ui,sans-serif;letter-spacing:0}.
 /* rm */
 .rmrow{align-items:flex-end;gap:12px}.rmrow .f{margin:0}.rmrow input{width:150px;min-height:44px;padding:9px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:inherit;font:inherit}.tdrm{display:block;margin-top:10px;padding:8px 0}
 /* /rm */
+/* hz */
+.hz-c{display:block}.hz-co{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px;align-items:end;margin-top:12px;animation:hzp .28s ease-out}.hz-co>.hz-c{width:104px}
+.hz-bub{position:relative;align-self:center;background:var(--bg);color:var(--ink);border:2px solid var(--line);border-radius:16px;padding:10px 14px;line-height:1.5}
+.hz-bub::before{content:"";position:absolute;left:-9px;top:30px;width:14px;height:14px;background:var(--bg);border:solid var(--line);border-width:0 0 2px 2px;transform:rotate(45deg)}
+.hz-bub p,.gfb .hz-bub p{display:block;margin:2px 0 0}.hz-bub .row{margin-top:10px}.hz-nm{display:block;font:700 14px Sora,sans-serif;color:var(--red)}.hz-nm span{color:var(--mut);font-weight:600;margin-left:6px}
+.hz-plain{grid-template-columns:minmax(0,1fr)}.hz-plain .hz-bub::before{display:none}
+.hz-home{padding-top:20px}.hz-home .hz-co{max-width:640px;margin-top:0}.gsess .gfb .hz-co{margin-bottom:4px}
+.hz-set{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}.hz-duo{display:flex}.hz-duo .hz-c{width:92px;border-radius:50%;background:var(--gold)}.hz-duo .hz-c+.hz-c{margin-left:-18px;background:#12877f}
+#hz-tour{position:fixed;inset:0;z-index:60;overflow:hidden;touch-action:none}
+.hz-hole{position:absolute;border-radius:16px;box-shadow:0 0 0 3px var(--gold),0 0 0 3000px rgba(26,6,10,.74);transition:left .3s,top .3s,width .3s,height .3s}
+.hz-say{position:absolute;width:min(440px,calc(100vw - 16px))}.hz-say .hz-co{margin:0}.hz-say .hz-bub{background:#fff;color:#1b1214;border-color:#fff;padding-right:40px}.hz-say .hz-bub::before{background:#fff;border-color:#fff}
+.hz-say .hz-nm{color:#c4122f}.hz-say .hz-nm span{color:#6b5d60}.hz-say .btn.ghost{color:#1b1214;border-color:#cbbfbd}.hz-say .btn{min-height:44px}.hz-say .row{flex-wrap:nowrap;margin-right:-26px}
+.hz-x{position:absolute;right:0;top:0;width:44px;height:44px;border:0;background:none;color:#6b5d60;font-size:24px;line-height:1}
+.hz-eye{animation:hzb 4.6s infinite;transform-box:fill-box;transform-origin:center}.hz-bob{animation:hzm 3.4s ease-in-out infinite}
+@keyframes hzp{from{transform:translateY(12px);opacity:0}}@keyframes hzb{0%,95%,100%{transform:scaleY(1)}97.5%{transform:scaleY(.1)}}@keyframes hzm{50%{transform:translateY(-3px)}}
+@media(max-width:480px){.hz-co{grid-template-columns:80px minmax(0,1fr);gap:8px}.hz-co>.hz-c{width:80px}.hz-bub{padding:9px 12px}.hz-set{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.hz-co,.hz-eye,.hz-bob{animation:none}.hz-hole{transition:none}}
+/* /hz */
 </style>
 </head>
 <body>
