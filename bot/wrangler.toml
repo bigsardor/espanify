@@ -2,6 +2,8 @@ name = "espanify-eslatma"
 main = "worker.js"
 compatibility_date = "2026-12-01"
 preview_urls = false
+# Branch builds run "wrangler preview", which needs this block. Empty: previews get no production database.
+previews = { }
 
 [triggers]
 crons = ["*/5 * * * *"]

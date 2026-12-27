@@ -2182,7 +2182,7 @@ function rPanel(t) {
     + (!v && SAMPLE && !(RP.ai && (RP.ai.t || RP.ai === 'busy')) ? '<button class="btn sm ghost" data-a="rAI">' + rs('aiTr') + '</button>' : '') + '</div></div>';
 }
 function rQ(t, qi, r, lv) {
-  const q = t.q[qi], a = r.a[qi], done = Array.isArray(a), pk = RF && RF.qi === qi;
+  const q = t.q[qi], a = r.a[qi], wait = hzQWait(t.id, qi), done = Array.isArray(a) && !wait, pk = RF && RF.qi === qi;
   let b = '<p class="rqq" lang="es">' + esc(q.q) + '</p>' + (q.qt ? '<p class="mut sm rqt">' + esc(tri(q.qt)) + '</p>' : '');
   if (q.k === 'tf') {
     b += '<div class="rtf">' + [[true, 'Verdadero', rs('vTrue')], [false, 'Falso', rs('vFalse')]].map(([val, es, l]) => { const cls = !done ? '' : val === q.a ? ' right' : val === !!a[1] ? ' wrong' : ''; return '<button class="opt' + cls + '" data-a="rTF" data-x="' + qi + '.' + (val ? 1 : 0) + '"' + (done ? ' disabled' : '') + '><b lang="es">' + es + '</b> <span class="mut sm">' + l + '</span></button>'; }).join('') + '</div>';
@@ -2191,14 +2191,15 @@ function rQ(t, qi, r, lv) {
     else { const ps = String(a[1]).split('.').map(Number); b += '<p class="sm" style="margin:0">' + rs('yourAns') + ': <i lang="es">«' + esc(rSent(t, ps[0], ps[1])) + '»</i></p>'; }
   } else {
     if (q.k === 'inf' || q.k === 'voc') b += '<p class="mut sm" style="margin:0 0 4px">' + rs('i_' + q.k) + '</p>';
-    const ord = rOrder(t.id, qi, q.o.length, r.n);
-    b += '<div class="opts">' + ord.map((j, k) => { const cls = !done ? '' : j === 0 ? ' right' : j === a[1] ? ' wrong' : ''; return '<button class="opt' + cls + '" data-a="rPick" data-x="' + qi + '.' + j + '"' + (done ? ' disabled' : '') + '><span class="key">' + 'ABCD'[k] + '</span><span' + (isEs(q.o[j]) ? ' lang="es"' : '') + '>' + esc(tri(q.o[j])) + '</span></button>'; }).join('') + '</div>';
+    const ord = rOrder(t.id, qi, q.o.length, r.n - (r.n && rAnsN(r) >= t.q.length ? 1 : 0)); // tugagach variantlar joyi almashmaydi
+    b += '<div class="opts">' + ord.map((j, k) => { const old = wait && j === a[1], cls = done && j === 0 ? ' right' : old || (done && (j === a[1] || j === hzQTwo(t.id, qi))) ? ' wrong' : ''; return '<button class="opt' + cls + '" data-a="rPick" data-x="' + qi + '.' + j + '"' + (done || old ? ' disabled' : '') + '><span class="key">' + 'ABCD'[k] + '</span><span' + (isEs(q.o[j]) ? ' lang="es"' : '') + '>' + esc(tri(q.o[j])) + '</span></button>'; }).join('') + '</div>';
   }
+  if (wait) b += hzQHint(q.ev ? 'rev' : 'rno', q.ev ? '<button class="btn sm ghost" data-a="rEv" data-x="' + qi + '">' + rs('showEv') + '</button>' : '') + (REV === qi ? hzQBackBtn(qi) : '');
   if (done) {
-    const ok = !!a[0];
+    const two = hzQTwo(t.id, qi) === 0, ok = !!a[0] || two;
     let ans = '';
     if (!ok) ans = q.k === 'tf' ? '<b lang="es">' + (q.a ? 'Verdadero' : 'Falso') + '</b>' : q.k === 'find' ? '<i lang="es">«' + esc(q.ev.map(e => rSent(t, e[0], e[1])).join(' ')) + '»</i>' : '<b' + (isEs(q.o[0]) ? ' lang="es"' : '') + '>' + esc(tri(q.o[0])) + '</b>';
-    b += '<div class="gfb ' + (ok ? 'ok' : 'no') + '" role="status"><b>' + (ok ? rs('right') : rs('wrong')) + '</b>' + (ans ? '<p>' + rs('answer') + ': ' + ans + '</p>' : '') + '<p class="mut">' + esc(tri(q.e)) + '</p>'
+    b += '<div class="gfb ' + (ok ? 'ok' : 'no') + '" role="status"><b>' + (ok ? rs('right') : rs('wrong')) + '</b>' + (two ? ' <span class="mut sm">' + hzT('second') + '</span>' : '') + (ans ? '<p>' + rs('answer') + ': ' + ans + '</p>' : '') + hzWhy(ok, esc(tri(q.e)))
       + (q.ev ? '<p><button class="btn sm ghost" data-a="rEv" data-x="' + qi + '">' + rs('showEv') + '</button></p>' : '') + '</div>';
   }
   return '<div class="card rq' + (pk ? ' pk' : '') + '" id="rq' + qi + '"><p class="mut sm rqk"><span class="num">' + (qi + 1) + '</span>' + esc(tri(RKN[q.k])) + '</p>' + b + '</div>';
@@ -2275,6 +2276,7 @@ function rAnswer(id, qi, ok, pick) {
   const r = rRec(id); if (Array.isArray(r.a[qi])) return;
   r.a[qi] = [ok ? 1 : 0, pick];
   if (!r.n) { const k = t.q[qi].k, c = Array.isArray(S.rk[k]) ? S.rk[k] : (S.rk[k] = [0, 0]); c[1]++; if (ok) { c[0]++; addXP(1); } }
+  hzQMiss(id, qi, t.q[qi], ok, t.q.length - rAnsN(r));
   if (rAnsN(r) >= t.q.length) {
     const okN = t.q.reduce((x, _, i) => x + (Array.isArray(r.a[i]) && r.a[i][0] ? 1 : 0), 0), pct = Math.round(okN / t.q.length * 100), first = !r.n;
     r.n++; r.l = pct; r.b = Math.max(r.b || 0, pct); r.d = today(); if (!r.f) r.f = today();
@@ -2326,11 +2328,11 @@ Object.assign(A, {
     cur.ai = res; render();
   },
   rTF: x => { const [qi, v] = String(x).split('.').map(Number), t = rText(RCUR); if (!t || !t.q[qi] || t.q[qi].k !== 'tf') return; RF = null; RP = null; rAnswer(RCUR, qi, (v === 1) === t.q[qi].a, v === 1); render(); },
-  rPick: x => { const [qi, j] = String(x).split('.').map(Number), t = rText(RCUR); if (!t || !t.q[qi] || !t.q[qi].o) return; RF = null; RP = null; rAnswer(RCUR, qi, j === 0, j); render(); },
+  rPick: x => { const [qi, j] = String(x).split('.').map(Number), t = rText(RCUR); if (!t || !t.q[qi] || !t.q[qi].o) return; RF = null; RP = null; if (hzQWait(RCUR, qi)) hzQPick(rRec(RCUR).a[qi], j); else rAnswer(RCUR, qi, j === 0, j); render(); },
   rFind: x => { const qi = Number(x), t = rText(RCUR); if (!t || !t.q[qi]) return; RF = { qi }; RP = null; rScrollTo = 'rtext'; rFocus = 's0-0'; render(); },
   rFindX: () => { const qi = RF ? RF.qi : null; RF = null; if (qi != null) rScrollTo = 'rq' + qi; render(); },
   rEv: x => { const qi = Number(x), t = rText(RCUR); if (!t || !t.q[qi] || !t.q[qi].ev) return; REV = qi; const e = t.q[qi].ev[0]; rScrollTo = 's' + e[0] + '-' + e[1]; render(); },
-  rAgain: x => { const r = rGet(x); if (!r) return; r.a = {}; REV = null; RF = null; save(); rScrollTo = 'rqs'; render(); },
+  rAgain: x => { const r = rGet(x); if (!r) return; r.a = {}; hzQOff(); REV = null; RF = null; save(); rScrollTo = 'rqs'; render(); },
   rDeck: x => { const [id, mode] = String(x).split('|'); startSession(id, mode, mode === 'cards'); if (!VS) return; location.hash = '#vocab'; }
 });
 document.addEventListener('keydown', e => {
@@ -2779,14 +2781,15 @@ function lDictHTML(t, li, k, r) {
 const LQK = { tf: ['To\'g\'ri yoki noto\'g\'ri', 'Верно или неверно', 'True or false'], mc: ['Tafsilotni eshitish', 'Детали на слух', 'Listening for detail'], main: ['Asosiy g\'oya', 'Главная мысль', 'Main idea'], inf: ['Xulosa chiqarish', 'Вывод из услышанного', 'Inference'], voc: ['Kontekstdagi so\'z', 'Слово в контексте', 'Word in context'] };
 const lOpt = o => Array.isArray(o) ? '<span>' + esc(tri(o)) + '</span>' : '<span lang="es">' + esc(o) + '</span>';
 function lQ(t, qi, r, shown) {
-  const q = t.q[qi], a = r.a[qi], done = Array.isArray(a);
+  const q = t.q[qi], a = r.a[qi], wait = hzQWait(t.id, qi), done = Array.isArray(a) && !wait;
   let b = '<p class="rqq" lang="es">' + esc(q.q) + '</p>';
   if (q.k === 'tf') b += '<div class="rtf">' + [[true, 'Verdadero'], [false, 'Falso']].map(([val, es]) => '<button class="opt' + (!done ? '' : val === q.a ? ' right' : val === !!a[1] ? ' wrong' : '') + '" data-a="lTF" data-x="' + qi + '.' + (val ? 1 : 0) + '"' + (done ? ' disabled' : '') + '><b lang="es">' + es + '</b></button>').join('') + '</div>';
-  else b += '<div class="opts">' + rOrder(t.id, qi, q.o.length, r.n).map((j, k) => '<button class="opt' + (!done ? '' : j === 0 ? ' right' : j === a[1] ? ' wrong' : '') + '" data-a="lPick" data-x="' + qi + '.' + j + '"' + (done ? ' disabled' : '') + '><span class="key">' + 'ABCD'[k] + '</span>' + lOpt(q.o[j]) + '</button>').join('') + '</div>';
+  else b += '<div class="opts">' + rOrder(t.id, qi, q.o.length, r.n - (r.n && Object.keys(r.a).length >= t.q.length ? 1 : 0)).map((j, k) => '<button class="opt' + (done && j === 0 ? ' right' : (wait || done) && (j === a[1] || (done && j === hzQTwo(t.id, qi))) ? ' wrong' : '') + '" data-a="lPick" data-x="' + qi + '.' + j + '"' + (done || (wait && j === a[1]) ? ' disabled' : '') + '><span class="key">' + 'ABCD'[k] + '</span>' + lOpt(q.o[j]) + '</button>').join('') + '</div>';
+  const rep = '<p class="row" style="gap:6px">' + q.ln.map(li => '<button class="btn sm ghost" data-a="lLine" data-x="' + li + '">' + I.speak.replace('<svg', '<svg width="16" height="16"') + ' ' + lu('heard') + '</button>').join('') + '</p>';
+  if (wait) b += hzQHint('lis', rep);
   if (done) {
-    const ok = !!a[0], ans = ok ? '' : q.k === 'tf' ? '<b lang="es">' + (q.a ? 'Verdadero' : 'Falso') + '</b>' : '<b>' + lOpt(q.o[0]) + '</b>';
-    b += '<div class="gfb ' + (ok ? 'ok' : 'no') + '" role="status"><b>' + (ok ? lu('right') : lu('wrong')) + '</b>' + (ans ? '<p>' + lu('answer') + ': ' + ans + '</p>' : '') + '<p class="mut">' + esc(tri(q.e)) + '</p>'
-      + '<p class="row" style="gap:6px">' + q.ln.map(li => '<button class="btn sm ghost" data-a="lLine" data-x="' + li + '">' + I.speak.replace('<svg', '<svg width="16" height="16"') + ' ' + lu('heard') + '</button>').join('') + '</p></div>';
+    const two = hzQTwo(t.id, qi) === 0, ok = !!a[0] || two, ans = ok ? '' : q.k === 'tf' ? '<b lang="es">' + (q.a ? 'Verdadero' : 'Falso') + '</b>' : '<b>' + lOpt(q.o[0]) + '</b>';
+    b += '<div class="gfb ' + (ok ? 'ok' : 'no') + '" role="status"><b>' + (ok ? lu('right') : lu('wrong')) + '</b>' + (two ? ' <span class="mut sm">' + hzT('second') + '</span>' : '') + (ans ? '<p>' + lu('answer') + ': ' + ans + '</p>' : '') + hzWhy(ok, esc(tri(q.e))) + rep + '</div>';
   }
   return '<div class="card rq" id="lq' + qi + '"><p class="mut sm rqk"><span class="num">' + (qi + 1) + '</span>' + esc(tri(LQK[q.k])) + '</p>' + b + '</div>';
 }
@@ -2794,6 +2797,7 @@ function lAnswer(t, qi, ok, pick) {
   const r = lRec(t.id); if (Array.isArray(r.a[qi])) return;
   r.a[qi] = [ok ? 1 : 0, pick];
   if (!r.n && ok) addXP(1);
+  hzQMiss(t.id, qi, t.q[qi], ok, t.q.length - Object.keys(r.a).length);
   if (Object.keys(r.a).length >= t.q.length) {
     const okN = t.q.reduce((x, _, i) => x + (Array.isArray(r.a[i]) && r.a[i][0] ? 1 : 0), 0), pct = Math.round(okN / t.q.length * 100), first = !r.n;
     r.n++; r.l = pct; r.b = Math.max(r.b || 0, pct); r.d = today(); if (!r.f) r.f = today();
@@ -2880,8 +2884,8 @@ Object.assign(A, {
   lRate: x => { LRATE = Number(x) || 0.9; if (LP && LP.mode === 'tts' && TTS && TTS.setRate) TTS.setRate(LRATE).catch(() => {}); render(); },
   lShow: () => { const t = lItem(LCUR); if (!t) return; lRec(t.id).tx = 1; save(); render(); },
   lTF: x => { const [qi, v] = String(x).split('.').map(Number), t = lItem(LCUR); if (t && t.q[qi] && t.q[qi].k === 'tf') lAnswer(t, qi, (v === 1) === t.q[qi].a, v === 1); },
-  lPick: x => { const [qi, j] = String(x).split('.').map(Number), t = lItem(LCUR); if (t && t.q[qi] && t.q[qi].o) lAnswer(t, qi, j === 0, j); },
-  lAgain: () => { const r = lGet(LCUR); if (!r) return; r.a = {}; save(); window.scrollTo(0, 0); render(); },
+  lPick: x => { const [qi, j] = String(x).split('.').map(Number), t = lItem(LCUR); if (!t || !t.q[qi] || !t.q[qi].o) return; if (hzQWait(t.id, qi)) { hzQPick(lRec(t.id).a[qi], j); render(); } else lAnswer(t, qi, j === 0, j); },
+  lAgain: () => { const r = lGet(LCUR); if (!r) return; r.a = {}; hzQOff(); save(); window.scrollTo(0, 0); render(); },
   lDict: x => {
     const t = lItem(LCUR), li = Number(x); if (!t || !t.dc.includes(li)) return;
     const el = document.querySelector('textarea.ld[data-li="' + li + '"]'), v = el ? el.value.trim() : '';
@@ -3103,7 +3107,7 @@ function wrExHTML(t, i, r) {
   if (done) {
     const ans = a[0] ? '' : k === 'mc' ? e.o[0] : k === 'ord' ? '' : e.a[0];
     const acc = !a[0] && (k === 'fill' || k === 'fix') && e.a.some(x => wrBare(x) === wrBare(a[1]));
-    b += '<div class="gfb ' + (a[0] ? 'ok' : 'no') + '" role="status"><b>' + (a[0] ? wru('right') : wru('wrong')) + '</b>' + (ans ? '<p>' + wru('answer') + ': <b lang="es">' + esc(ans) + '</b></p>' : '') + (acc ? '<p>' + wru('accent') + '</p>' : '') + '<p class="mut">' + esc(tri(e.e)) + '</p></div>';
+    b += '<div class="gfb ' + (a[0] ? 'ok' : 'no') + '" role="status"><b>' + (a[0] ? wru('right') : wru('wrong')) + '</b>' + (ans ? '<p>' + wru('answer') + ': <b lang="es">' + esc(ans) + '</b></p>' : '') + (acc ? '<p>' + wru('accent') + '</p>' : '') + (a[0] ? hzWhy(true, esc(tri(e.e))) : hzRule(false, k === 'mc' ? e.o[a[1]] : a[1], acc || k === 'ord' ? null : k === 'mc' ? (isEs(e.o[0]) ? [e.o[0]] : null) : e.a, esc(tri(e.e)), e.q)) + '</div>';
   }
   return '<div class="card rq"><p class="mut sm rqk"><span class="num">' + (i + 1) + '</span>' + esc(wru('q' + k)) + '</p>' + b + '</div>';
 }
@@ -5182,6 +5186,7 @@ function hzDiag(given, ans, q) {
       else if (G.slice().sort().join(' ') === F.slice().sort().join(' ')) return hzT('ord');
     } else if (F.length > 2 && F.length === G.length + 1 && F.some((w, i) => F.filter((_, j) => j !== i).join(' ') === g)) return hzT('miss');
   }
+  for (const a0 of ans) { const a = pN(a0); if (a !== g) { const r = hzMore(g, a, q); if (r) return r; } }
   return '';
 }
 
@@ -5195,6 +5200,8 @@ function hzHint(it) {
 const hzRule = (ok, given, ans, e, q) => { const d = ok || !ans ? '' : hzDiag(given, ans, q); return d || e ? hzCoach(HL, ok ? 'topdi' : 'tushuntirish', [d, e].filter(Boolean).join(' ')) : ''; };
 function hzShow(q) {
   const e = $(q); if (!e || !e.getBoundingClientRect) return;
+  const box = e.closest('.rmain'), inn = box && box.scrollHeight > box.clientHeight + 4 && getComputedStyle(box).overflowY === 'auto'; // keng ekranda savollar o'z oynasida aylanadi
+  if (inn) { const d = e.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom + 16; if (d > 0) box.scrollTop += d; }
   const r = e.getBoundingClientRect(), lim = window.innerHeight - (window.innerWidth <= 860 ? 88 : 24); if (r.bottom > lim) window.scrollBy({ top: Math.min(r.bottom - lim, 420), behavior: 'auto' });
 }
 
@@ -5276,6 +5283,158 @@ document.addEventListener('keydown', e => {
 window.addEventListener('resize', () => hzPlace(true));
 window.addEventListener('scroll', () => hzPlace(false), { passive: true });
 window.addEventListener('hashchange', () => setTimeout(() => { if (HZ && HZ.i && route() !== 'home') hzEnd(); else hzPlace(true); }, 0));
+/* ---------- Personajlar: yordamchi so'zlar, qo'shma zamonlar va gap bo'laklari bo'yicha maslahat ---------- */
+/* o'quvchi TANLAGAN so'z nima uchun ishlatilishi aytiladi, to'g'ri javob emas. Kalitlar kichik harfda, | bilan ajratilgan: uz, ru, en */
+const HZGL = (() => {
+  const m = {}, put = (ws, uz, ru, en) => ws.split('|').forEach(w => { m[w] = [uz, ru, en]; });
+  put('por', 'sabab, almashish, vosita yoki «orqali» ma\'nosi', 'причина, обмен, средство или «через»', 'cause, exchange, means or “through”');
+  put('para', 'maqsad, muddat yoki kimga atalgani', 'цель, срок или адресат', 'purpose, deadline or recipient');
+  put('a', 'yo\'nalish, soat yoki odam oldidagi to\'ldiruvchi', 'направление, время на часах или дополнение-лицо', 'direction, clock time or a personal object');
+  put('de', 'tegishlilik, kelib chiqish yoki material', 'принадлежность, происхождение или материал', 'possession, origin or material');
+  put('en', 'joy («-da») yoki transport', 'место («в, на») или транспорт', 'place (“in, on, at”) or transport');
+  put('con', '«bilan» ma\'nosi', 'значение «с, вместе с»', 'the meaning “with”');
+  put('sin', '«-siz» ma\'nosi', 'значение «без»', 'the meaning “without”');
+  put('sobre', '«haqida» yoki «ustida»', '«о, про» или «на поверхности»', '“about” or “on top of”');
+  put('entre', '«orasida»', '«между, среди»', '“between, among”');
+  put('hacia', '«tomonga» yoki taxminiy vaqt', '«в сторону» или примерное время', '“towards” or an approximate time');
+  put('hasta', '«-gacha»', '«до»', '“until, up to”');
+  put('contra', '«qarshi»', '«против»', '“against”');
+  put('ante', '«oldida, qarshisida»', '«перед лицом»', '“before, faced with”');
+  put('desde', 'boshlanish nuqtasi: qachondan yoki qayerdan', 'начальная точка: с какого времени или откуда', 'the starting point: since when or from where');
+  put('hace', 'gapdagi vaqt bilan «… oldin» yoki «… dan beri»', 'со временем: «… назад» или «уже …»', 'with a length of time: “… ago” or “for …”');
+  put('dentro de', '«… dan keyin» (kelajak) yoki «ichida»', '«через …» (будущее) или «внутри»', '“in …” (future) or “inside”');
+  put('muy', 'sifat yoki ravishdan oldin keladi', 'ставится перед прилагательным или наречием', 'goes before an adjective or adverb');
+  put('mucho', 'fe\'ldan keyin yoki erkak jinsidagi birlik ot oldidan', 'после глагола или перед существительным м. р. ед. ч.', 'after a verb or before a masculine singular noun');
+  put('mucha', 'ayol jinsidagi birlik ot oldidan', 'перед существительным ж. р. ед. ч.', 'before a feminine singular noun');
+  put('muchos', 'erkak jinsidagi ko\'plik ot oldidan', 'перед существительным м. р. мн. ч.', 'before a masculine plural noun');
+  put('muchas', 'ayol jinsidagi ko\'plik ot oldidan', 'перед существительным ж. р. мн. ч.', 'before a feminine plural noun');
+  put('tan', 'sifat yoki ravishdan oldin: «shunchalik»', 'перед прилагательным или наречием: «настолько»', 'before an adjective or adverb: “so, as”');
+  put('tanto', 'fe\'l bilan yoki erkak jinsidagi birlik ot oldidan: «shuncha»', 'с глаголом или перед сущ. м. р. ед. ч.: «столько»', 'with a verb or before a masculine singular noun: “so much”');
+  put('más', '«ko\'proq»', '«больше, более»', '“more”');
+  put('menos', '«kamroq»', '«меньше, менее»', '“less, fewer”');
+  put('demasiado', '«haddan tashqari»', '«слишком»', '“too, too much”');
+  put('bastante', '«yetarlicha, ancha»', '«достаточно, довольно»', '“enough, quite”');
+  put('también', 'tasdiq gapga qo\'shilish: «ham»', 'присоединение к утверждению: «тоже»', 'agreeing with a positive sentence: “also”');
+  put('tampoco', 'inkor gapga qo\'shilish: «ham emas»', 'присоединение к отрицанию: «тоже не»', 'agreeing with a negative sentence: “neither”');
+  put('algo', '«biror narsa»', '«что-то»', '“something”'); put('nada', '«hech narsa»', '«ничего»', '“nothing”');
+  put('alguien', '«kimdir»', '«кто-то»', '“someone”'); put('nadie', '«hech kim»', '«никто»', '“nobody”');
+  put('algún', 'erkak jinsidagi birlik ot oldidan: «biror»', 'перед сущ. м. р. ед. ч.: «какой-нибудь»', 'before a masculine singular noun: “some, any”');
+  put('ningún', 'erkak jinsidagi birlik ot oldidan: «hech qanday»', 'перед сущ. м. р. ед. ч.: «никакой»', 'before a masculine singular noun: “no, not any”');
+  put('yo', 'gapning egasi, «men»', 'подлежащее, «я»', 'the subject, “I”'); put('tú', 'gapning egasi, «sen»', 'подлежащее, «ты»', 'the subject, “you”');
+  put('mí', 'predlogdan keyin, «men»', 'после предлога, «я»', 'after a preposition, “me”'); put('ti', 'predlogdan keyin, «sen»', 'после предлога, «ты»', 'after a preposition, “you”');
+  put('conmigo', '«men bilan»', '«со мной»', '“with me”'); put('contigo', '«sen bilan»', '«с тобой»', '“with you”');
+  put('me', '«meni, menga» yoki «men» shaxsidagi o\'zlik olmoshi', '«меня, мне» или возвратное для «я»', '“me” or the reflexive for “I”');
+  put('te', '«seni, senga» yoki «sen» shaxsidagi o\'zlik olmoshi', '«тебя, тебе» или возвратное для «ты»', '“you” or the reflexive for “tú”');
+  put('nos', '«bizni, bizga» yoki «biz» shaxsidagi o\'zlik olmoshi', '«нас, нам» или возвратное для «мы»', '“us” or the reflexive for “we”');
+  put('os', 'vosotros shaxsi uchun: «sizlarni, sizlarga»', 'для vosotros: «вас, вам»', 'for vosotros: “you all”');
+  put('le', '«unga»: kimga degan savolga javob', '«ему, ей»: отвечает на «кому?»', '“to him, to her”: answers “to whom?”');
+  put('les', '«ularga»: kimlarga degan savolga javob', '«им»: отвечает на «кому?», мн. ч.', '“to them”: answers “to whom?”, plural');
+  put('las', 'ayol jinsi, ko\'plik', 'женский род, мн. ч.', 'feminine plural'); put('los', 'erkak jinsi, ko\'plik', 'мужской род, мн. ч.', 'masculine plural');
+  put('la', 'ayol jinsi, birlik: artikl yoki «uni»', 'женский род, ед. ч.: артикль или «её»', 'feminine singular: the article or “her, it”'); put('el', 'aniq artikl, erkak jinsi, birlik', 'определённый артикль м. р. ед. ч.', 'the definite article, masculine singular');
+  put('lo', '«uni» (erkak jinsi) yoki sifat oldidagi umumiy ma\'no', '«его» (м. р.) или обобщение перед прилагательным', '“him, it” (masculine) or “the … thing” before an adjective');
+  put('un', 'erkak jinsi, birlik, birinchi marta tilga olinganda', 'неопределённый артикль м. р. ед. ч.', 'the indefinite article, masculine singular'); put('una', 'ayol jinsi, birlik, birinchi marta tilga olinganda', 'неопределённый артикль ж. р. ед. ч.', 'the indefinite article, feminine singular');
+  put('se', 'o\'zlik olmoshi yoki «kimdir qiladi» ma\'nosi', 'возвратное местоимение или безличное значение', 'the reflexive or impersonal pronoun');
+  put('este', 'yaqindagi, erkak jinsi: «bu»', 'близко, м. р.: «этот»', 'near, masculine: “this”'); put('ese', 'sal uzoqdagi, erkak jinsi: «shu, o\'sha»', 'чуть дальше, м. р.: «тот»', 'a bit further, masculine: “that”');
+  put('aquel', 'ancha uzoqdagi, erkak jinsi: «anavi»', 'далеко, м. р.: «вон тот»', 'far away, masculine: “that … over there”');
+  put('esta', 'yaqindagi, ayol jinsi: «bu»', 'близко, ж. р.: «эта»', 'near, feminine: “this”');
+  put('esto', 'nomi aytilmagan narsa: «bu»', 'неназванный предмет: «это»', 'something not named: “this”'); put('eso', 'nomi aytilmagan narsa yoki aytilgan gap: «shu»', 'неназванный предмет или сказанное: «это, то»', 'something not named or just said: “that”');
+  put('qué', '«nima» yoki «qanday»', '«что» или «какой»', '“what”'); put('cuál', 'bir nechtadan tanlash: «qaysi biri»', 'выбор из нескольких: «который»', 'choosing from several: “which one”');
+  put('cuáles', 'bir nechtadan tanlash, ko\'plik: «qaysilari»', 'выбор из нескольких, мн. ч.: «которые»', 'choosing from several, plural: “which ones”');
+  put('quién', '«kim», bir kishi', '«кто», один человек', '“who”, one person'); put('quiénes', '«kimlar», bir necha kishi', '«кто», несколько людей', '“who”, several people');
+  put('dónde', '«qayerda»', '«где»', '“where”'); put('adónde', '«qayerga»', '«куда»', '“where to”'); put('cuándo', '«qachon»', '«когда»', '“when”'); put('cómo', '«qanday, qanaqa»', '«как»', '“how”');
+  put('cuánto', '«qancha», erkak jinsi birlikda yoki fe\'l bilan', '«сколько», м. р. ед. ч. или с глаголом', '“how much”, masculine singular or with a verb');
+  put('cuántos', '«nechta», erkak jinsi ko\'plik', '«сколько», м. р. мн. ч.', '“how many”, masculine plural'); put('cuántas', '«nechta», ayol jinsi ko\'plik', '«сколько», ж. р. мн. ч.', '“how many”, feminine plural');
+  put('por qué', 'savol: «nega»', 'вопрос: «почему»', 'a question: “why”'); put('porque', 'javobdagi sabab: «chunki»', 'причина в ответе: «потому что»', 'the reason in an answer: “because”');
+  put('que', 'odam ham, narsa ham bo\'ladigan bog\'lovchi: «…gan, -ki»', 'союзное слово для людей и предметов: «который, что»', 'links to people or things: “that, which, who”');
+  put('quien', 'faqat odam haqida: «kim»', 'только о человеке: «кто, который»', 'only for a person: “who”'); put('quienes', 'faqat odamlar haqida, ko\'plik', 'только о людях, мн. ч.', 'only for people, plural');
+  put('donde', 'joy haqida: «…gan joyda»', 'о месте: «где»', 'for a place: “where”'); put('adonde', 'boriladigan joy: «…gan joyga»', 'о направлении: «куда»', 'for a destination: “to where”');
+  put('cuando', 'vaqt: «…ganda»', 'время: «когда»', 'time: “when”'); put('como', '«kabi, sifatida» yoki gap boshida sabab', '«как» или причина в начале предложения', '“as, like” or a reason at the start');
+  put('lo que', '«…gan narsa»', '«то, что»', '“what, the thing that”');
+  put('cuyo', '«…ning» ma\'nosi, keyingi so\'z erkak jinsida birlikda', '«чей, которого», следующее слово м. р. ед. ч.', '“whose”, next noun masculine singular'); put('cuya', '«…ning» ma\'nosi, keyingi so\'z ayol jinsida birlikda', '«чей, которого», следующее слово ж. р. ед. ч.', '“whose”, next noun feminine singular');
+  put('y', '«va»', '«и»', '“and”'); put('o', '«yoki»', '«или»', '“or”'); put('ni', '«na … na»', '«ни … ни»', '“neither … nor”');
+  put('pero', '«lekin»: oldingi fikr ham to\'g\'riligicha qoladi', '«но»: первая часть остаётся верной', '“but”: the first part still holds'); put('sino', '«emas, balki»: inkordan keyin tuzatish', '«а»: исправление после отрицания', '“but rather”: a correction after a negative');
+  put('aunque', '«garchi, bo\'lsa ham»', '«хотя, даже если»', '“although, even if”'); put('si', 'shart: «agar»', 'условие: «если»', 'a condition: “if”');
+  put('ya', '«allaqachon» yoki «endi»', '«уже»', '“already”'); put('todavía', '«hali, haligacha»', '«ещё, всё ещё»', '“still, yet”');
+  put('sin embargo|no obstante', 'qarama-qarshi fikr: «shunga qaramay»', 'противопоставление: «однако»', 'contrast: “however”');
+  put('en cambio', 'ikki narsani qiyoslash: «… esa»', 'сравнение двух сторон: «зато, а вот»', 'comparing two sides: “whereas, on the other hand”');
+  put('al contrario', 'aytilganning teskarisi: «aksincha»', 'обратное сказанному: «наоборот»', 'the opposite of what was said: “on the contrary”');
+  put('por eso|por lo tanto|por tanto|así que|conque|de ahí', 'natija: «shuning uchun»', 'следствие: «поэтому»', 'a result: “so, therefore”');
+  put('además', 'fikrga qo\'shimcha: «bundan tashqari»', 'дополнение: «кроме того»', 'adding a point: “besides”'); put('encima', 'yana bir noxushlik qo\'shish: «ustiga-ustak»', 'ещё одна неприятность: «к тому же»', 'adding one more bad thing: “on top of that”');
+  put('es decir|o sea', 'boshqa so\'z bilan tushuntirish: «ya\'ni»', 'пояснение другими словами: «то есть»', 'saying it in other words: “that is”');
+  put('por ejemplo', 'misol keltirish', 'приведение примера', 'giving an example');
+  put('de hecho', 'aytilganni fakt bilan mustahkamlash: «aslida ham»', 'подкрепление фактом: «на самом деле»', 'backing it up with a fact: “in fact”');
+  put('en efecto', 'aytilganni tasdiqlash: «haqiqatan ham»', 'подтверждение: «действительно»', 'confirming what was said: “indeed”');
+  put('gracias a', 'yaxshi natijaning sababi: «tufayli»', 'причина хорошего результата: «благодаря»', 'the cause of a good result: “thanks to”');
+  put('por culpa de', 'yomon natijaning aybdori: «dastidan»', 'виновник плохого результата: «из-за»', 'the cause of a bad result: “because of, the fault of”');
+  put('debido a|a causa de', 'sabab, keyin ot keladi: «sababli»', 'причина, дальше существительное: «из-за»', 'a cause, followed by a noun: “due to”');
+  put('a pesar de', 'to\'siq bo\'lmagan narsa: «…ga qaramay»', 'препятствие, которое не помешало: «несмотря на»', 'an obstacle that did not stop it: “in spite of”');
+  put('así y todo|aun así', 'to\'siqqa qaramay: «shunda ham»', 'несмотря на это: «всё равно»', 'in spite of that: “even so”');
+  put('ahora bien', 'muhim shart yoki e\'tiroz kiritish: «biroq»', 'важная оговорка: «однако же»', 'bringing in a reservation: “that said”');
+  put('mientras', 'bir vaqtda bo\'ladigan ish: «…yotganda»', 'одновременность: «пока»', 'at the same time: “while”'); put('antes de', '«…dan oldin»', '«до, перед»', '“before”'); put('después de', '«…dan keyin»', '«после»', '“after”');
+  put('para que', 'maqsad, ikki xil shaxs bilan: «…ishi uchun»', 'цель, разные лица: «чтобы»', 'purpose with two different subjects: “so that”');
+  put('hay', 'biror narsa borligini aytadi: «bor»', 'сообщает о наличии: «есть, имеется»', 'says that something exists: “there is, there are”');
+  return m;
+})();
+Object.assign(HZT, {
+  gl: ['{x}: {t}. Bu yerda boshqasi kerak.', '{x}: {t}. Здесь нужно другое.', '{x}: {t}. Something else is needed here.'],
+  tns: ['{x}: {t}. Bu gapda boshqa zamon yoki mayl kerak.', '{x}: {t}. Здесь нужно другое время или наклонение.', '{x}: {t}. This sentence needs another tense or mood.'],
+  nof: ['Kerakli fe\'lda {x} degan shakl yo\'q. O\'zagi yoki qo\'shimchasini tekshiring.', 'У нужного глагола нет формы {x}. Проверьте основу или окончание.', 'The verb you need has no form {x}. Check the stem or the ending.'],
+  part: ['Shu qismini yana tekshiring: {x}.', 'Проверьте ещё раз эту часть: {x}.', 'Check this part again: {x}.'],
+  pmi: ['con dan keyin «men» va «sen» uchun alohida, qo\'shib yoziladigan shakl bor.', 'После con для «я» и «ты» есть особая слитная форма.', 'After con there is a special one-word form for “me” and “you”.'],
+  cont: ['{x} yonma-yon kelganda qisqarib, bitta so\'z bo\'ladi.', '{x} рядом сливаются в одно слово.', '{x} side by side shorten to one word.'],
+  lele: ['le yoki les dan keyin lo, la, los, las kelsa, birinchisi o\'zgaradi.', 'Перед lo, la, los, las местоимение le или les меняется.', 'Before lo, la, los, las, the pronoun le or les changes.']
+});
+/* haber shakllari: [zamon nomi, shakllar 1–6 shaxs] */
+const HZHAB = [['pretérito perfecto', 'he has ha hemos habéis han'], ['pluscuamperfecto', 'había habías había habíamos habíais habían'], ['futuro compuesto', 'habré habrás habrá habremos habréis habrán'], ['condicional compuesto', 'habría habrías habría habríamos habríais habrían'],
+  ['pretérito perfecto de subjuntivo', 'haya hayas haya hayamos hayáis hayan'], ['pluscuamperfecto de subjuntivo', 'hubiera hubieras hubiera hubiéramos hubierais hubieran'], ['pluscuamperfecto de subjuntivo', 'hubiese hubieses hubiese hubiésemos hubieseis hubiesen']].map(([n, f]) => [n, f.split(' ')]);
+const HZPART = /(?:[ai]do|ído|cho|sto|rto|elto|crito|roto)$/;
+/* «no se lo había dicho» -> { t: zamonlar, p: shaxslar }; aniqlanmasa null. after: bo'sh joydan keyingi matn */
+function hzTen(s, after) {
+  const w = pN(s).split(' ').filter((x, i, l) => !(i < l.length - 1 && /^(no|ya|me|te|se|nos|os|lo|la|los|las|le|les)$/.test(x))), nx = w.length > 1 ? w[1] : w.length === 1 ? pN(after || '').split(' ')[0] : '';
+  const h = HZHAB.filter(([, f]) => f.includes(w[0]));
+  if (h.length) return w.length <= 2 && HZPART.test(nx || '') ? { t: [h[0][0]], p: h[0][1].map((f, i) => f === w[0] ? i : -1).filter(i => i >= 0) } : null;
+  if (w.length !== 1 || HZAMB.has(w[0])) return null;
+  const f = pForms(w[0]).filter(y => pN(y.f) === w[0]); if (!f.length || f.some(y => y.t < 0) || new Set(f.map(y => y.v[0])).size > 1) return null;
+  return { t: [...new Set(f.map(y => PT[y.t][0].toLowerCase()))], p: f.map(y => y.p), v: f[0].v[0] };
+}
+const hzSpan = (G, F) => { let i = 0, j = 0; while (i < Math.min(G.length, F.length) && G[i] === F[i]) i++; while (j < Math.min(G.length, F.length) - i && G[G.length - 1 - j] === F[F.length - 1 - j]) j++; return [G.slice(i, G.length - j).join(' '), F.slice(i, F.length - j).join(' '), i + j]; };
+/* fe'lda umuman yo'q shakl (tení, dormiendo). Voseo shakllari (podés) chetda qoladi */
+function hzNoForm(g, a) {
+  if (/\s/.test(g) || /\s/.test(a) || !H.VERBS || HZAMB.has(g) || HZAMB.has(a) || g[0] !== a[0] || g.length < 4 || g === pPlain(a)) return false;
+  const F = pForms(a).filter(y => pN(y.f) === a); if (!F.length || new Set(F.map(y => y.v[0])).size > 1 || pForms(g).length) return false;
+  const st = F[0].v[0].slice(0, -2); if (g.startsWith(st) && /^[áéí]s$/.test(g.slice(st.length))) return false;
+  let k = 0; while (k < g.length && g[k] === a[k]) k++; return k >= 2 || st.slice(0, 2) === g.slice(0, 2);
+}
+function hzMore(given, a0, q) {
+  const g = pN(given), a = pN(a0), [x, y, same] = hzSpan(g.split(' '), a.split(' ')), b = s => '<b lang="es">' + esc(s) + '</b>', gl = (u, v) => !(/^(el|la)$/.test(u) && /^(el|la)$/.test(v)) && HZGL[u] && HZGL[v] && u !== v && tri(HZGL[u]) !== tri(HZGL[v]) ? hzT('gl', { x: b(u), t: esc(tri(HZGL[u])) }) : '';
+  if (/^(a|de) el$/.test(x) && /^(al|del)$/.test(y)) return hzT('cont', { x: b(x.replace(' ', ' + ')) });
+  if (/(^| )con (yo|mí|me|mi|tú|ti|te)( |$)/.test(g) && /(^| )con(migo|tigo)( |$)/.test(a)) return hzT('pmi');
+  if (/\bles? l[oa]s?\b/.test(g) && /\bse l[oa]s?\b/.test(a)) return hzT('lele');
+  const pq = x === 'qué' && /\bpor qué\b/.test(g), r = gl(g, a) || gl(pq ? 'por qué' : x, pq && y === 'eso' ? 'por eso' : y); if (r) return r;
+  const af = String(q || '').split('___')[1] || '', T = hzTen(g, af), U = hzTen(a, af);
+  if (T && U && T.t.length === 1 && !U.t.includes(T.t[0]) && T.p.some(p => U.p.includes(p)) && (!T.v || !U.v || T.v === U.v)) return hzT('tns', { x: b(g), t: '<i lang="es">' + esc(T.t[0]) + '</i>' });
+  if (hzNoForm(x, y)) return hzT('nof', { x: b(x) });
+  return same >= 3 && x && x.split(' ').length <= 3 && y.split(' ').length <= 4 ? hzT('part', { x: b(x) }) : '';
+}
+
+/* ---- o'qish va tinglash: variantli savolda birinchi xatodan keyin Lola joyini ko'rsatadi, yana bir urinish bor. Natijada birinchi javob qoladi, oxirgi savolda ikkinchi urinish yo'q ---- */
+Object.assign(HZT, {
+  rev: ['Javob matnda bor. O\'sha joyni yana bir o\'qing, keyin boshqa variantni tanlang.', 'Ответ есть в тексте. Перечитайте это место и выберите другой вариант.', 'The answer is in the text. Read that part again, then pick another option.'],
+  rno: ['Matnga yana bir qarang, keyin boshqa variantni tanlang.', 'Посмотрите ещё раз в текст и выберите другой вариант.', 'Look at the text again, then pick another option.'],
+  lis: ['Javob shu yerda aytiladi. Yana bir tinglang, keyin boshqa variantni tanlang.', 'Ответ звучит здесь. Послушайте ещё раз и выберите другой вариант.', 'The answer is said here. Listen again, then pick another option.'],
+  back: ['Savolga qaytish', 'Вернуться к вопросу', 'Back to the question']
+});
+let HZQ = null; // { id, qi, j: ikkinchi javob }
+const hzQWait = (id, qi) => !!HZQ && HZQ.id === id && HZQ.qi === qi && HZQ.j == null;
+const hzQTwo = (id, qi) => HZQ && HZQ.id === id && HZQ.qi === qi && HZQ.j != null ? HZQ.j : -1;
+const hzQOff = () => { HZQ = null; };
+function hzQMiss(id, qi, q, ok, left) { HZQ = !ok && left > 0 && q.o && q.o.length > 2 ? { id, qi } : null; if (HZQ) setTimeout(() => hzShow('.hz-qh'), 0); }
+function hzQPick(a, j) { if (HZQ && Array.isArray(a) && j !== a[1]) HZQ.j = j; }
+const hzQHint = (k, btn) => '<div class="hz-qh" role="status">' + hzCoach(HL, 'oylash', hzT(k), btn, 'hz-hint') + '</div>';
+const hzWhy = (ok, html) => ok ? '<p class="mut">' + html + '</p>' : hzCoach(HL, 'tushuntirish', html);
+/* telefonda matn savoldan ancha tepada: belgilangan joydan savolga qaytaradi */
+const hzQBackBtn = qi => '<button class="btn hz-back" data-a="hzQBack" data-x="' + qi + '">' + hzT('back') + ' ↓</button>';
+A.hzQBack = x => { REV = null; rScrollTo = 'rq' + Number(x); render(); };
 /* ---------- Personajlar: qiyin so'zlar, vaziyat dialoglari, mock natijasi. S.hz.w: [[so'z, tarjima, misol, xatolar, karta kaliti, misol tarjimasi], …] ---------- */
 /* so'zga xos eslab qolish usuli (artiklsiz, kichik harf) */
 const HZMN = (() => {
