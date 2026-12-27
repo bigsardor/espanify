@@ -294,10 +294,9 @@ function taskLabel(k, n) {
 function genToday() {
   const t = today(); if (!S.placed || S.gen[t]) return;
   const n = S.start ? diffD(S.start, t) : 0;
-  for (const [k, min] of dayBlocks(wday(t))) {
-    const [title, link] = taskLabel(k, n);
-    S.tasks.push({ id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: title, c: k, min, d: t, done: false, auto: 1, link });
-  }
+  const plain = k => taskLabel(k, n), bl = dayBlocks(wday(t));
+  for (const x of cuLesson(bl, plain) || bl.map(([k, min]) => ({ c: k, min, t: plain(k)[0], link: plain(k)[1] })))
+    S.tasks.push({ id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: x.t, c: x.c, min: x.min, d: t, done: false, auto: 1, link: x.link });
   S.gen[t] = 1;
   for (const k of Object.keys(S.gen)) if (diffD(k, t) > 60) delete S.gen[k];
   save();
@@ -305,11 +304,11 @@ function genToday() {
 
 /* ---------- navigatsiya ---------- */
 const NAV = [['home', 'Bosh sahifa'], ['learn', 'O\'rganish'], ['plan', 'Reja'], ['mock', 'Mocklar'], ['tracker', 'Treker'], ['board', window.TILMIRA_APP ? 'Natijam' : 'Reyting']];
-const ROUTES = { home: vHome, learn: vLearn, grammar: vGrammar, reading: vReading, listening: vListening, writing: vWriting, speaking: vSpeaking, vocab: vVocab, dict: vDict, plan: vPlan, mock: vMock, tracker: vTracker, board: vBoard, app: vApp, verbs: vVerbs, cloze: vCloze, errors: vErrors, daily: vDaily, audio: vAudio, course: vCourse, scenes: vScenes };
+const ROUTES = { home: vHome, learn: vLearn, grammar: vGrammar, reading: vReading, listening: vListening, writing: vWriting, speaking: vSpeaking, vocab: vVocab, dict: vDict, plan: vPlan, mock: vMock, tracker: vTracker, board: vBoard, app: vApp, verbs: vVerbs, cloze: vCloze, errors: vErrors, daily: vDaily, audio: vAudio, course: vCourse, scenes: vScenes, imtihon: vExam };
 function route() { const h = location.hash.slice(1).split('/')[0]; return ROUTES[h] ? h : 'home'; }
 function routeArg() { const p = location.hash.slice(1).split('/'); if (!ROUTES[p[0]]) return ''; try { return decodeURIComponent(p[1] || ''); } catch (e) { return ''; } }
 function navs(r) {
-  const cur = ['verbs', 'cloze', 'errors', 'daily', 'audio', 'course', 'scenes'].includes(r) || r === 'vocab' || r === 'dict' || r === 'grammar' || r === 'reading' || r === 'listening' || r === 'writing' || r === 'speaking' ? 'learn' : r;
+  const cur = ['verbs', 'cloze', 'errors', 'daily', 'audio', 'course', 'scenes'].includes(r) || r === 'vocab' || r === 'dict' || r === 'grammar' || r === 'reading' || r === 'listening' || r === 'writing' || r === 'speaking' ? 'learn' : r === 'imtihon' ? 'mock' : r;
   const a = (cls) => NAV.map(([k, l]) => '<a href="#' + k + '"' + (k === cur ? ' aria-current="page"' : '') + '>' + (cls ? I[k] : '') + '<span>' + (cls && k === 'home' ? 'Asosiy' : l) + '</span></a>').join('');
   $('#nav-top').innerHTML = a(false); $('#nav-bot').innerHTML = a(true);
 }
@@ -637,35 +636,32 @@ function taskRow(t, compact) {
 
 /* ---------- bosh sahifa ---------- */
 function vHome() {
-  const t = today(), tt = S.tasks.filter(x => x.d === t), done = tt.filter(x => x.done).length;
+  const t = today(), left = tdSteps().filter(x => !x.done).length;
   const ex = H.MOCKS.find(m => m.id === goalMock());
   const due = H.DECKS.reduce((a, d) => a + dueCount(d), 0) + wDueKeys().length;
-  const nd = nextDeck(), gr = gRecommend(), rc = rRecommend();
+  const gr = gRecommend(), rc = rRecommend(); // dars mavzusi kursdan keladi, bu yerda faqat chala qolgan ishlar
   const last = S.mocks.slice(-3).reverse();
   const wdays = []; for (let i = 6; i >= 0; i--) { const d = addD(t, -i); wdays.push('<span class="' + (S.days[d] ? 'on' : '') + '" title="' + fmtD(d) + '">' + WD[wday(d)] + '</span>'); }
   const ns = nextStep();
   return '<section class="hero band hhome"><div class="wrap"><div>'
     + '<h1>¡Hola, ' + esc(S.nick || 'amigo') + '!</h1>'
-    + '<p>Siz <b>' + LV[S.lvl] + '</b> darajasidasiz, maqsad — <b>' + LV[S.target] + '</b> (' + esc(GOALS[S.goal]) + '). Bugun ' + (tt.length - done) + ' ta vazifa qoldi.</p>'
+    + '<p>Siz <b>' + LV[S.lvl] + '</b> darajasidasiz, maqsad — <b>' + LV[S.target] + '</b> (' + esc(GOALS[S.goal]) + '). ' + (left ? 'Bugungi darsda ' + left + ' qadam qoldi.' : 'Bugungi dars tugadi.') + '</p>'
     + '<div class="stats"><div class="st"><b>' + curStreak() + '</b><span>kunlik streak</span></div><div class="st"><b>' + S.xp + '</b><span>jami XP</span></div><div class="st"><b>' + todayXP() + '/' + goalXP() + '</b><span>bugungi XP</span></div></div>'
     + '<div class="row" style="margin-top:18px"><a class="btn gold" href="#' + esc(ns[0]) + '">' + esc(ns[1]) + '</a><a class="btn ghost" style="color:#fff;border-color:rgba(255,255,255,.5)" href="#plan">Rejani ko\'rish</a></div><p class="sm" style="margin:10px 0 0">' + esc(ns[2]) + '</p>'
     + '</div><div class="path">' + pathSVG() + '</div></div></section>'
-    + cuHome()
     + '<section class="wrap band"><div class="grid g2">'
-    + '<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Bugungi vazifalar</h2><a class="sm" href="#tracker">Trekerga o\'tish</a></div>'
-    + (tt.length ? tt.map(x => taskRow(x, true)).join('') : '<div class="empty" style="margin-top:12px">Bugun vazifa yo\'q. Trekerdan qo\'shing.</div>') + '</div>'
+    + tdHome()
     + '<div class="card"><h2>Kunlik maqsad</h2>' + ring(todayXP(), goalXP(), 'Kunlik maqsad bajarilishi') + '<div><b>' + todayXP() + ' / ' + goalXP() + ' XP</b><p class="mut sm" style="margin:4px 0 0">Kartalar, testlar, mocklar va vazifalar XP beradi. Eng uzun streak: ' + S.st.best + ' kun.</p></div></div>'
     + '<div class="days" aria-label="So\'nggi 7 kun faolligi">' + wdays.join('') + '</div></div>'
     + '</div></section>'
     + '<section class="wrap" style="padding-bottom:20px"><div class="grid g3">'
-    + '<a class="deck" href="#daily" style="text-decoration:none"><span class="tag gold">' + (S.pr.dq.d === t ? 'Bugun bajarildi' : 'Har kuni') + '</span><h3>Kunlik 10 savol</h3><span class="mut sm">' + (S.pr.dq.d === t ? 'Natija: ' + S.pr.dq.ok + ' / ' + S.pr.dq.n + '. Ertaga yangi savollar.' : 'So\'z, fe\'l va eski xatolaringiz aralash, taxminan 5 daqiqa') + '</span></a>'
+    + (S.goal === 'multilevel' ? xmCard() : '')
     + (S.pr.e.length ? '<a class="deck" href="#errors" style="text-decoration:none"><span class="tag red">Xatolar daftari</span><h3>' + S.pr.e.length + ' ta savol</h3><span class="mut sm">' + (prDue().length ? prDue().length + ' tasini bugun qayta yeching' : 'Bugun takrorlash yo\'q') + '</span></a>' : '')
-    + '<a class="deck" href="#vocab" style="text-decoration:none"><span class="tag">' + esc(nd.lv) + '</span><h3>Lug\'at: ' + esc(nd.n) + '</h3><span class="mut sm">' + (due ? due + ' ta karta takrorlashni kutmoqda' : 'Yangi so\'zlarni o\'rganing') + '</span><div class="bar g"><i style="width:' + mastery(nd) + '%"></i></div></a>'
+    + (due ? '<a class="deck" href="#vocab" style="text-decoration:none"><span class="tag">Takrorlash</span><h3>' + due + ' ta karta kutmoqda</h3><span class="mut sm">Oldin yodlagan so\'zlaringizni unutmaslik uchun bugun qaytaring</span></a>' : '')
     + '<a class="deck" href="#audio" style="text-decoration:none"><span class="tag gold">Audio</span><h3>Qo\'lsiz audio dars</h3><span class="mut sm">Eshiting, ovoz chiqarib ayting, tekshiring. Yo\'lda ham bo\'ladi, 3 daqiqadan boshlab</span></a>'
     + (!S.lvl && !S.run && !S.mocks.length ? '' : '<a class="deck" href="#mock" style="text-decoration:none"><span class="tag red">Mock</span><h3>' + esc(ex ? ex.name : 'Mock') + '</h3><span class="mut sm">' + (S.run ? 'Tugallanmagan mock bor — davom eting' : 'Vaqt bilan to\'liq sinov') + '</span></a>')
-    + (gr ? '<a class="deck" href="#grammar/' + gr.id + '" style="text-decoration:none"><span class="tag gold">Grammatika · ' + GLV[gr.lv] + '</span><h3>' + esc(gr.t) + '</h3><span class="mut sm">' + (gr.hard ? 'Bu mavzu sizga qiyin bo\'lyapti — qoidani takrorlang va xatolar ustida ishlang' : 'Keyingi mavzu: qoida, misollar, mashqlar va yakuniy test') + '</span></a>'
-      : '<a class="deck" href="#learn" style="text-decoration:none"><span class="tag gold">Grammatika</span><h3>' + esc(gramTopic(S.start ? diffD(S.start, t) : 0)) + '</h3><span class="mut sm">Darajangizdagi mavzu (' + gramLevel() + ')</span></a>')
-    + (rc ? '<a class="deck" href="#reading/' + esc(rc.id) + '" style="text-decoration:none"><span class="tag">O\'qish · ' + GLV[rc.lv] + '</span><h3 lang="es">' + esc(rc.t) + '</h3><span class="mut sm">' + (rc.why === 'recPart' ? 'Boshlagan matningiz: savollarni yakunlang' : rc.why === 'recRe' ? 'Natija 80% dan past: qayta o\'qib ko\'ring' : esc(RGEN[rc.g][0]) + ' · ' + esc((RCN[rc.c] || [rc.c])[0]) + ' · taxminan ' + rMin(rc.lv, rc.wc) + ' daqiqa') + '</span></a>' : '')
+    + (gr && gr.hard ? '<a class="deck" href="#grammar/' + gr.id + '" style="text-decoration:none"><span class="tag gold">Grammatika · ' + GLV[gr.lv] + '</span><h3>' + esc(gr.t) + '</h3><span class="mut sm">Bu mavzu sizga qiyin bo\'lyapti: qoidani takrorlang va xatolar ustida ishlang</span></a>' : '')
+    + (rc && (rc.why === 'recPart' || rc.why === 'recRe') ? '<a class="deck" href="#reading/' + esc(rc.id) + '" style="text-decoration:none"><span class="tag">O\'qish · ' + GLV[rc.lv] + '</span><h3 lang="es">' + esc(rc.t) + '</h3><span class="mut sm">' + (rc.why === 'recPart' ? 'Boshlagan matningiz: savollarni yakunlang' : 'Natija 80% dan past: qayta o\'qib ko\'ring') + '</span></a>' : '')
     + '</div></section>'
     + '<section class="wrap band"><div class="grid g2"><div class="card"><h2>Ko\'nikmalar tahlili</h2>' + Object.keys(SK).map(k => skillRow(SK[k], S.sk[k])).join('') + '<p class="mut sm">' + (S.mocks.length ? 'Daraja testi va mock natijalari asosida yangilanadi.' : SKNOTE) + '</p></div>'
     + '<div class="card"><h2>So\'nggi mocklar</h2>' + (last.length ? last.map(m => { const e = H.MOCKS.find(x => x.id === m.ex); return '<div class="task" style="grid-template-columns:minmax(0,1fr) auto"><div><b>' + esc(e ? e.name : m.ex) + '</b><div class="mut sm">' + fmtD(m.at) + ' · ' + esc(m.label) + '</div></div><b>' + esc(m.total) + '</b></div>'; }).join('') : '<div class="empty">' + (S.lvl ? 'Hali mock topshirilmagan. Birinchisini sinab ko\'ring!' : 'Birinchi mockni A1 mavzularidan keyin topshirasiz.') + '</div>') + '</div></div></section>';
@@ -705,7 +701,7 @@ function vPlan() {
     + '<label class="f" for="p-daily">Kunlik vaqt (daqiqa)<input type="number" id="p-daily" min="10" max="180" step="5" value="' + S.daily + '"></label>'
     + '<label class="f" for="p-exam">' + (S.goal === 'cefr' ? 'Maqsad muddati' : 'Imtihon sanasi') + (pd.approx ? ' (taxminiy)' : '') + '<input type="date" id="p-exam" value="' + esc(pd.date) + '"></label>'
     + '<div class="row"><button class="btn" type="submit">Saqlash</button><button class="btn ghost" type="button" data-a="retest">Savolnoma va testni qayta topshirish</button></div></form></div></div></section>'
-    + '<section class="wrap" style="padding-bottom:10px"><h2>Haftalik jadval</h2><p class="mut">Har kuni trekerga avtomatik qo\'shiladi. Bugun — ' + WDL[td] + '.</p><div class="week">'
+    + '<section class="wrap" style="padding-bottom:10px"><h2>Haftalik jadval</h2><p class="mut">Har kungi dars shu jadvaldan tuziladi, mavzusi kurs yo\'lidagi bo\'limdan olinadi. Bugun — ' + WDL[td] + '.</p><div class="week">'
     + WDL.map((n, i) => '<div class="d"' + (i === td ? ' style="outline:3px solid var(--gold)"' : '') + '><b>' + n + '</b>' + dayBlocks(i).map(([k, m]) => '<div>' + (k === 'm' ? 'Mock imtihon' : k === 'x' ? 'Xatolar ustida ishlash' : CATS[k]) + ' · ' + m + ' daq</div>').join('') + '</div>').join('') + '</div></section>'
     + '<section class="wrap band"><h2>Grammatika yo\'l xaritasi</h2><div class="road">' + roadH + '</div></section>';
 }
@@ -910,7 +906,7 @@ function vMock() {
   }
   const hist = S.mocks.slice().reverse();
   return '<section class="wrap band"><h1>Mock imtihonlar</h1><p class="mut" style="max-width:70ch">Haqiqiy imtihon tuzilmasiga yaqin, vaqt bilan o\'tkaziladigan sinovlar. Natija imtihon shkalasiga aylantiriladi va ko\'nikmalar tahliliga qo\'shiladi.</p>'
-    + '<h2 style="margin-top:24px">Multilevel: to\'liq mocklar, B1–C1</h2>' + mCards(H.MOCKS.filter(e => e.full))
+    + '<h2 style="margin-top:24px">Multilevel: to\'liq mocklar, B1–C1</h2>' + mCards(H.MOCKS.filter(e => e.full)) + '<div class="grid g3" style="margin-top:14px">' + xmCard() + '</div>'
     + '<h2 style="margin-top:30px">DELE: to\'liq mocklar, A1–C2</h2>' + mCards(H.MOCKS.filter(e => e.lazy && !e.full)) + deleLinks()
     + '<h2 style="margin-top:30px">Boshqa imtihonlar va qisqa mocklar</h2>' + mCards(H.MOCKS.filter(e => !e.lazy))
     + '<h2 style="margin-top:30px">Natijalar tarixi</h2>' + (hist.length ? '<div class="scroll"><table><thead><tr><th>Sana</th><th>Imtihon</th><th>Natija</th><th>Baho</th></tr></thead><tbody>' + hist.map(m => { const e = exById(m.ex); return '<tr><td>' + fmtD(m.at) + '</td><td>' + esc(e ? e.name : m.ex) + '</td><td><b>' + esc(m.total) + '</b></td><td>' + esc(m.label) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="empty">Hali natija yo\'q.</div>') + '</section>';
@@ -3880,7 +3876,8 @@ const prDue = () => { const d = today(); return prs().e.filter(x => x.d <= d); }
 
 /* bajarilgan mashq bugungi rejadagi vazifani o'zi belgilaydi */
 function tAuto(c) {
-  const t = S.tasks.find(x => x.d === today() && x.c === c && x.auto && !x.done); if (!t) return;
+  const op = S.tasks.filter(x => x.d === today() && x.auto && !x.done), h = location.hash.slice(1);
+  const t = op.find(x => x.link === h && (x.c === c || x.c === 'x')) || op.find(x => x.c === c); if (!t) return;
   t.done = true; if (!t.xpd) { t.xpd = 1; addXP(5 + Math.round((Number(t.min) || 0) / 2), 'rejadagi vazifa bajarildi'); }
   saveSoon();
 }
@@ -4173,12 +4170,11 @@ function rpLocal() {
 
 /* bosh sahifa: bitta bosishda keyingi ish */
 function nextStep() {
-  const t = S.tasks.find(x => x.d === today() && !x.done && x.link);
   if (S.run) return ['mock', 'Mockni davom ettirish', (exById(S.run.ex) || {}).name || ''];
-  if (t) return [t.link, 'Boshlash: ' + String(CATS[t.c] || 'vazifa').toLowerCase(), t.t.replace(/^[^:]+:\s*/, '') + ' · ' + (Number(t.min) || 0) + ' daqiqa'];
-  const cu = prs().dq.d === today() ? cuNow() : null;
-  if (cu) return ['course/' + cu.id.toLowerCase(), 'Kursni davom ettirish', 'Bugungi reja bajarildi. Keyingisi: ' + cu.t[1]];
-  return prs().dq.d === today() ? ['learn', 'Yana mashq qilish', 'Bugungi reja bajarildi. ¡Buen trabajo!'] : ['daily', 'Kunlik 10 savol', 'So\'z, fe\'l va eski xatolar, taxminan 5 daqiqa'];
+  const st = tdSteps(), x = tdNext(st), n = st.filter(y => y.done).length;
+  if (x) return [x.h, n ? 'Bugungi darsni davom ettirish' : 'Bugungi darsni boshlash', (n + 1) + ' / ' + st.length + '-qadam. ' + x.t + ' · ' + x.min + ' daqiqa'];
+  const cu = cuNow();
+  return cu ? ['course/' + cu.id.toLowerCase(), 'Kursni davom ettirish', 'Bugungi dars tugadi. ¡Buen trabajo! Istasangiz, kursda oldinga yuring: ' + cu.t[1]] : ['learn', 'Yana mashq qilish', 'Bugungi dars tugadi. ¡Buen trabajo!'];
 }
 
 Object.assign(A, {
@@ -4396,6 +4392,7 @@ const CUL = {
   qes: ['Bu so\'z nimani bildiradi?', 'Что значит это слово?', 'What does this word mean?'], qtr: ['Ispanchasini tanlang', 'Выберите испанский вариант', 'Choose the Spanish word'],
   good: ['Bo\'lim o\'tildi!', 'Раздел пройден!', 'Unit passed!'], bad: ['Yana ozgina mashq kerak', 'Нужно ещё немного практики', 'A little more practice needed'], badT: ['O\'tish uchun 80% kerak. Pastdagi xatolarni ko\'rib chiqing va qayta topshiring: savollar har safar yangilanadi.', 'Для зачёта нужно 80%. Разберите ошибки ниже и попробуйте ещё раз: вопросы каждый раз новые.', 'You need 80% to pass. Look at the mistakes below and try again: the questions change every time.'], miss: ['Xatolar', 'Ошибки', 'Mistakes'], again: ['Qayta topshirish', 'Пройти ещё раз', 'Try again'], nextU: ['Keyingi bo\'lim', 'Следующий раздел', 'Next unit'], back: ['Bo\'limga qaytish', 'К разделу', 'Back to the unit'],
   lvDone: ['Bu darajaning hamma bo\'limi o\'tildi. ¡Enhorabuena!', 'Все разделы этого уровня пройдены. ¡Enhorabuena!', 'You have passed every unit of this level. ¡Enhorabuena!'], load: ['Yuklanmoqda…', 'Загрузка…', 'Loading…'], err: ['Yuklab bo\'lmadi. Internetni tekshiring.', 'Не удалось загрузить. Проверьте интернет.', 'Could not load. Check your connection.'], retry: ['Qayta urinish', 'Повторить', 'Try again'],
+  today: ['Bugungi dars', 'Урок на сегодня', 'Today\'s lesson'], todayD: ['Bugungi dars tugadi. ¡Buen trabajo!', 'Урок на сегодня пройден. ¡Buen trabajo!', 'Today\'s lesson is done. ¡Buen trabajo!'], ten: ['Kunlik 10 savol', '10 вопросов дня', 'Daily 10 questions'],
   scenes: ['Vaziyatlar', 'Ситуации', 'Situations'], slead: ['Qahvaxona, shifokor, ish suhbati: suhbatdosh gapiradi, siz ispancha javob berasiz. Internet va AI kerak emas, har bir xato javobga izoh bor.', 'Кафе, врач, собеседование: собеседник говорит, а вы отвечаете по-испански. ИИ не нужен, к каждому неверному ответу есть объяснение.', 'A café, the doctor, a job interview: the other person speaks and you answer in Spanish. No AI needed, and every wrong answer is explained.'],
   turns: ['ta javob', 'ответов', 'replies'], your: ['Vazifangiz', 'Ваша задача', 'Your task'], start: ['Boshlash', 'Начать', 'Start'], mode: ['Qanday javob berasiz?', 'Как будете отвечать?', 'How will you answer?'], pick: ['Tanlayman', 'Выберу вариант', 'Choose an answer'], own: ['O\'z so\'zim bilan', 'Своими словами', 'In my own words'], pickN: ['Uchta javobdan mosini tanlaysiz.', 'Выбираете подходящий из трёх ответов.', 'You choose the best of three answers.'], ownN: ['Javobni o\'zingiz yozasiz yoki aytasiz. Keyin namuna bilan solishtirasiz.', 'Пишете или произносите ответ, затем сравниваете с образцом.', 'You type or say the answer, then compare it with a model.'],
   tr: ['Tarjima', 'Перевод', 'Translation'], model: ['Namuna', 'Образец', 'Model answer'], yourA: ['Javobingiz', 'Ваш ответ', 'Your answer'], send: ['Javob berish', 'Ответить', 'Reply'], show: ['Namunani ko\'rsatish', 'Показать образец', 'Show the model'], tryA: ['Yana urinib ko\'ring', 'Попробуйте ещё раз', 'Try again'], hitN: ['Fikr yetib bordi. Namuna bilan solishtiring.', 'Мысль понятна. Сравните с образцом.', 'Your message comes across. Compare it with the model.'], missN: ['Asosiy so\'z topilmadi. Vazifani qayta o\'qing yoki namunani oching.', 'Не нашлось ключевого слова. Перечитайте задачу или откройте образец.', 'A key word is missing. Read the task again or open the model.'], sayIt: ['Aytib berish', 'Сказать вслух', 'Say it aloud'],
@@ -4493,17 +4490,60 @@ function cuDeck(id) {
   const by = new Map(rows.map(r => [wEs(r).toLowerCase(), r])), rs2 = u.ws.map(w => by.get(w.toLowerCase())).filter(Boolean); if (!rs2.length) return null;
   return Object.assign(wMkDeck(id, tri(u.t.slice(1)), u.t[0], u.lv, rs2), { back: cuHref(u), bl: tri(u.t.slice(1)) });
 }
+/* Bugungi dars: kunlik reja bloklari mazmunni kursning hozirgi bo'limidan oladi.
+   blocks: [[ko'nikma, daqiqa]…] → [{c, min, t, link}]; kurs tugagan bo'lsa null */
+const TDK = { v: ['w'], g: ['g'], l: ['l'], r: ['r'], w: ['wr'], s: ['s', 'c'] }, TDC = { w: 'v', g: 'g', l: 'l', r: 'r', c: 's', wr: 'w', s: 's', k: 'k' };
+function cuLesson(blocks, plain) {
+  const u = cuNow(); if (!u) return null;
+  const used = new Set(), next = CUNITS.slice(CUNITS.indexOf(u) + 1).filter(x => x.lv === u.lv && !cuDone(x));
+  const open = x => { const st = cuSteps(x).filter(y => !y.done && !used.has(x.id + y.k + y.id)); return st.filter(y => !y.late).concat(st.filter(y => y.late)); };
+  const make = (x, y) => {
+    used.add(x.id + y.k + y.id); const n = tri1(x.t);
+    const t = { w: 'Lug\'at: «' + n + '» so\'zlari', g: 'Grammatika: ' + cuName(H.GCAT[x.lv], y.id, 1), l: 'Tinglash: «' + y.t + '»', r: 'O\'qish: «' + y.t + '»', c: 'Vaziyat: «' + y.t + '»', wr: 'Yozish: «' + y.t + '»', s: 'Gapirish: «' + y.t + '»', k: 'Bo\'lim tekshiruvi: «' + n + '»' }[y.k];
+    return { c: TDC[y.k], t, link: y.h || 'course/' + x.id.toLowerCase() };
+  };
+  const own = (x, ks) => { const y = open(x).find(z => ks.includes(z.k)); return y ? make(x, y) : null; };
+  const ahead = ks => { for (const x of next) { const y = own(x, ks); if (y) return y; } return null; };
+  const seen = {};
+  return blocks.map(([k, min]) => {
+    const again = seen[k]; seen[k] = 1; let y = null;
+    if (k === 'v') { const due = wDueKeys().length; y = own(u, ['w']) || (due >= 8 ? { c: 'v', t: 'Lug\'at: ' + due + ' ta so\'zni takrorlash', link: 'vocab' } : ahead(['w'])); }
+    else if (k === 'x') { const o = open(u); if (o.length && o[0].k === 'k') y = make(u, o[0]); }
+    else if (TDK[k]) {
+      y = own(u, TDK[k]);
+      if (!y && !(k === 's' && (again || S.worry === 'speak'))) y = own(u, ['g', 'l', 'r', 'c', 'wr', 's']) || own(u, ['k']) || ahead(TDK[k]);
+    }
+    if (!y) { const [t, link] = plain(k); y = { c: k, t, link }; }
+    return Object.assign(y, { min });
+  });
+}
+const tri1 = t => t[1]; // reja o'zbekcha
+/* bugungi dars qadamlari: rejadagi vazifalar, oxirida kunlik 10 savol */
+const tdSteps = () => S.tasks.filter(x => x.d === today() && x.auto && x.link).map(x => ({ h: x.link, c: x.c, t: x.t, min: Number(x.min) || 0, done: !!x.done })).concat({ h: 'daily', c: 'q', t: 'Kunlik 10 savol', min: 5, done: S.pr.dq.d === today() });
+const tdNext = st => st.find(x => !x.done) || null;
+/* dars qadami ochilgan sahifada: nechanchi qadam va tugagach keyingisi */
+function tdStrip(r) {
+  const h = location.hash.slice(1), st = tdSteps(), kind = { vocab: 'v', mock: 'm', errors: 'x' }[r], me = r === 'vocab' && VS && /^c:/.test(VS.d.id) ? st.find(x => x.h === 'course/' + VS.d.id.slice(2).toLowerCase()) : st.find(x => x.h === h && !x.done) || st.find(x => x.h === h) || (kind && st.find(x => x.c === kind));
+  if (!me || r === 'home' || (r === 'mock' && S.run) || (r === 'scenes' && SC && SC.s.id === routeArg() && !SC.done)) return '';
+  const n = st.filter(x => x.done).length, nx = me.done ? tdNext(st) : null;
+  return '<div class="wrap custrip" lang="' + S.glang + '"><a href="#home">← ' + cul('today') + ': ' + n + ' / ' + st.length + '</a>' + (nx ? '<a class="btn sm gold" href="#' + esc(nx.h) + '">' + cul('next') + ': ' + (nx.c === 'q' ? cul('ten') : nx.c === 'm' ? 'Mock' : nx.c === 'x' ? cul('miss') : cul({ v: 'w', w: 'wr' }[nx.c] || nx.c)) + '</a>' : n === st.length ? '<b>' + cul('todayD') + '</b>' : '') + '</div>';
+}
 /* akademiya sahifasida kursga qaytish va keyingi qadam */
 function cuStrip(r) {
+  const td = tdStrip(r); if (td) return td;
   const k = { grammar: 'g', listening: 'l', reading: 'r', writing: 'wr', speaking: 's', scenes: 'c' }[r], id = k && routeArg(); if (!id || (r === 'scenes' && SC && SC.s.id === id)) return '';
   const u = CUNITS.find(x => k === 'g' || k === 'wr' || k === 's' ? x[k].includes(id) : (k === 'c' ? x.sc : x[k]) === id); if (!u) return '';
   const me = cuSteps(u).find(x => x.k === k && x.id === id), nx = me && me.done ? cuNext(u) : null;
   return '<div class="wrap custrip" lang="' + S.glang + '"><a href="' + cuHref(u) + '">← ' + cul('course') + ': ' + u.lv + ', ' + cuN(u).toLowerCase() + '</a>' + (nx ? '<a class="btn sm gold" href="' + (nx.h ? '#' + nx.h : cuHref(u)) + '">' + cul('next') + ': ' + cul(nx.k) + '</a>' : '') + '</div>';
 }
-function cuHome() {
-  const u = cuNow(); if (!u) return '';
-  const st = cuSteps(u), n = st.filter(x => x.done).length, nx = cuNext(u);
-  return '<section class="wrap" style="padding-top:22px"><a class="cuhome" href="' + cuHref(u) + '"><span class="cunum">' + u.n + '</span><span class="cuh"><span class="sm">Kurs yo\'li · ' + u.lv + ', ' + u.n + '-bo\'lim</span><b lang="es">' + esc(u.t[0]) + '</b><span class="sm">Keyingi qadam: ' + CUL[nx.k][0].toLowerCase() + ' · ' + n + ' / ' + st.length + ' qadam</span><span class="bar g"><i style="width:' + Math.round(n / st.length * 100) + '%"></i></span></span><span class="btn sm" aria-hidden="true">Davom etish</span></a></section>';
+/* bosh sahifadagi yagona dars kartochkasi */
+function tdHome() {
+  const u = cuNow(), st = tdSteps(), n = st.filter(x => x.done).length, dq = st[st.length - 1];
+  const cs = u ? cuSteps(u) : [], k = cs.filter(x => x.done).length, own = S.tasks.filter(x => x.d === today());
+  return '<div class="card" id="today"><div class="tdhead"><h2>Bugungi dars</h2><span class="mut sm">' + n + ' / ' + st.length + ' qadam</span></div>'
+    + (u ? '<a class="tdcu" href="' + cuHref(u) + '"><span class="sm">Kurs yo\'li · ' + u.lv + ', ' + u.n + '-bo\'lim · ' + k + ' / ' + cs.length + '</span><b lang="es">' + esc(u.t[0]) + '</b><span class="bar g"><i style="width:' + Math.round(k / cs.length * 100) + '%"></i></span></a>' : '')
+    + own.map(x => taskRow(x, true)).join('')
+    + '<div class="task' + (dq.done ? ' done' : '') + '"><span class="chk" aria-hidden="true">' + I.check + '</span><div><div class="tt">Kunlik 10 savol</div><div class="mut sm">' + (dq.done ? 'Natija: ' + S.pr.dq.ok + ' / ' + S.pr.dq.n : 'So\'z, fe\'l va eski xatolar · 5 daqiqa') + '</div></div>' + '<div class="row">' + (dq.done ? '' : '<a class="btn sm ghost" href="#daily">Boshlash</a>') + '</div>' + '</div></div>';
 }
 /* tekshiruv: 6 ta so'z, 6 ta qoida */
 let CK = null;
@@ -4535,6 +4575,7 @@ function ckType(v) {
 function ckEnd() {
   const pct = Math.round(CK.ok / CK.q.length * 100), r = S.pr.cu[CK.u.id] || (S.pr.cu[CK.u.id] = { p: 0, sk: [] }), first = r.p < 80 && pct >= 80;
   CK.done = true; CK.pct = pct; r.p = Math.max(r.p, pct); if (first) { r.d = today(); addXP(30, 'kurs bo\'limi o\'tildi'); }
+  if (pct >= 80) tAuto('k');
   save();
 }
 const ckText = x => typeof x === 'string' ? '<span lang="es">' + esc(x) + '</span>' : esc(tri(x));
@@ -4719,6 +4760,63 @@ document.addEventListener('keydown', e => {
 });
 window.addEventListener('hashchange', () => { if (CK && (route() !== 'course' || cuBy(routeArg()) !== CK.u)) CK = null; if (SC && (route() !== 'scenes' || routeArg() !== SC.s.id)) { if (SPM) spLeave(); SC = null; } });
 /* /CU-ENGINE */
+
+/* XM-ENGINE */
+/* ---------- Multilevel imtihoni haqida: sana, to'lov, ball ----------
+   Yangi sessiya e'lon qilinsa XM ni yangilang va har bir faktni rasmiy manbadan tekshiring (chk = tekshirilgan kun). */
+const XM = {
+  chk: '2026-12-27', regA: '2026-12-22', regB: '2027-03-24', pay: '2027-03-25', a: '2027-04-10', b: '2027-04-30', fee: 594000,
+  post: 'https://t.me/BaholashUz/12555', law: 'https://lex.uz/docs/-5863626', law411: 'https://lex.uz/docs/-8362485', apply: 'https://my.gov.uz/uz/service/559', ch: 'https://t.me/BaholashUz'
+};
+const xmRange = (a, b) => parse(a).getMonth() === parse(b).getMonth() ? parse(a).getDate() + '–' + fmtD(b) : fmtD(a) + ' – ' + fmtD(b);
+const xmSum = n => String(n).replace(/\B(?=(\d{3})+$)/g, ' ') + ' so\'m';
+/* hozirgi holat: ro'yxat → to'lov → kutish → imtihon → o'tdi */
+function xmState(t = today()) {
+  const n = d => diffD(t, d);
+  if (t < XM.regA) return { k: 'soon', tag: 'Kutilmoqda', t: 'Ro\'yxatdan o\'tish ' + fmtD(XM.regA) + ' kuni boshlanadi' };
+  if (t <= XM.regB) return { k: 'reg', tag: 'Ro\'yxat ochiq', t: n(XM.regB) ? 'Ro\'yxatdan o\'tishga ' + n(XM.regB) + ' kun qoldi' : 'Ro\'yxatdan o\'tishning oxirgi kuni' };
+  if (t <= XM.pay) return { k: 'pay', tag: 'To\'lov', t: 'Ro\'yxat yopildi, to\'lovning oxirgi kuni ' + fmtD(XM.pay) };
+  if (t < XM.a) return { k: 'wait', tag: 'Ro\'yxat yopildi', t: 'Imtihonlar boshlanishiga ' + n(XM.a) + ' kun qoldi' };
+  if (t <= XM.b) return { k: 'now', tag: 'Imtihonlar ketmoqda', t: 'O\'z kuningizni my.gov.uz dagi arizangizdan tekshiring' };
+  return { k: 'past', tag: 'Sessiya o\'tdi', t: 'Keyingi sana hali bu sahifaga kiritilmagan. Agentlik kanalidagi e\'lonni kuzating' };
+}
+const xmOut = (u, t, c) => '<a' + (c ? ' class="' + c + '"' : '') + ' href="' + u + '" target="_blank" rel="noopener noreferrer">' + t + '</a>';
+/* bosh sahifa va mock sahifasidagi kartochka */
+function xmCard() {
+  const s = xmState();
+  return '<a class="deck" id="xm-card" href="#imtihon" style="text-decoration:none"><span class="tag' + (s.k === 'reg' ? ' gold' : '') + '">Imtihon · ' + s.tag + '</span><h3>' + (s.k === 'past' ? 'Multilevel: sana, to\'lov va ballar' : 'Ispancha Multilevel: ' + xmRange(XM.a, XM.b)) + '</h3><span class="mut sm">' + s.t + '. Sana, to\'lov va ballar shu yerda.</span></a>';
+}
+function vExam() {
+  const s = xmState(), past = s.k === 'past', pd = planDate(), set = pd.date === XM.a;
+  const st = (n, l) => '<div class="xmst"><span class="mut sm">' + l + '</span><b>' + n + '</b></div>';
+  const row = (a, b) => '<tr><th scope="row">' + a + '</th><td>' + b + '</td></tr>';
+  const half = XM.fee / 2, q = XM.fee / 4, n = H.MOCKS.filter(e => e.full).length;
+  return '<section class="wrap band xm"><div class="crumb"><a href="#mock">Mocklar</a><span aria-hidden="true">/</span><span>Imtihon haqida</span></div>'
+    + '<h1>Ispan tilidan Multilevel imtihoni</h1><p class="mut" style="max-width:70ch">Davlatning chet tili bo\'yicha milliy sertifikati. Ispan tili 2026-yil 1-sentabrdan ko\'p darajali formatda olinadi: bitta imtihon topshirasiz, ballingizga qarab B1, B2 yoki C1 beriladi.</p>'
+    + '<div class="card xmtop"><div class="row" style="justify-content:space-between"><span class="tag' + (s.k === 'reg' ? ' gold' : '') + '">' + s.tag + '</span><span class="mut sm">Tekshirilgan sana: ' + parse(XM.chk).getFullYear() + '-yil ' + fmtD(XM.chk) + '</span></div><h2>' + s.t + '</h2>'
+    + '<div class="xmsts">' + st(xmRange(XM.a, XM.b), (past ? 'Oxirgi' : 'Yaqin') + ' imtihon, ' + parse(XM.a).getFullYear() + '-yil') + st(xmRange(XM.regA, XM.regB), 'Ro\'yxatdan o\'tish') + st(fmtD(XM.pay) + 'gacha', 'To\'lov') + st(xmSum(XM.fee), 'my.gov.uz orqali narxi') + '</div>'
+    + '<div class="row" style="margin-top:16px">' + (s.k === 'reg' ? xmOut(XM.apply, 'my.gov.uz da ro\'yxatdan o\'tish', 'btn') : '')
+    + (past ? xmOut(XM.ch, 'Yangi sanani kuzatish', 'btn') : set ? '<a class="btn ghost" href="#plan">Rejangizda: ' + fmtD(XM.a) + '</a>' : '<button class="btn ghost" data-a="xmSet">Sanani rejamga qo\'shish</button>') + '</div>'
+    + '<p class="mut sm" style="margin:14px 0 0">Imtihon qog\'ozda olinadi. Aniq kuningiz ro\'yxat yopilgach belgilanadi va imtihondan kamida 3 kun oldin e\'lon qilinadi. O\'rinlar soni cheklanmagan. Agentlik sanalar o\'zgarishi mumkinligini aytgan. Manba: ' + xmOut(XM.post, 'agentlikning rasmiy jadvali') + '.</p></div>'
+    + '<div class="xmg"><div class="card"><h2>Ballar va darajalar</h2><div class="scroll"><table><thead><tr><th>Ball (75 dan)</th><th>Natija</th></tr></thead><tbody>' + row('65–75', '<b>C1</b>') + row('51–64', '<b>B2</b>') + row('38–50', '<b>B1</b>') + row('0–37', 'Sertifikat berilmaydi') + '</tbody></table></div>'
+    + '<p class="mut sm">C2 bu imtihonda yo\'q. Jadval o\'quv markazlari saytlaridan olindi: uni agentlik tasdiqlaydi, lekin ispan tili uchun alohida rasmiy nusxasini topa olmadik.</p></div>'
+    + '<div class="card"><h2>Imtihon tuzilishi</h2><div class="scroll"><table><thead><tr><th>Bo\'lim</th><th>Topshiriq</th><th>Vaqt</th></tr></thead><tbody>'
+    + [['Tinglash', '35 ta', 45], ['O\'qish', '35 ta', 60], ['Yozish', '2 ta: 100–150 va 200–250 so\'z', 60], ['Gapirish', '3 turdagi', 15]].map(x => '<tr><th scope="row">' + x[0] + '</th><td>' + x[1] + '</td><td class="nw">' + x[2] + ' daq</td></tr>').join('') + '</tbody></table></div>'
+    + '<p class="mut sm">Jami 180 daqiqa. Manba: ' + xmOut(XM.law, '73-son qaror, 25 va 27-bandlar') + '. Bizning mocklar ham shu hajmda. Ularda savol turlari ingliz tili Multilevel namunasidan olingan, haqiqiy ispancha variant farq qilishi mumkin.</p></div>'
+    + '<div class="card"><h2>To\'lov va chegirmalar</h2><p>Narxi bazaviy hisoblash miqdorining 1,5 barobari, portal orqali 10% kam: hozir <b>' + xmSum(XM.fee) + '</b>. Narx ariza topshirilgan kundagi miqdor bo\'yicha hisoblanadi.</p><div class="scroll"><table><thead><tr><th>Kimlar</th><th>Chegirma</th><th>To\'laydi</th></tr></thead><tbody>'
+    + '<tr><td>«Davlat ta\'minotidagi oila» a\'zolari</td><td>75%</td><td class="nw"><b>' + xmSum(q) + '</b></td></tr><tr><td>«Kambag\'al oila» a\'zolari, I–II guruh nogironligi bo\'lganlar, nogironligi bo\'lgan bolalar, davlat tibbiyot muassasasi xodimlari, pedagoglar</td><td>50%</td><td class="nw"><b>' + xmSum(half) + '</b></td></tr></tbody></table></div>'
+    + '<p class="mut sm">Chegirmali summalarni biz hisobladik, yakuniy raqamni portal ko\'rsatadi. Kechiksangiz yoki uzrsiz kelmasangiz, pul qaytarilmaydi. Manba: ' + xmOut(XM.law, '73-son qaror, 10, 10¹ va 18-bandlar') + '.</p></div>'
+    + '<div class="card"><h2>Qanday topshiriladi</h2><ol class="xmol"><li>' + xmOut(XM.apply, 'my.gov.uz xizmati') + 'ga kiring, ispan tili va o\'zingizga qulay hududni tanlang. Qo\'shimcha hujjat so\'ralmaydi.</li><li>To\'lovni kechiktirmang: ' + fmtD(XM.pay) + 'gacha.</li><li>Imtihondan 3 kun oldin portalda kun va joyni tekshiring.</li><li>Pasport, ID-karta yoki tug\'ilganlik guvohnomasining <b>aslini</b> oling. Kechikkanlar kiritilmaydi.</li><li>Telefon, lug\'at va shpargalka bilan kirmang: imtihondan chetlashtiriladi.</li></ol></div>'
+    + '<div class="card"><h2>Natija va sertifikat</h2><ul class="xmol"><li>Qaror bo\'yicha natijalar test sinovlari tugagach bir hafta ichida e\'lon qilinadi.</li><li>Sertifikat QR-kod bilan elektron keladi va <b>2 yil</b> amal qiladi.</li><li>O\'ta olmasangiz, imtihon kunidan boshlab 3 ish kunida portal orqali apellyatsiya bera olasiz. U ikki haftada ko\'riladi.</li><li>Kasallik, xizmat safari yoki yaqin insonning vafoti sabab kelolmasangiz, imtihondan keyin 3 kun ichida hujjat bilan murojaat qiling: keyingi imtihonga bepul kirasiz yoki pul qaytadi.</li><li>Bir oyda faqat bitta chet tilidan topshirish mumkin.</li></ul></div>'
+    + '<div class="card"><h2>Tayyorgarlik</h2><p>Espanify\'da ' + n + ' ta to\'liq ispancha mock bor: 4 bo\'lim, 180 daqiqa, 75 ballik taxminiy natija. Birinchisini hozir ishlasangiz, qaysi bo\'limga ko\'proq vaqt kerakligi ko\'rinadi.</p><div class="row"><a class="btn" href="#mock">Mocklarni ochish</a><a class="btn ghost" href="#plan">Rejani ko\'rish</a></div></div></div>'
+    + '<div class="card" style="margin-top:18px"><h2>Rasmiy manbalar</h2><ul class="mlinks"><li>' + xmOut(XM.post, '2027-yil 1-yarmi jadvali, agentlikning Telegram kanali') + '</li><li>' + xmOut(XM.law, 'Vazirlar Mahkamasining 73-son qarori: tartib, to\'lov, apellyatsiya') + '</li><li>' + xmOut(XM.law411, '411-son qaror: ispan va yana 10 ta til Multilevel\'ga o\'tishi') + '</li><li>' + xmOut(XM.apply, 'my.gov.uz: ariza topshirish') + '</li></ul>'
+    + '<p class="mut sm">Savollar uchun: agentlik <a href="tel:1195">1195</a>, portal <a href="tel:1242">1242</a>. Espanify bu agentlik bilan bog\'liq emas. Pul to\'lashdan oldin sana va narxni my.gov.uz da qayta tekshiring.</p></div></section>';
+}
+Object.assign(A, {
+  // aniq kun hali noma'lum: sessiyaning birinchi kuni taxminiy muddat bo'ladi
+  xmSet: () => { S.exam = ''; S.examApprox = XM.a; save(); render(); toast('Rejaga qo\'shildi: ' + fmtD(XM.a) + '. Aniq kun chiqqach, Reja sahifasida almashtiring.'); }
+});
+/* /XM-ENGINE */
 
 /* APP-ENGINE */
 /* ---------- Ilova sahifasi: o'rnatish, versiya, progressni ko'chirish ---------- */
