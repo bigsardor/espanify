@@ -47,12 +47,13 @@ const I = {
 
 /* ---------- holat (state) ---------- */
 const KEY = 'hablify.v1';
-const DEF = () => ({ v: 1, nick: '', placed: false, lvl: 0, target: 3, goal: 'multilevel', exam: '', daily: 30, sk: {}, start: '', xp: 0, days: {}, st: { cur: 0, best: 0, last: '' }, wk: { k: '', xp: 0 }, cards: {}, tasks: [], gen: {}, mocks: [], run: null, best: {}, upd: 0, survey: {}, lvs: [], lu: null, weak: '', worry: '', examApprox: '', gr: {}, glang: 'uz', glast: '', rd: {}, rk: {}, ls: {}, wa: {}, wak: {}, sa: {}, sak: {}, sh: [], sdr: [], rb: [], rw: [], rlast: '', pr: {}, hz: {} });
+const DEF = () => ({ v: 1, nick: '', placed: false, lvl: 0, target: 3, goal: 'multilevel', exam: '', daily: 30, sk: {}, start: '', xp: 0, days: {}, st: { cur: 0, best: 0, last: '' }, wk: { k: '', xp: 0 }, cards: {}, tasks: [], gen: {}, mocks: [], mu: [], run: null, best: {}, upd: 0, survey: {}, lvs: [], lu: null, weak: '', worry: '', examApprox: '', gr: {}, glang: 'uz', glast: '', rd: {}, rk: {}, ls: {}, wa: {}, wak: {}, sa: {}, sak: {}, sh: [], sdr: [], rb: [], rw: [], rlast: '', pr: {}, hz: {} });
 function fix(o) {
   const d = DEF(); const s = Object.assign(d, o && typeof o === 'object' ? o : {});
   for (const k of ['sk', 'days', 'cards', 'gen', 'best', 'survey', 'gr', 'rd', 'rk', 'ls', 'wa', 'wak', 'sa', 'sak']) if (!s[k] || typeof s[k] !== 'object' || Array.isArray(s[k])) s[k] = {};
-  for (const k of ['tasks', 'mocks', 'rb', 'rw', 'sh', 'sdr']) if (!Array.isArray(s[k])) s[k] = [];
+  for (const k of ['tasks', 'mocks', 'mu', 'rb', 'rw', 'sh', 'sdr']) if (!Array.isArray(s[k])) s[k] = [];
   s.rb = s.rb.filter(x => typeof x === 'string');
+  s.mu = s.mu.filter(x => x && Number.isFinite(x.t) && /^\d{4}-\d\d-\d\d$/.test(x.d)); // boshlangan mocklar (chegara uchun)
   s.sh = s.sh.filter(x => x && typeof x.id === 'string' && x.d);
   s.sdr = s.sdr.filter(x => x && typeof x.e === 'string' && x.e);
   s.rw = s.rw.filter(x => x && typeof x === 'object' && typeof x.w === 'string' && x.w.trim());
@@ -222,6 +223,7 @@ async function initCloud() {
     if (!db || !user) return;
     const id = await user.id(); if (!id) return;
     DB = db; USER = user; UID = id;
+    user.isOwner().then(o => { if (o) { MQOWN = true; if (route() === 'mock' && S.placed && !S.run) render(); } }).catch(() => {});
     try {
       const snap = await DB.doc('data/users/' + UID + '/state').get();
       if (snap && snap.exists) {
@@ -261,7 +263,7 @@ function weights() {
 }
 const DAYPLAN = [['v', 'g', 'l'], ['v', 'r', 'w'], ['v', 'g', 's'], ['v', 'l', 'r'], ['v', 'g', 'w'], ['m'], ['rev']];
 function dayBlocks(i) {
-  const p = !S.lvl && DAYPLAN[i][0] === 'm' ? ['v', 'g', 'l'] : DAYPLAN[i], w = weights(); // A0 da mock hali erta
+  const q = mqSt(), p = DAYPLAN[i][0] === 'm' && (!S.lvl || !q.ok && (q.who === 'guest' || i === wday(today()))) ? ['v', 'g', 'l'] : DAYPLAN[i], w = weights(); // A0 da mock hali erta; mock chegarasi tugagan bo'lsa ham oddiy dars
   if (p[0] === 'm') return [['m', S.daily]];
   if (p[0] === 'rev') return [['v', round5(S.daily * 0.6)], ['x', round5(S.daily * 0.4)]];
   const extra = S.worry === 'speak' && !p.includes('s') ? 5 : 0;
@@ -899,10 +901,10 @@ function vMock() {
     return '<section class="wrap band"><button class="btn sm ghost" data-a="mBack">← Barcha mocklar</button><h1 style="margin-top:16px">' + esc(e.name) + '</h1><p style="max-width:70ch">' + esc(e.about) + '</p>'
       + '<div class="grid g3" style="margin-top:16px">' + e.secs.map((s, i) => '<div class="card"><span class="tag">' + (i + 1) + '-bo\'lim</span><h3 style="margin-top:8px">' + esc(s.title) + '</h3><span class="mut sm">' + s.min + ' daqiqa · ' + secCount(s) + '</span></div>').join('') + '</div>'
       + '<div class="card" style="margin-top:16px"><b>Qoidalar:</b> har bir bo\'lim o\'z vaqtiga ega, vaqt tugasa avtomatik topshiriladi. Tinglash matni 2 marta eshittiriladi. Sahifadan chiqsangiz vaqt to\'xtaydi va keyin davom ettirasiz. Gapirish bo\'limida mikrofon ishlatilmaydi: ovoz chiqarib gapiring va o\'zingizni mezonlar bo\'yicha baholang.</div>'
-      + (mReady(e) ? '<button class="btn" data-a="mStart" data-x="' + e.id + '" style="margin-top:18px">Boshlash · ' + e.secs.reduce((a, s) => a + s.min, 0) + ' daqiqa</button>' : mWait(e)) + (/^dele/.test(e.id) ? deleLinks() : '') + '</section>';
+      + (mReady(e) ? mqStart('<button class="btn" data-a="mStart" data-x="' + e.id + '" style="margin-top:18px">Boshlash · ' + e.secs.reduce((a, s) => a + s.min, 0) + ' daqiqa</button>') : mWait(e)) + (/^dele/.test(e.id) ? deleLinks() : '') + '</section>';
   }
   const hist = S.mocks.slice().reverse();
-  return '<section class="wrap band"><h1>Mock imtihonlar</h1><p class="mut" style="max-width:70ch">Haqiqiy imtihon tuzilmasiga yaqin, vaqt bilan o\'tkaziladigan sinovlar. Natija imtihon shkalasiga aylantiriladi va ko\'nikmalar tahliliga qo\'shiladi.</p>'
+  return '<section class="wrap band"><h1>Mock imtihonlar</h1><p class="mut" style="max-width:70ch">Haqiqiy imtihon tuzilmasiga yaqin, vaqt bilan o\'tkaziladigan sinovlar. Natija imtihon shkalasiga aylantiriladi va ko\'nikmalar tahliliga qo\'shiladi.</p>' + mqCard()
     + '<h2 style="margin-top:24px">Multilevel: to\'liq mocklar, B1–C1</h2>' + mCards(H.MOCKS.filter(e => e.full)) + '<div class="grid g3" style="margin-top:14px">' + xmCard() + '</div>'
     + '<h2 style="margin-top:30px">DELE: to\'liq mocklar, A1–C2</h2>' + mCards(H.MOCKS.filter(e => e.lazy && !e.full)) + deleLinks()
     + '<h2 style="margin-top:30px">Boshqa imtihonlar va qisqa mocklar</h2>' + mCards(H.MOCKS.filter(e => !e.lazy))
@@ -915,8 +917,8 @@ function secCount(s) {
   return s.parts.reduce((a, p) => a + p.qs.length, 0) + ' ta savol';
 }
 function newRun(id) {
-  const e = exById(id);
-  S.run = { ex: id, v: e.v, si: 0, ans: {}, ord: {}, plays: {}, wr: {}, rub: {}, ai: null, res: [], stage: 'q', left: e.secs[0].min * 60 };
+  const e = exById(id), t = mqTake(id); if (t === null) return;
+  S.run = { ex: id, t, v: e.v, si: 0, ans: {}, ord: {}, plays: {}, wr: {}, rub: {}, ai: null, res: [], stage: 'q', left: e.secs[0].min * 60 };
   save();
 }
 function ordFor(key, o, fixed) { if (fixed) return S.run.ord[key] = fixed; if (!S.run.ord[key]) S.run.ord[key] = shuffle(o); return S.run.ord[key]; }
@@ -1259,10 +1261,10 @@ const A = {
   mStart: x => { MS.sel = null; MS.last = null; newRun(x); render(); window.scrollTo(0, 0); },
   mRetry: x => { MS.last = null; newRun(x); render(); window.scrollTo(0, 0); },
   mDone: () => { MS.last = null; MS.sel = null; render(); },
-  mQuit: () => {
-    if (!S.run) return;
-    mStop(); const keep = S.run; S.run = null; MS.spk = null; save(); render();
-    toast('Mock to\'xtatildi', () => { S.run = keep; save(); render(); });
+  mQuit: x => {
+    if (x === 'yes') mqShut(); if (!S.run || (x !== 'yes' && mqAsk())) return;
+    mStop(); const keep = S.run, bk = mqBack(keep); S.run = null; MS.spk = null; save(); render();
+    toast('Mock to\'xtatildi', () => { if (bk) mqAdd(bk); S.run = keep; save(); render(); });
   },
   ans: x => {
     const [key, xi] = x.split('|'); const o = S.run && S.run.ord[key]; if (!o) return;
@@ -5685,7 +5687,7 @@ async function auPut() {
 /* oxirgi sinxronlangan nusxa (asos): kim nimani o'zgartirgani shunga solishtirib bilinadi */
 function auBase(text) { try { if (text) localStorage.setItem(AUBKEY, text); else localStorage.removeItem(AUBKEY); } catch (e) { try { localStorage.removeItem(AUBKEY); } catch (e2) { /* jim */ } } }
 async function auBaseGet() { try { return await auUnpack(localStorage.getItem(AUBKEY)); } catch (e) { return null; } }
-const AUIDS = { tasks: t => t.id, mocks: m => JSON.stringify(m), rb: x => x, rw: x => x.w, sh: x => x.id, sdr: x => x.e, 'pr.e': x => x.k + '|' + x.m, 'hz.w': x => x[4] };
+const AUIDS = { tasks: t => t.id, mocks: m => JSON.stringify(m), mu: x => x.t, rb: x => x, rw: x => x.w, sh: x => x.id, sdr: x => x.e, 'pr.e': x => x.k + '|' + x.m, 'hz.w': x => x[4] };
 /* uch tomonlama birlashtirish: faqat bir qurilmada o'zgargani o'sha qurilmadan olinadi, ikkalasida o'zgargani qoida bilan qo'shiladi. Asos bo'lmasa (birinchi kirish) yutuqlar qo'shiladi, hech narsa o'chmaydi */
 function auMerge(a, b, base) {
   const [n0, o0] = ((a.upd || 0) >= (b.upd || 0) ? [a, b] : [b, a]).map(x => JSON.parse(JSON.stringify(x))), num = x => Number(x) || 0, eq = (x, y) => JSON.stringify(x) === JSON.stringify(y), obj = x => x && typeof x === 'object' && !Array.isArray(x);
@@ -5740,7 +5742,7 @@ async function auSync1() {
     auErr = e.net ? 'net' : e.message; auDirty = true; clearTimeout(auT); auT = setTimeout(auSync, 120000); auPaint(); return false;
   }
 }
-function auPaint() { if (route() === 'app' && S.placed && !($('#ap-in') && (document.activeElement === $('#ap-in') || $('#ap-in').value))) render(); }
+function auPaint() { if ((route() === 'app' || route() === 'mock' && !S.run) && S.placed && !($('#ap-in') && (document.activeElement === $('#ap-in') || $('#ap-in').value))) render(); }
 
 /* ---------- kirish oynasi ---------- */
 const AUM = {
@@ -5967,6 +5969,55 @@ const vtLink = () => vtOwner() ? '<p><a class="btn sm" href="#tashriflar">Tashri
 Object.assign(A, { vtGo: x => { vtLoadAll(Number(x)); } });
 /* /VT-ENGINE */
 
+/* MQ-ENGINE */
+/* ---------- Mock chegarasi: sayt egasida cheksiz, hisob bilan 7 kunda 1 ta, hisobsiz jami 1 ta ---------- */
+// S.mu: boshlangan mocklar { t: vaqt, d: kun, x: mock id, u: 1 hisob bilan / 0 hisobsiz }. Hisob bilan birga sinxronlanadi.
+// Bu brauzerdagi chegara: oddiy foydalanuvchi uchun yetadi, pullik himoya emas (kod va mocklar ochiq faylda).
+const MQKEY = 'espanify.mg', MQDAYS = 7;
+let MQOWN = false; // Claude'dagi sayt: egasi hisobi bilan ochgan (USER.isOwner)
+const mqOwner = () => MQOWN || vtOwner(), mqAcc = () => !!(AU && auOn());
+const mqDev = () => { try { return !!localStorage.getItem(MQKEY); } catch (e) { return false; } };
+function mqSt() { // { who, ok, next }
+  if (!auHas() || !H.FB.owner || mqOwner()) return { who: 'own', ok: true };
+  if (!mqAcc()) return { who: 'guest', ok: !mqDev() && !S.mu.some(x => !x.u) };
+  const t = today(), last = S.mu.filter(x => x.u && x.d <= t && diffD(x.d, t) < MQDAYS).map(x => x.d).sort().pop();
+  return { who: 'acc', ok: !last, next: last ? addD(last, MQDAYS) : '' };
+}
+function mqAdd(x) { S.mu.push(x); if (S.mu.length > 20) S.mu = S.mu.slice(-20); if (!x.u) try { localStorage.setItem(MQKEY, x.d); } catch (e) { /* jim */ } }
+function mqTake(id) { // mock boshlanishi: mumkin bo'lsa urinish raqamini, bo'lmasa null qaytaradi
+  const q = mqSt(); if (!q.ok) { MS.sel = id; return null; }
+  if (q.who === 'own') return 0;
+  const t = Date.now(); mqAdd({ t, d: today(), x: id, u: q.who === 'acc' ? 1 : 0 }); return t;
+}
+const mqOf = r => r && r.t && S.mu.find(x => x.t === r.t) || null;
+const mqClean = r => !r.si && !Object.keys(r.ans).length && !Object.keys(r.plays).length && !Object.values(r.wr).some(Boolean);
+// chiqish: hali hech narsa qilinmagan bo'lsa urinish qaytadi
+function mqBack(r) {
+  const x = mqOf(r); if (!x || !mqClean(r)) return null;
+  S.mu = S.mu.filter(y => y !== x); if (!x.u) try { localStorage.removeItem(MQKEY); } catch (e) { /* jim */ }
+  return x;
+}
+const mqBtns = () => '<div class="row" style="margin-top:12px"><button class="btn" data-a="auOpen" data-x="up">' + (auOn() ? 'Hisob ochish' : 'Ilovada hisob ochish') + '</button>' + (auOn() ? '<button class="btn ghost" data-a="auOpen" data-x="in">Kirish</button>' : '') + '</div>';
+function mqCard() { // mocklar ro'yxati tepasida
+  const q = mqSt();
+  if (q.who === 'own') return mqOwner() ? '<p class="mq"><b>Sizda mocklar cheksiz.</b> Bu faqat sayt egasining hisobida.</p>' : '';
+  if (q.who === 'acc') return q.ok ? '<p class="mq"><b>Bu hafta 1 ta mock topshirishingiz mumkin.</b> Keyingisi 7 kundan keyin ochiladi.</p>' : '<p class="mq"><b>Keyingi mock ' + fmtD(q.next) + ' kuni ochiladi.</b> Unga qadar darslar va mashqlar ochiq.</p>';
+  return q.ok ? '<p class="mq"><b>Hisobsiz 1 ta mock topshirishingiz mumkin.</b> Hisob ochsangiz, har hafta 1 tadan.</p>' : '<div class="mq"><b>Hisobsiz mock ishlatib bo\'lingan.</b> Hisob ochsangiz, har hafta 1 ta mock topshirasiz. Darslar va lug\'at hisobsiz ham ochiq.' + mqBtns() + '</div>';
+}
+function mqStart(btn) { // tanlangan mock sahifasidagi «Boshlash» tugmasi yoki uning o'rnidagi izoh
+  const q = mqSt(); if (q.who === 'own') return btn;
+  return q.ok ? btn + '<p class="mut sm" style="margin-top:8px">' + (q.who === 'acc' ? 'Boshlasangiz, haftalik mock shu bo\'ladi.' : 'Boshlasangiz, hisobsiz yagona mock shu bo\'ladi.') + '</p>' : '<div style="margin-top:18px">' + mqCard() + '</div>';
+}
+function mqAsk() { // urinish sarflangan mockdan chiqishdan oldin so'raladi
+  if (!mqOf(S.run) || mqClean(S.run)) return false;
+  const q = mqSt(), d = document.createElement('dialog'); d.id = 'mq'; d.setAttribute('aria-labelledby', 'mq-h');
+  d.innerHTML = '<h2 id="mq-h">Mockni tugatmay chiqasizmi?</h2><p>Javoblaringiz o\'chadi va urinish qaytmaydi.' + (q.next ? ' Keyingi mock ' + fmtD(q.next) + ' kuni ochiladi.' : '') + '</p><p>Keyinroq davom ettirmoqchi bo\'lsangiz, shunchaki boshqa sahifaga o\'ting: vaqt to\'xtaydi.</p><button class="btn big" data-a="mqStay">Mockda qolish</button><button class="btn ghost big" data-a="mQuit" data-x="yes">Chiqish</button>';
+  d.addEventListener('close', () => d.remove()); document.body.appendChild(d); d.showModal(); return true;
+}
+const mqShut = () => { const d = $('#mq'); if (d) d.close(); };
+Object.assign(A, { mqStay: mqShut });
+/* /MQ-ENGINE */
+
 /* LN-ENGINE */
 /* ---------- Kirish sahifasi: hali boshlamagan odam ko'radi; #salom havolasida hammaga ochiladi ---------- */
 // Hisob oynasi A.auOpen('in' | 'up') bo'lsa, ikkinchi tugma uni ochadi; bo'lmasa progress kodi sahifasiga (#app) olib boradi.
@@ -6047,7 +6098,7 @@ function vLanding() {
     + '<div class="ln-cta">' + (APP && appInside() ? '<p class="ln-warn"><b>Havola messenjer ichida ochilgan.</b> Natijalar yo\'qolmasligi uchun menyudan (⋮ yoki •••) «Brauzerda ochish»ni tanlang.</p>' : '')
     + lnGo('ln-red ln-big') + lnIn('ln-line ln-big') + (S.placed ? '' : '<p>Bepul. Ro\'yxatdan o\'tmasdan ham boshlash mumkin.</p>') + '</div></div></section>'
     + '<section class="ln-lvl"><div class="wrap"><h2>Har darajada nima deya olasiz</h2><div class="ln-tabs" role="tablist" aria-label="Daraja">' + lnTabs() + '</div><div id="ln-lv" role="tabpanel" aria-labelledby="ln-t' + LN.lv + '">' + lnLevel() + '</div></div></section>'
-    + '<section class="ln-ex"><div class="wrap"><div><h2>Imtihondan oldin shu yerda sinab ko\'ring</h2><p>Mocklar vaqt bilan ishlanadi. Oxirida taxminiy ball va qaysi qismni kuchaytirish kerakligi chiqadi.</p></div><dl>' + mocks.map(([t, d]) => '<div><dt>' + t + '</dt><dd>' + d + '</dd></div>').join('') + '</dl></div></section>'
+    + '<section class="ln-ex"><div class="wrap"><div><h2>Imtihondan oldin shu yerda sinab ko\'ring</h2><p>Mocklar vaqt bilan ishlanadi. Oxirida taxminiy ball va qaysi qismni kuchaytirish kerakligi chiqadi. Hisobsiz 1 ta mock, hisob bilan har hafta 1 ta.</p></div><dl>' + mocks.map(([t, d]) => '<div><dt>' + t + '</dt><dd>' + d + '</dd></div>').join('') + '</dl></div></section>'
     + '<section class="ln-app"><div class="wrap"><div><h2>Metroda ham, tog\'da ham dars davom etadi</h2><p>Espanify telefonga ilova bo\'lib o\'rnatiladi va internetsiz ishlaydi. Yangi darslar o\'zi qo\'shilib boradi.</p><div id="ln-inst">' + lnApp() + '</div></div>'
     + '<div class="ln-ph" aria-hidden="true"><div class="ln-scr"><div class="ln-off">Internet yo\'q</div><div class="ln-card"><b>el tren</b><span>poyezd</span><i>El tren sale a las ocho.</i><span>Poyezd soat sakkizda jo\'naydi.</span></div><div class="ln-pb"><span>Qiyin</span><span>Bilaman</span></div></div></div><div class="ln-lola" aria-hidden="true">' + hzArt('lola', 'tushuntirish', { side: 'l' }) + '</div></div></section>'
     + '<section class="ln-end">' + lnStrip() + '<div class="wrap"><div class="ln-fin"><h2 lang="es">¿Empezamos?</h2><p>Boshlaymizmi? Bir daqiqalik savolnoma va qisqa daraja testidan keyin shaxsiy rejangiz tayyor bo\'ladi.</p>' + lnGo('gold ln-big') + '</div>'
