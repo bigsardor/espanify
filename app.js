@@ -304,11 +304,11 @@ function genToday() {
 
 /* ---------- navigatsiya ---------- */
 const NAV = [['home', 'Bosh sahifa'], ['learn', 'O\'rganish'], ['plan', 'Reja'], ['mock', 'Mocklar'], ['tracker', 'Treker'], ['board', window.TILMIRA_APP ? 'Natijam' : 'Reyting']];
-const ROUTES = { home: vHome, learn: vLearn, grammar: vGrammar, reading: vReading, listening: vListening, writing: vWriting, speaking: vSpeaking, vocab: vVocab, dict: vDict, plan: vPlan, mock: vMock, tracker: vTracker, board: vBoard, app: vApp, verbs: vVerbs, cloze: vCloze, errors: vErrors, daily: vDaily, audio: vAudio, course: vCourse, scenes: vScenes, imtihon: vExam, salom: lnView, tashriflar: vtView };
+const ROUTES = { home: vHome, learn: vLearn, grammar: vGrammar, reading: vReading, listening: vListening, writing: vWriting, speaking: vSpeaking, vocab: vVocab, dict: vDict, plan: vPlan, mock: vMock, tracker: vTracker, board: vBoard, app: vApp, verbs: vVerbs, cloze: vCloze, errors: vErrors, daily: vDaily, audio: vAudio, course: vCourse, scenes: vScenes, video: vVideo, imtihon: vExam, salom: lnView, tashriflar: vtView };
 function route() { const h = location.hash.slice(1).split('/')[0]; return ROUTES[h] ? h : 'home'; }
 function routeArg() { const p = location.hash.slice(1).split('/'); if (!ROUTES[p[0]]) return ''; try { return decodeURIComponent(p[1] || ''); } catch (e) { return ''; } }
 function navs(r) {
-  const cur = ['verbs', 'cloze', 'errors', 'daily', 'audio', 'course', 'scenes'].includes(r) || r === 'vocab' || r === 'dict' || r === 'grammar' || r === 'reading' || r === 'listening' || r === 'writing' || r === 'speaking' ? 'learn' : r === 'imtihon' ? 'mock' : r;
+  const cur = ['verbs', 'cloze', 'errors', 'daily', 'audio', 'course', 'scenes', 'video'].includes(r) || r === 'vocab' || r === 'dict' || r === 'grammar' || r === 'reading' || r === 'listening' || r === 'writing' || r === 'speaking' ? 'learn' : r === 'imtihon' ? 'mock' : r;
   const a = (cls) => NAV.map(([k, l]) => '<a href="#' + k + '"' + (k === cur ? ' aria-current="page"' : '') + '>' + (cls ? I[k] : '') + '<span>' + (cls && k === 'home' ? 'Asosiy' : l) + '</span></a>').join('');
   $('#nav-top').innerHTML = a(false); $('#nav-bot').innerHTML = a(true);
 }
@@ -1531,7 +1531,7 @@ function vLearn() {
   const rids = rAllIds(), rread = rids.filter(id => (rGet(id) || {}).n).length, rsoon = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].filter(l => !rReady(l)).map(l => GLV[l]);
   const rcn = new Set((H.RREADY || []).flatMap(lv => (rCat()[lv] || []).map(x => x[2])).filter(c => c !== 'HI')).size;
   return '<section class="wrap band"><h1>O\'rganish</h1><p class="mut" style="max-width:65ch">Grammatika qoidalari, o\'qish matnlari, mavzuli lug\'at va imtihon formatidagi mashqlar. Natijalaringiz saqlanadi va bosh sahifadagi tavsiyalarga ta\'sir qiladi.</p>'
-    + '<div class="grid g3" style="margin-top:18px">' + cuHub()
+    + '<div class="grid g3" style="margin-top:18px">' + cuHub() + vdHub()
     + '<a class="deck hub" href="#grammar"><span class="tag gold">' + (H.GREADY || []).map(l => GLV[l]).join(', ') + ' · ' + ids.length + ' mavzu</span><h3>Grammatika akademiyasi</h3><span class="mut sm">Har bir mavzu: o\'zbek, rus va ingliz tilida tushuntirish, ispancha izoh, misollar, 20 ta mashq va yakuniy test.</span><div class="bar g"><i style="width:' + (ids.length ? Math.round(passed / ids.length * 100) : 0) + '%"></i></div><span class="sm">' + passed + ' / ' + ids.length + ' mavzu o\'zlashtirildi' + (bank ? ' · ' + bank + ' ta xato takrorlashni kutmoqda' : '') + '</span></a>'
     + '<a class="deck hub" href="#reading"><span class="tag gold">' + (H.RREADY || []).map(l => GLV[l]).join(', ') + ' · ' + rids.length + ' matn</span><h3>O\'qish akademiyasi</h3><span class="mut sm">Ispan tilli ' + rcn + ' mamlakatdan original matnlar: muhim so\'zlar tarjimasi, 6 xil savol va har bir javobga izoh. Matndagi so\'zni bosib saqlang va kartalar bilan takrorlang.</span><div class="bar g"><i style="width:' + (rids.length ? Math.round(rread / rids.length * 100) : 0) + '%"></i></div><span class="sm">' + rread + ' / ' + rids.length + ' matn o\'qildi' + (S.rw.length ? ' · ' + S.rw.length + ' ta saqlangan so\'z' : '') + '</span></a>'
     + ((H.LREADY || []).length ? '<a class="deck hub" href="#listening"><span class="tag gold">' + H.LREADY.map(l => GLV[l]).join(', ') + ' · ' + lAllIds().length + ' audio</span><h3>Tinglash akademiyasi</h3><span class="mut sm">Dialoglar, e\'lonlar va radio matnlari: sekin yoki tabiiy tezlikda tinglang, savollarga javob bering va diktant yozing.</span><div class="bar g"><i style="width:' + Math.round(lAllIds().filter(id => (lGet(id) || {}).n).length / Math.max(1, lAllIds().length) * 100) + '%"></i></div><span class="sm">' + lAllIds().filter(id => (lGet(id) || {}).n).length + ' / ' + lAllIds().length + ' audio tugatildi</span></a>' : '')
@@ -3905,7 +3905,7 @@ function prFix(o) {
   o.e = (Array.isArray(o.e) ? o.e : []).filter(x => x && typeof x.m === 'string' && /^\d+-\d+-\d+$/.test(x.k)).slice(0, 200);
   o.ten = (Array.isArray(o.ten) ? o.ten : []).filter(t => Number.isInteger(t) && t >= 0 && t < 10);
   if (!['A1', 'A2', 'B1', 'B2'].includes(o.lv)) o.lv = '';
-  o.hf = hfFix(o.hf); cuFix(o);
+  o.hf = hfFix(o.hf); cuFix(o); vdFix(o);
   o.mode = o.mode === 'pick' ? 'pick' : 'type'; o.cm = o.cm === 'type' ? 'type' : 'pick'; o.vos = o.vos === 0 ? 0 : 1; o.fx = Number(o.fx) || 0;
   if (!o.dq || typeof o.dq !== 'object') o.dq = { d: '', ok: 0, n: 0, c: 0 };
   return o;
@@ -4453,6 +4453,45 @@ Object.assign(A, {
 });
 /* /HF-ENGINE */
 
+/* VD-ENGINE */
+/* ---------- Video darslar: #video, #video/<id>. Fayllar: video/<id>.mp4, .jpg (muqova), .vtt (subtitr) ---------- */
+// t: sarlavha, tarjimasi; m: davomiyligi; u: kurs bo'limi; g: nimani o'rgatadi
+const VDS = [
+  {"id": "a1-1", "lv": "A1", "n": 1, "u": "A1-1", "t": ["¡Hola! Me llamo…", "Salomlashish va tanishuv"], "m": 245, "g": ["Kun vaqtiga qarab salomlashish: hola, buenos días, buenas tardes, buenas noches", "Ism so'rash va aytish: ¿Cómo te llamas? Me llamo…", "Ser fe'li: soy, eres, es", "Qayerdan ekaningizni aytish: Soy de Uzbekistán"]}
+];
+const vdBy = id => VDS.find(x => x.id === id) || null, vdDone = id => !!(S.pr.vd || {})[id], vdMin = s => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
+let VD = null; // { id, el }: sahifa qayta chizilsa ham o'sha pleyer qoladi, video boshidan boshlanmaydi
+function vdMount() {
+  const box = $('#vd-box'); if (!box) return; const x = vdBy(box.dataset.id); if (!x) return;
+  if (!VD || VD.id !== x.id) {
+    const el = document.createElement('video'); el.controls = true; el.playsInline = true; el.preload = 'metadata'; el.poster = 'video/' + x.id + '.jpg'; el.src = 'video/' + x.id + '.mp4';
+    const tr = document.createElement('track'); tr.kind = 'subtitles'; tr.srclang = 'uz'; tr.label = 'Subtitr'; tr.src = 'video/' + x.id + '.vtt'; el.appendChild(tr);
+    VD = { id: x.id, el, on: false };
+    el.addEventListener('play', () => { sayStop(); VD && (VD.on = true); });
+    el.addEventListener('pause', () => { if (VD && VD.el === el && el.isConnected) VD.on = false; });
+    el.addEventListener('timeupdate', () => { if (el.duration && el.currentTime > el.duration * 0.9) vdEnd(x.id); });
+    el.addEventListener('error', () => { const e = $('#vd-err'); if (e) e.hidden = false; });
+  }
+  const on = VD.on; box.appendChild(VD.el); if (on && VD.el.paused) { const p = VD.el.play(); if (p) p.catch(() => { if (VD) VD.on = false; }); }
+}
+function vdLeave() { if (VD && route() !== 'video') { VD.on = false; VD.el.pause(); VD = null; } }
+window.addEventListener('hashchange', vdLeave);
+function vdEnd(id) { if (vdDone(id)) return; (S.pr.vd || (S.pr.vd = {}))[id] = 1; addXP(10, 'video dars'); save(); const b = $('#vd-ok'); if (b) b.hidden = false; }
+function vVideo() {
+  const x = vdBy(routeArg()), cr = s => '<div class="crumb"><a href="#learn">O\'rganish</a><span aria-hidden="true">/</span>' + (s ? '<a href="#video">Video darslar</a><span aria-hidden="true">/</span><span>' + s + '</span>' : '<span>Video darslar</span>') + '</div>';
+  if (!x) return '<section class="wrap band">' + cr('') + '<h1>Video darslar</h1><p class="mut" style="max-width:65ch">Lola o\'zbekcha tushuntiradi, Abdullajon bilan ispancha takrorlaysiz. Har darsda qoida, suhbat va tekshiruv savollari bor.</p><div class="grid g3" style="margin-top:18px">'
+    + VDS.map(v => '<a class="deck vd-c" href="#video/' + v.id + '"><span class="vd-i"><img src="video/' + v.id + '.jpg" alt="" loading="lazy" width="640" height="360"><i>' + vdMin(v.m) + '</i></span><span class="tag gold">' + v.lv + ' · ' + v.n + '-dars</span><h3 lang="es">' + esc(v.t[0]) + '</h3><span class="mut sm">' + esc(v.t[1]) + (vdDone(v.id) ? ' · ko\'rildi ✓' : '') + '</span></a>').join('') + '</div><p class="mut sm" style="margin-top:22px">Ovozlar kompyuterda yaratilgan: Silero (MIT) va Piper: <a href="https://datashare.ed.ac.uk/handle/10283/574" target="_blank" rel="noopener">Sharvard Corpus</a> (CC BY 3.0), davefx (CC0).</p></section>';
+  if (VD && VD.id !== x.id) { VD.el.pause(); VD = null; }
+  post = vdMount; const i = VDS.indexOf(x), nx = VDS[i + 1];
+  return '<section class="wrap band">' + cr(x.lv + ', ' + x.n + '-dars') + '<h1 lang="es">' + esc(x.t[0]) + '</h1><p class="mut">' + esc(x.t[1]) + ' · ' + vdMin(x.m) + '</p><div id="vd-box" data-id="' + x.id + '"></div>'
+    + '<p id="vd-err" class="empty" role="alert" hidden>Video ochilmadi. Internetni tekshirib, sahifani yangilang.</p><p id="vd-ok" role="status"' + (vdDone(x.id) ? '' : ' hidden') + '><span class="tag ok">Ko\'rildi ✓</span></p>'
+    + '<h2>Bu darsda</h2><ul>' + x.g.map(y => '<li>' + esc(y) + '</li>').join('') + '</ul><div class="row"><a class="btn" href="#course/' + x.u.toLowerCase() + '">Shu mavzudagi mashqlar</a>' + (nx ? '<a class="btn ghost" href="#video/' + nx.id + '">Keyingi dars</a>' : '') + '</div></section>';
+}
+const vdHub = () => { const n = VDS.filter(v => vdDone(v.id)).length; return '<a class="deck hub" href="#video"><span class="tag red">Yangi · ' + VDS.length + ' dars</span><h3>Video darslar</h3><span class="mut sm">Lola o\'zbekcha tushuntiradi, siz ispancha takrorlaysiz: qoida, suhbat va tekshiruv savollari.</span><div class="bar g"><i style="width:' + Math.round(n / VDS.length * 100) + '%"></i></div><span class="sm">' + n + ' / ' + VDS.length + ' ko\'rildi</span></a>'; };
+const vdCu = u => { const v = VDS.find(x => x.u === u.id); return v ? '<a class="vd-cu" href="#video/' + v.id + '"><img src="video/' + v.id + '.jpg" alt="" width="160" height="90"><span><b>Video dars</b><br><span class="mut sm">' + esc(v.t[1]) + ' · ' + vdMin(v.m) + (vdDone(v.id) ? ' · ko\'rildi ✓' : '') + '</span></span></a>' : ''; };
+function vdFix(o) { const v = o.vd && typeof o.vd === 'object' && !Array.isArray(o.vd) ? o.vd : {}; o.vd = {}; for (const k in v) if (/^[abc][12]-\d{1,3}$/.test(k) && v[k]) o.vd[k] = 1; }
+/* /VD-ENGINE */
+
 /* CU-ENGINE */
 /* Kurs yo'li (#course), vaziyatlar (#scenes), ispancha bilan o'tgan vaqt. Manba: hablify-dev/course */
 const CUL = {
@@ -4725,7 +4764,7 @@ function vCourse() {
   const bad = WLOAD[u.lv] === 'err' || GLOAD[u.lv] === 'err';
   return pSec(cr(u.lv + ', ' + u.n) + '<div class="gh"><div><span class="tag gold">' + u.lv + ' · ' + cuN(u) + '</span><h1 style="margin:8px 0 0" lang="es">' + esc(u.t[0]) + '</h1><p class="mut">' + esc(tri(u.t.slice(1))) + '</p></div>' + gLangSw() + '</div>'
     + (bad ? '<div class="empty">' + cul('err') + ' <button class="btn sm" data-a="cuRetry" data-x="' + u.lv + '">' + cul('retry') + '</button></div>' : !ready ? '<p class="mut sm" role="status">' + cul('load') + '</p>' : '')
-    + (cuDone(u) || st.some(x => x.done) ? '' : '<p class="cuknow">' + cul('know') + '</p>')
+    + vdCu(u) + (cuDone(u) || st.some(x => x.done) ? '' : '<p class="cuknow">' + cul('know') + '</p>')
     + '<ol class="custeps">' + st.map(x => '<li class="' + (x.done ? 'done' : x === nx ? 'cur' : '') + '"><span class="cunum" aria-hidden="true">' + (x.done ? '✓' : '') + '</span><div class="cuh"><span class="mut sm">' + cul(x.k) + (x.late ? ' · ' + cul('lateT') : '') + '</span>' + (x.k === 'k' ? '' : '<b' + (x.k === 'w' ? '' : ' lang="es"') + '>' + esc(x.t) + '</b>') + (x.sub ? '<span class="mut sm">' + esc(x.sub) + '</span>' : '')
       + '<div class="row cuact">' + act(x, x === nx) + '</div>' + (x.k === 'w' && d ? '<details><summary>' + cul('list') + '</summary><ul class="cuwl">' + d.w.map(w => '<li>' + gSpk(w[0]) + '<span><b lang="es">' + esc(w[0]) + '</b><br><span class="mut sm">' + esc(w[1]) + '</span></span></li>').join('') + '</ul></details>' : '') + '</div></li>').join('') + '</ol>');
 }
