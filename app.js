@@ -302,7 +302,7 @@ function genToday() {
 
 /* ---------- navigatsiya ---------- */
 const NAV = [['home', 'Bosh sahifa'], ['learn', 'O\'rganish'], ['plan', 'Reja'], ['mock', 'Mocklar'], ['tracker', 'Treker'], ['board', window.TILMIRA_APP ? 'Natijam' : 'Reyting']];
-const ROUTES = { home: vHome, learn: vLearn, grammar: vGrammar, reading: vReading, listening: vListening, writing: vWriting, speaking: vSpeaking, vocab: vVocab, dict: vDict, plan: vPlan, mock: vMock, tracker: vTracker, board: vBoard, app: vApp, verbs: vVerbs, cloze: vCloze, errors: vErrors, daily: vDaily, audio: vAudio, course: vCourse, scenes: vScenes, imtihon: vExam };
+const ROUTES = { home: vHome, learn: vLearn, grammar: vGrammar, reading: vReading, listening: vListening, writing: vWriting, speaking: vSpeaking, vocab: vVocab, dict: vDict, plan: vPlan, mock: vMock, tracker: vTracker, board: vBoard, app: vApp, verbs: vVerbs, cloze: vCloze, errors: vErrors, daily: vDaily, audio: vAudio, course: vCourse, scenes: vScenes, imtihon: vExam, salom: lnView };
 function route() { const h = location.hash.slice(1).split('/')[0]; return ROUTES[h] ? h : 'home'; }
 function routeArg() { const p = location.hash.slice(1).split('/'); if (!ROUTES[p[0]]) return ''; try { return decodeURIComponent(p[1] || ''); } catch (e) { return ''; } }
 function navs(r) {
@@ -330,6 +330,7 @@ function focusBack(f) {
 function render() {
   post = null;
   const v = $('#view'), fk = focusKey();
+  document.body.classList.toggle('ln-on', lnShown());
   if (!S.placed) {
     document.body.classList.add('onb');
     $('#nav-top').innerHTML = ''; $('#nav-bot').innerHTML = ''; v.innerHTML = vStart(); chips();
@@ -460,19 +461,12 @@ function vStart() {
   if (OB.phase === 'test') return vObTest();
   if (OB.phase === 'load') return vObLoad();
   if (OB.phase === 'res') return vObRes();
+  if (OB.i === 0) return lnView();
   const st = visSteps(); OB.i = clamp(OB.i, 0, st.length - 1);
   const s = st[OB.i], a = OB.a, n = st.length - 1;
   const top = obTop(OB.i / n * 100, OB.i > 0 ? backBtn('obBack') : '', (OB.i > 0 && OB.i < n ? '<span class="mut sm">' + OB.i + ' / ' + (n - 1) + '</span>' : '') + closeBtn());
   let h = '';
-  if (s.kind === 'intro') {
-    h = '<div class="obq obintro"><div class="obart" aria-hidden="true"><svg viewBox="0 0 520 250"><rect x="24" y="18" width="300" height="148" rx="36" fill="var(--red)"/><path d="M84 160l-10 52 52-46z" fill="var(--red)"/><text x="174" y="113" text-anchor="middle" font-family="Sora,sans-serif" font-weight="800" font-size="62" fill="#fff">¡Hola!</text>'
-      + '<rect x="268" y="112" width="222" height="104" rx="30" fill="#ffc21a"/><path d="M440 210l26 34-2-40z" fill="#ffc21a"/><text x="379" y="176" text-anchor="middle" font-family="Sora,sans-serif" font-weight="800" font-size="34" fill="#3a2400">¿Qué tal?</text>'
-      + '<circle cx="470" cy="46" r="10" fill="var(--red)" opacity=".35"/><circle cx="500" cy="80" r="6" fill="#ffc21a"/><circle cx="40" cy="232" r="7" fill="#ffc21a" opacity=".7"/></svg></div>'
-      + '<span class="es">Aprende español a tu ritmo</span><h1>Ispan tilini o\'zingizga mos reja bilan o\'rganing</h1>'
-      + '<p class="sub">Bir necha savolga javob bering — Espanify maqsadingiz, vaqtingiz va darajangizga qarab shaxsiy reja tuzadi.</p>'
-      + '<div class="obhow">' + [['clip', 'Qisqa savolnoma', 'Imtihon, maqsad va vaqtingiz · 1 daqiqa'], ['target', 'Moslashuvchan daraja testi', 'Javoblaringizga qarab qiyinlashadi · 3–5 daqiqa'], ['cal', 'Shaxsiy reja', 'Kunlik vazifalar, mocklar va lug\'at']].map(([ic, t, d]) => '<div><span class="ic">' + oi(ic) + '</span><span><b>' + t + '</b><small>' + d + '</small></span></div>').join('') + '</div>'
-      + (APP && appInside() ? '<p class="obbump"><b>Havola messenjer ichida ochilgan.</b> Natijalar yo\'qolmasligi uchun menyudan (⋮ yoki •••) «Brauzerda ochish»ni tanlang.</p>' : '') + '<button class="btn big" data-a="obGo">Boshlash</button><p class="mut sm obnote">Ro\'yxatdan o\'tish shart emas: natijalar avtomatik saqlanadi.</p><p class="mut sm obnote">Sayt egasi: Sardor. Telegram: <a href="https://t.me/bigsardor" target="_blank" rel="noopener">@bigsardor</a></p></div>';
-  } else if (s.kind === 'pick') {
+  if (s.kind === 'pick') {
     const opts = s.opts(a);
     h = '<div class="obq"><span class="es" lang="es">' + esc(val(s.es, a)) + '</span><h1>' + esc(val(s.q, a)) + '</h1><p class="sub">' + esc(s.sub) + '</p>'
       + '<div class="oc' + (s.tight ? ' tight' : '') + '">' + opts.map((o, i) => obOption(s, o, i)).join('') + '</div>';
@@ -5649,6 +5643,131 @@ if (APP) {
   SPUI.aiNo = ['Mira hozircha faqat Claude\'dagi saytda ishlaydi. Bu yerda tayyor savollar bilan mashq qiling.', 'Мира пока работает только на сайте в Claude. Здесь тренируйтесь по готовым вопросам.', 'For now Mira works only on the Claude site. Here you can practise with the ready-made questions.'];
 }
 /* /APP-ENGINE */
+
+/* LN-ENGINE */
+/* ---------- Kirish sahifasi: hali boshlamagan odam ko'radi; #salom havolasida hammaga ochiladi ---------- */
+// Hisob oynasi A.auOpen('in' | 'up') bo'lsa, ikkinchi tugma uni ochadi; bo'lmasa progress kodi sahifasiga (#app) olib boradi.
+const LN = { step: 0, bad: -1, lv: 'A1', how: false };
+// [kim, ispancha, o'zbekcha, [[javob, tarjima, to'g'rimi], ...]]
+const LNT = [
+  ['lola', '¡Hola!', 'Salom!', [['Adiós', 'xayr', 0], ['¡Hola!', 'salom', 1]]],
+  ['abdullajon', '¿Cómo estás?', 'Qandaysan?', [['Muy bien, gracias', 'juda yaxshi, rahmat', 1], ['Buenas noches', 'xayrli tun', 0]]],
+  ['lola', '¿De dónde eres?', 'Qayerdansan?', [['Son las tres', 'soat uch', 0], ['Soy de Uzbekistán', 'O\'zbekistondanman', 1]]]
+];
+const LNL = {
+  A1: ['Me llamo Malika y vivo en Samarcanda.', 'Ismim Malika, Samarqandda yashayman.'],
+  A2: ['Ayer fui al mercado y compré dos kilos de uvas.', 'Kecha bozorga borib, ikki kilo uzum oldim.'],
+  B1: ['Si tengo tiempo, te llamaré esta noche.', 'Vaqtim bo\'lsa, bugun kechqurun senga qo\'ng\'iroq qilaman.'],
+  B2: ['Ojalá hubiera empezado antes a estudiar español.', 'Koshki ispan tilini oldinroq o\'rgana boshlagan bo\'lsam edi.'],
+  C1: ['Por mucho que insistas, no pienso cambiar de opinión.', 'Qancha turib olsang ham, fikrimni o\'zgartirmoqchi emasman.'],
+  C2: ['No me pilla de nuevas, pero me cuesta dar crédito a lo que oigo.', 'Men uchun yangilik emas-u, lekin eshitganlarimga ishongim kelmayapti.']
+};
+const lnShown = () => S.placed ? route() === 'salom' : OB.phase === 'survey' && OB.i === 0;
+const lnNum = n => String(n).replace(/\B(?=(\d{3})+$)/g, ' ');
+
+/* Koshin naqshi: sakkiz qirrali yulduz va xoch. Samarqandda ham, Sevilyada ham bor. */
+const lnStar = (x, y, R) => { let d = ''; for (let i = 0; i < 16; i++) { const r = i % 2 ? R * 0.7654 : R, a = i * Math.PI / 8; d += (i ? 'L' : 'M') + (x + r * Math.cos(a)).toFixed(1) + ' ' + (y + r * Math.sin(a)).toFixed(1); } return d + 'z'; };
+const LNDOOR = 'M75 600V300C75 190 190 125 300 70C410 125 525 190 525 300V600z';
+function lnWall() {
+  const P = 75, seen = [], fill = ['#ffc21a', '#ffffff', '#1fa79c', '#e3203f'];
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const x = c * P + P / 2, y = r * P + P / 2;
+    if (c > 0 && c < 7 && (r > 3 || (r === 3 && c > 0) || (r === 2 && c > 1 && c < 6) || (r === 1 && c > 2 && c < 5))) continue; // eshik ichida
+    seen.push([x, y, r, c]);
+  }
+  return '<svg class="ln-wall" viewBox="0 0 600 600" aria-hidden="true"><rect width="600" height="600" fill="#1d2a4d"/>'
+    + seen.map(([x, y, r, c]) => {
+      const m = Math.min(c, 7 - c), k = r > 5 ? 0 : r > 3 ? 1 : r > 1 ? 2 : 3, f = fill[(r + m) % 4], g = fill[(r + m + 1) % 4], wait = k === 0 ? 0 : (k === 3 ? 3 - m : k === 2 ? 3 - r : 5 - r) * 90;
+      return '<g class="k' + k + '" style="--d:' + Math.max(0, wait) + 'ms"><path d="' + lnStar(x, y, P / 2 - 1.5) + '" fill="#324276"/><g class="on"><path d="' + lnStar(x, y, P / 2 - 1.5) + '" fill="' + f + '"/><path d="' + lnStar(x, y, 19) + '" fill="#1d2a4d"/><path d="' + lnStar(x, y, 12) + '" fill="' + g + '"/></g></g>';
+    }).join('')
+    + '<path d="' + LNDOOR + '" fill="#c4122f" stroke="#ffc21a" stroke-width="11"/></svg>';
+}
+const lnStrip = () => '<svg class="ln-strip" aria-hidden="true"><defs><pattern id="ln-p" width="96" height="48" patternUnits="userSpaceOnUse"><rect width="96" height="48" fill="#1d2a4d"/><path d="' + lnStar(24, 24, 23) + '" fill="#ffc21a"/><path d="' + lnStar(24, 24, 11) + '" fill="#c4122f"/><path d="' + lnStar(72, 24, 23) + '" fill="#1fa79c"/><path d="' + lnStar(72, 24, 11) + '" fill="#fff"/></pattern></defs><rect width="100%" height="48" fill="url(#ln-p)"/></svg>';
+
+const lnGo = (cls, l) => S.placed ? '<a class="btn ' + cls + '" href="#home">Darsga qaytish</a>' : '<button class="btn ' + cls + '" data-a="obGo">' + (l || 'Boshlash') + '</button>';
+const lnIn = cls => S.placed ? '' : '<button class="btn ' + cls + '" data-a="lnIn">' + (A.auOpen ? 'Menda hisob bor' : 'Boshqa qurilmada boshlaganman') + '</button>';
+const lnMark = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 4h22a3 3 0 0 1 3 3v13a3 3 0 0 1-3 3H14l-7 6v-6H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z" fill="#c4122f"/><text x="16" y="19" text-anchor="middle" font-family="Sora,sans-serif" font-weight="800" font-size="15" fill="#fff">ñ</text></svg>';
+
+function lnScene() {
+  const s = LN.step, t = LNT[s], end = !t, who = end ? '' : t[0];
+  const mood = w => end ? 'bayram' : LN.bad >= 0 && who === w ? 'xato' : who === w ? 'salom' : 'topdi';
+  return '<div class="ln-c ln-c1">' + hzArt('lola', mood('lola'), { side: 'l' }) + '</div><div class="ln-c ln-c2">' + hzArt('abdullajon', mood('abdullajon')) + '</div>'
+    + '<div class="ln-bub ' + (who || 'both') + '" aria-live="polite"><b lang="es">' + (end ? '¡Muy bien!' : esc(t[1])) + '</b><span>' + (end ? 'Birinchi suhbat bo\'ldi' : esc(t[2])) + '</span>'
+    + (canSpeak() && !end ? '<button class="ln-say" data-a="say" data-x="' + esc(t[1]) + '" aria-label="Tinglash">' + I.speak + '</button>' : '') + '</div>';
+}
+function lnReply() {
+  const t = LNT[LN.step];
+  if (!t) return '<p>Siz hozir ispancha salomlashdingiz va o\'zingizni tanitdingiz.</p><div class="ln-opts one">' + lnGo('ln-red', 'Davomini o\'rganish') + '</div>';
+  const b = t[3][LN.bad];
+  return '<p role="status">' + (b ? '«' + esc(b[0]) + '» ' + esc(b[1]) + ' degani. Ikkinchisini tanlang.' : (t[0] === 'lola' ? 'Lolaga' : 'Abdullajonga') + ' javob bering') + '</p><div class="ln-opts">'
+    + t[3].map((o, i) => '<button data-a="lnSay" data-x="' + i + '" lang="es"' + (LN.bad === i ? ' disabled' : '') + '>' + esc(o[0]) + '</button>').join('') + '</div>';
+}
+function lnLevel() {
+  const l = LN.lv, x = LNL[l], n = k => (H[k] && H[k][l] || []).length;
+  return '<div class="ln-q"><p class="ln-es" lang="es">' + esc(x[0]) + '</p><p class="ln-uz">' + esc(x[1]) + '</p>'
+    + '<p class="ln-has">' + l + ' darajasida: ' + n('GCAT') + ' ta grammatika mavzusi, ' + lnNum(H.WCAT[l].n) + ' ta so\'z, ' + n('RCAT') + ' ta matn va ' + n('LCAT') + ' ta tinglash darsi.</p>'
+    + (canSpeak() ? '<button class="btn ghost" data-a="say" data-x="' + esc(x[0]) + '">' + I.speak.replace('<svg', '<svg width="20" height="20"') + ' Tinglash</button>' : '') + '</div>';
+}
+const lnTabs = () => Object.keys(LNL).map(l => '<button role="tab" id="ln-t' + l + '" aria-controls="ln-lv" aria-selected="' + (l === LN.lv) + '" tabindex="' + (l === LN.lv ? 0 : -1) + '" data-a="lnLv" data-x="' + l + '">' + l + '</button>').join('');
+function lnApp() {
+  const how = '<p class="ln-how">iPhone: Safari\'da «Ulashish» tugmasini bosing, keyin «Bosh ekranga qo\'shish»ni tanlang.<br>Android: Chrome menyusini (⋮) oching, keyin «Ilovani o\'rnatish»ni tanlang.</p>';
+  if (!APP) return H.APP_URL ? '<a class="btn gold ln-big" href="' + esc(H.APP_URL) + '" target="_blank" rel="noopener">Ilovani ochish</a>' : '';
+  if (APP.standalone) return '<p class="ln-how">Ilova shu qurilmaga o\'rnatilgan.</p>';
+  return '<button class="btn gold ln-big" data-a="lnInst">Telefonga o\'rnatish</button>' + (LN.how ? how : '');
+}
+function vLanding() {
+  post = lnMount;
+  const mocks = [['Multilevel', '5 ta to\'liq mock. B1, B2 yoki C1 natijasi.'], ['DELE', 'A1 dan C2 gacha har daraja uchun alohida mock.'], ['SIELE', '1000 ballik imtihon mocki.'], ['CEFR', 'B1 va C1 uchun mocklar.']];
+  return '<div class="ln"><div class="ln-top"><div class="wrap"><span class="logo">' + lnMark + 'Espanify</span>' + (S.start && !S.placed ? closeBtn() : lnGo('ln-red ln-mini')) + '</div></div>'
+    + '<section class="ln-hero"><div class="wrap"><div class="ln-h"><h1>Ispan tilini gaplashib o\'rganing</h1><p>Noldan C2 gacha, o\'zingizga mos reja bilan, o\'zbek tilida.</p></div>'
+    + '<div class="ln-play"><div class="ln-gate s' + LN.step + '" id="ln-gate">' + lnWall() + '<div id="ln-scene">' + lnScene() + '</div></div><div class="ln-rep" id="ln-rep">' + lnReply() + '</div></div>'
+    + '<div class="ln-cta">' + (APP && appInside() ? '<p class="ln-warn"><b>Havola messenjer ichida ochilgan.</b> Natijalar yo\'qolmasligi uchun menyudan (⋮ yoki •••) «Brauzerda ochish»ni tanlang.</p>' : '')
+    + lnGo('ln-red ln-big') + lnIn('ln-line ln-big') + (S.placed ? '' : '<p>Bepul. Ro\'yxatdan o\'tmasdan ham boshlash mumkin.</p>') + '</div></div></section>'
+    + '<section class="ln-lvl"><div class="wrap"><h2>Har darajada nima deya olasiz</h2><div class="ln-tabs" role="tablist" aria-label="Daraja">' + lnTabs() + '</div><div id="ln-lv" role="tabpanel" aria-labelledby="ln-t' + LN.lv + '">' + lnLevel() + '</div></div></section>'
+    + '<section class="ln-ex"><div class="wrap"><div><h2>Imtihondan oldin shu yerda sinab ko\'ring</h2><p>Mocklar vaqt bilan ishlanadi. Oxirida taxminiy ball va qaysi qismni kuchaytirish kerakligi chiqadi.</p></div><dl>' + mocks.map(([t, d]) => '<div><dt>' + t + '</dt><dd>' + d + '</dd></div>').join('') + '</dl></div></section>'
+    + '<section class="ln-app"><div class="wrap"><div><h2>Metroda ham, tog\'da ham dars davom etadi</h2><p>Espanify telefonga ilova bo\'lib o\'rnatiladi va internetsiz ishlaydi. Yangi darslar o\'zi qo\'shilib boradi.</p><div id="ln-inst">' + lnApp() + '</div></div>'
+    + '<div class="ln-ph" aria-hidden="true"><div class="ln-scr"><div class="ln-off">Internet yo\'q</div><div class="ln-card"><b>el tren</b><span>poyezd</span><i>El tren sale a las ocho.</i><span>Poyezd soat sakkizda jo\'naydi.</span></div><div class="ln-pb"><span>Qiyin</span><span>Bilaman</span></div></div></div><div class="ln-lola" aria-hidden="true">' + hzArt('lola', 'tushuntirish', { side: 'l' }) + '</div></div></section>'
+    + '<section class="ln-end">' + lnStrip() + '<div class="wrap"><div class="ln-fin"><h2 lang="es">¿Empezamos?</h2><p>Boshlaymizmi? Bir daqiqalik savolnoma va qisqa daraja testidan keyin shaxsiy rejangiz tayyor bo\'ladi.</p>' + lnGo('gold ln-big') + '</div>'
+    + '<div class="ln-foot"><div><h3>Espanify</h3><button data-a="lnTo" data-x=".ln-lvl">Darajalar</button><button data-a="lnTo" data-x=".ln-ex">Imtihonlar</button><button data-a="lnTo" data-x=".ln-app">Ilova</button></div>'
+    + '<div><h3>Yordam</h3>' + (S.placed ? '<a href="#app">Progressni ko\'chirish</a>' : '<button data-a="lnMove">Progressni ko\'chirish</button>') + '<a href="https://t.me/espanify_bot" target="_blank" rel="noopener">Telegram bot</a></div>'
+    + '<div><h3>Bog\'lanish</h3><span>Sayt egasi: Sardor</span><a href="https://t.me/bigsardor" target="_blank" rel="noopener">Telegram: @bigsardor</a></div>'
+    + '<p>Mock natijalari taxminiy. Espanify DELE, SIELE va Multilevel tashkilotchilari bilan bog\'liq emas.</p></div></div></section></div>';
+}
+// boshlamagan odam progress kodini shu yerda kiritadi
+function lnView() {
+  if (!S.placed && route() === 'app') return '<div class="obw">' + obTop(0, backBtn('lnBack'), '') + vApp() + '</div>';
+  return vLanding();
+}
+let lnObs = null;
+function lnMount() {
+  if (lnObs) { lnObs.disconnect(); lnObs = null; }
+  const c = $('.ln-cta'), top = $('.ln-top'); if (!c || !top || !window.IntersectionObserver) return;
+  lnObs = new IntersectionObserver(e => top.classList.toggle('past', !e[0].isIntersecting && e[0].boundingClientRect.top < 0)); lnObs.observe(c);
+}
+Object.assign(A, {
+  lnIn: () => { if (A.auOpen) A.auOpen('in'); else A.lnMove(); },
+  lnMove: () => { location.hash = '#app'; window.scrollTo(0, 0); },
+  lnBack: () => { location.hash = '#home'; },
+  lnTo: x => { const e = $(x); if (e) e.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); },
+  lnSay: x => {
+    const t = LNT[LN.step]; if (!t) return;
+    if (t[3][x][2]) { LN.step++; LN.bad = -1; } else LN.bad = Number(x);
+    sayStop();
+    $('#ln-gate').className = 'ln-gate s' + LN.step; $('#ln-scene').innerHTML = lnScene(); $('#ln-rep').innerHTML = lnReply();
+    const f = $('#ln-rep button:not([disabled]),#ln-rep a'); if (f) f.focus({ preventScroll: true });
+  },
+  lnLv: x => {
+    LN.lv = x; sayStop(); $('#ln-lv').innerHTML = lnLevel(); $('#ln-lv').setAttribute('aria-labelledby', 'ln-t' + x);
+    document.querySelectorAll('.ln-tabs button').forEach(b => { const on = b.dataset.x === x; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
+  },
+  lnInst: () => { if (APP && APP.canInstall) APP.install(); else { LN.how = true; $('#ln-inst').innerHTML = lnApp(); } }
+});
+document.addEventListener('keydown', e => {
+  if (!e.target.matches || !e.target.matches('.ln-tabs button')) return;
+  const k = Object.keys(LNL), i = k.indexOf(LN.lv), n = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: k.length - 1 }[e.key]; if (n == null) return;
+  e.preventDefault(); A.lnLv(k[(n + k.length) % k.length]); $('#ln-t' + LN.lv).focus();
+});
+/* /LN-ENGINE */
 
 if (S.start) { obPrefill(); if (!S.placed) OB.i = 1; }
 render();
