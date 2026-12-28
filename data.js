@@ -441,3 +441,5 @@ HB.MOCKS.push(
 /* /DELE */
 
 HB.APP_URL = 'https://bigsardor.github.io/espanify/';
+// Hisob serveri (Firebase). Bu kalit maxfiy emas: himoya auth/firestore.rules da. google: Web client ID, bo'lmasa Google tugmasi ko'rinmaydi
+HB.FB = { key: 'AIzaSyCKQd4iGCZx_tBwiJeRdOGjsOAx_vuCCMQ', project: 'espanify', google: '' };
