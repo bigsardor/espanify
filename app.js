@@ -80,7 +80,7 @@ function save() {
   if (S.mocks.length > 60) S.mocks = S.mocks.slice(-60);
   if (S.rw.length > 2000) S.rw = S.rw.slice(0, 2000);
   if (S.rb.length > 300) S.rb = S.rb.slice(0, 300);
-  saveLocal(); pushSoon();
+  saveLocal(); pushSoon(); auSoon();
 }
 function saveSoon() { clearTimeout(saveT); saveT = setTimeout(save, 500); }
 
@@ -312,7 +312,7 @@ function navs(r) {
 }
 function chips() {
   const el = $('#chips'); if (!el) return;
-  el.innerHTML = S.placed ? '<span class="chip" title="Streak">' + I.flame + curStreak() + '</span><span class="chip" title="XP">' + S.xp + ' XP</span>' : '';
+  el.innerHTML = S.placed ? '<span class="chip" title="Streak">' + I.flame + curStreak() + '</span><span class="chip" title="XP">' + S.xp + ' XP</span>' + auChip() : '';
 }
 let post = null, lastRoute = '', lastOb = '';
 // Sahifa qayta chizilganda klaviatura fokusi yo'qolmasin: bosilgan tugma yangi sahifada qayta topiladi
@@ -438,7 +438,7 @@ const OSTEPS = [
     opts: () => [{ v: 10, l: '10 daqiqa', d: 'Kichik qadamlar' }, { v: 20, l: '20 daqiqa', d: 'Lug\'at + bitta mashq' }, { v: 30, l: '30 daqiqa', d: 'Bitta to\'liq bo\'lim' }, { v: 45, l: '45 daqiqa', d: 'Barqaror o\'sish' }, { v: 60, l: '1 soat', d: 'To\'liq mashg\'ulot' }, { v: 90, l: '1,5 soat', d: 'Intensiv tayyorgarlik' }] },
   { id: 'worry', kind: 'pick', es: '¿Qué te preocupa más?', q: 'Sizni nima ko\'proq xavotirga soladi?', sub: 'Rostini ayting — buni ham rejaga qo\'shamiz.',
     opts: a => Object.entries(WORRY).filter(([v]) => v !== 'fail' || a.exam !== 'cefr').map(([v, w]) => ({ v, l: w[0], ic: w[1] })) },
-  { id: 'nick', kind: 'name', es: '¿Cómo te llamas?', q: 'Sizni qanday chaqiraylik?', sub: window.TILMIRA_APP ? 'Ism faqat shu qurilmada saqlanadi. Keyin o\'zgartirish mumkin.' : 'Bu ism reytingda ko\'rinadi. Keyin o\'zgartirish mumkin.' },
+  { id: 'nick', kind: 'name', es: '¿Cómo te llamas?', q: 'Sizni qanday chaqiraylik?', sub: window.TILMIRA_APP ? 'Salomlashish uchun kerak. Keyin o\'zgartirish mumkin.' : 'Bu ism reytingda ko\'rinadi. Keyin o\'zgartirish mumkin.' },
   { id: 'sum', kind: 'sum' }
 ];
 const val = (f, a) => typeof f === 'function' ? f(a) : f;
@@ -5562,7 +5562,7 @@ async function progressPack() {
   return 'ESPANIFY1:' + tag + btoa(b);
 }
 const progressClean = v => typeof v === 'string' ? v.replace(/</g, '‹') : Array.isArray(v) ? v.map(progressClean) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => !/[<>"']|^__proto__$/.test(k)).map(([k, x]) => [k, progressClean(x)])) : v;
-async function progressUnpack(text) {
+async function progressUnpack(text, own) { // own: foydalanuvchining o'z hisobidan, tozalash kerak emas
   const m = String(text).replace(/\s+/g, '').match(/^(?:ESPANIFY1|TILMIRA1):([ZP])([A-Za-z0-9+/=]+)$/); if (!m) throw new Error('format');
   let u = Uint8Array.from(atob(m[2]), c => c.charCodeAt(0));
   if (m[1] === 'Z') {
@@ -5571,7 +5571,7 @@ async function progressUnpack(text) {
   }
   const o = JSON.parse(new TextDecoder().decode(u));
   if (!o || typeof o !== 'object' || o.v !== 1 || !o.placed) throw new Error('empty');
-  const s = fix(progressClean(o));
+  const s = fix(own ? o : progressClean(o));
   for (const k of ['cur', 'best']) s.st[k] = Number(s.st[k]) || 0;
   s.wk.xp = Number(s.wk.xp) || 0;
   return s;
@@ -5593,7 +5593,7 @@ function vApp() {
   } else top = H.APP_URL ? '<div class="card"><h2>Espanify ilovasi</h2><p>Android, iPhone va kompyuterga o\'rnatiladi, internetsiz ham ishlaydi.</p><a class="btn" href="' + esc(H.APP_URL) + '" target="_blank" rel="noopener">Ilovani ochish</a></div>' : '';
   if (H.APP_URL) top += '<div class="card"><h2>Do\'stlarga ulashish</h2><p>Havolani ochgan odam darhol darajasini aniqlab, bepul o\'rganishni boshlaydi.</p><div class="row"><button class="btn" data-a="apShare">Havolani ulashish</button><a class="btn ghost" href="https://t.me/share/url?url=' + encodeURIComponent(H.APP_URL) + '&text=' + encodeURIComponent(APTEXT) + '" target="_blank" rel="noopener">Telegramda yuborish</a></div></div>';
   const ask = APU.ask;
-  return '<section class="wrap band"><h1>Ilova va progress</h1><div class="grid g2" style="margin-top:16px">' + top
+  return '<section class="wrap band"><h1>Ilova va progress</h1><div class="grid g2" style="margin-top:16px">' + auCard() + top
     + '<div class="card"><h2>Progressni ko\'chirish</h2><p class="mut sm">Sayt va ilova progressni alohida saqlaydi. Birida kod oling, ikkinchisiga joylang.</p>'
     + '<p><button class="btn sm" data-a="apCopy">Progress kodini olish</button></p>'
     + (APU.code ? '<label class="f" for="ap-code">Kod<textarea id="ap-code" class="apcode" readonly>' + esc(APU.code) + '</textarea></label>' : '')
@@ -5636,13 +5636,247 @@ Object.assign(A, {
 });
 if (APP) {
   // mashq, mock, audio yoki yozish paytida sahifa o'zidan-o'zi qayta yuklanmaydi
-  APP.busy = () => !!(S.run || VS || HF || GS || QZ || LP || MPL || SPM || !S.placed || HZ || document.querySelector('textarea,#view input[type=text]'));
+  APP.busy = () => !!(S.run || VS || HF || GS || QZ || LP || MPL || SPM || !S.placed || HZ || AUD || auClash || document.querySelector('textarea,#view input[type=text]'));
   APP.beforeReload = () => save();
   APP.onChange = () => { if (route() === 'app' && S.placed && document.activeElement !== $('#ap-in')) render(); apBanner(); };
   window.addEventListener('hashchange', apBanner);
   SPUI.aiNo = ['Mira hozircha faqat Claude\'dagi saytda ishlaydi. Bu yerda tayyor savollar bilan mashq qiling.', 'Мира пока работает только на сайте в Claude. Здесь тренируйтесь по готовым вопросам.', 'For now Mira works only on the Claude site. Here you can practise with the ready-made questions.'];
 }
 /* /APP-ENGINE */
+
+/* AU-ENGINE */
+/* ---------- Hisob: email + parol va Google (Firebase REST), progress qurilmalar orasida ---------- */
+// H.FB = { key, project, google } data.js da; bo'lmasa bo'lim ko'rinmaydi. Claude'dagi saytda tashqi so'rovlar yopiq, u yerda ilovaga havola beriladi.
+const AUKEY = 'espanify.auth', AUGKEY = 'espanify.auth.g', AUBKEY = 'espanify.auth.b';
+const AUID = 'https://identitytoolkit.googleapis.com/v1/accounts:', AUTOK = 'https://securetoken.googleapis.com/v1/token';
+const auHas = () => !!(H.FB && H.FB.key && H.FB.project), auOn = () => !!(APP && auHas());
+let AU = null, AUD = null; // AU: kirgan odam { uid, email, prov, rt, ut, up }; AUD: ochiq oyna holati
+let auTok = null, auT = 0, auWait = null, auErr = '', auClash = null, auDirty = false;
+try { const o = JSON.parse(localStorage.getItem(AUKEY)); if (o && typeof o.uid === 'string' && typeof o.rt === 'string') { delete o.del; delete o.out; AU = o; } } catch (e) { /* xotira yo'q */ }
+function auKeep() { try { if (AU) localStorage.setItem(AUKEY, JSON.stringify(AU)); else localStorage.removeItem(AUKEY); } catch (e) { /* jim */ } }
+async function auFetch(url, opt) {
+  let r, j = {}; const ac = new AbortController(), t = setTimeout(() => ac.abort(), 20000);
+  try { r = await fetch(url, Object.assign({ signal: ac.signal, cache: 'no-store' }, opt)); j = await r.json().catch(() => ({})); } catch (e) { throw Object.assign(new Error('NET'), { net: 1 }); } finally { clearTimeout(t); }
+  if (!r.ok) { const m = j && j.error || {}; throw Object.assign(new Error(String(m.message || m.status || r.status).split(' ')[0]), { http: r.status, st: m.status || '' }); }
+  return j;
+}
+const auCall = (m, body, loc) => auFetch(AUID + m + '?key=' + encodeURIComponent(H.FB.key), { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, loc ? { 'X-Firebase-Locale': 'uz' } : {}), body: JSON.stringify(body) });
+async function auToken() {
+  if (auTok && auTok.uid === AU.uid && auTok.x > Date.now()) return auTok.t;
+  const who = AU, j = await auFetch(AUTOK + '?key=' + encodeURIComponent(H.FB.key), { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(who.rt) });
+  if (AU !== who) throw new Error('GONE');
+  who.rt = j.refresh_token || who.rt; auKeep(); auTok = { uid: who.uid, t: j.id_token, x: Date.now() + (Number(j.expires_in) || 3600) * 1000 - 120000 };
+  return auTok.t;
+}
+/* bulutdagi hujjat: users/<uid> { s: progress kodi, upd }. ut = oxirgi ko'rilgan updateTime, u orqali boshqa qurilma yozganini bilamiz */
+const auName = () => 'projects/' + H.FB.project + '/databases/(default)/documents', auDoc = () => 'https://firestore.googleapis.com/v1/' + auName() + '/users/' + encodeURIComponent(AU.uid);
+async function auGet() {
+  const t = await auToken();
+  try { const d = await auFetch(auDoc(), { headers: { Authorization: 'Bearer ' + t } }); return { ut: d.updateTime, text: d.fields.s.stringValue, s: await auUnpack(d.fields.s.stringValue) }; } catch (e) { if (e.http === 404 && e.st === 'NOT_FOUND') return null; throw e; }
+}
+async function auUnpack(text) { const s = await progressUnpack(text, true); s.upd = Number(s.upd) || 0; return s; }
+async function auPut() {
+  const t = await auToken(), who = AU, up = S.upd, s = await progressPack();
+  // shart (currentDocument): boshqa qurilma oraliqda yozgan bo'lsa, ustidan yozilmaydi
+  const d = await auFetch('https://firestore.googleapis.com/v1/' + auName() + ':commit', { method: 'POST', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ writes: [{ update: { name: auName() + '/users/' + who.uid, fields: { s: { stringValue: s }, upd: { integerValue: String(up) } } }, currentDocument: who.ut ? { updateTime: who.ut } : { exists: false } }] }) });
+  if (AU !== who) return;
+  who.ut = d.writeResults[0].updateTime || d.commitTime; who.up = up; auKeep(); auBase(s);
+}
+/* oxirgi sinxronlangan nusxa (asos): kim nimani o'zgartirgani shunga solishtirib bilinadi */
+function auBase(text) { try { if (text) localStorage.setItem(AUBKEY, text); else localStorage.removeItem(AUBKEY); } catch (e) { try { localStorage.removeItem(AUBKEY); } catch (e2) { /* jim */ } } }
+async function auBaseGet() { try { return await auUnpack(localStorage.getItem(AUBKEY)); } catch (e) { return null; } }
+const AUIDS = { tasks: t => t.id, mocks: m => JSON.stringify(m), rb: x => x, rw: x => x.w, sh: x => x.id, sdr: x => x.e, 'pr.e': x => x.k + '|' + x.m, 'hz.w': x => x[4] };
+/* uch tomonlama birlashtirish: faqat bir qurilmada o'zgargani o'sha qurilmadan olinadi, ikkalasida o'zgargani qoida bilan qo'shiladi. Asos bo'lmasa (birinchi kirish) yutuqlar qo'shiladi, hech narsa o'chmaydi */
+function auMerge(a, b, base) {
+  const [n0, o0] = ((a.upd || 0) >= (b.upd || 0) ? [a, b] : [b, a]).map(x => JSON.parse(JSON.stringify(x))), num = x => Number(x) || 0, eq = (x, y) => JSON.stringify(x) === JSON.stringify(y), obj = x => x && typeof x === 'object' && !Array.isArray(x);
+  const m3 = (z, n, o, p) => {
+    if (eq(n, o)) return n;
+    if (base) { if (eq(n, z)) return o; if (eq(o, z)) return n; }
+    if (n === undefined) return o; if (o === undefined) return n;
+    const top = p[0], path = p.join('.');
+    if (path === 'st') { const r = String(o.last) > String(n.last) || o.last === n.last && num(o.cur) > num(n.cur) ? o : n; return Object.assign({}, r, { best: Math.max(num(n.best), num(o.best), num(r.cur)) }); }
+    if (path === 'wk' && n.k !== o.k) return String(o.k) > String(n.k) ? o : n;
+    if (path === 'xp' || path === 'wk.xp' || top === 'days' && p.length === 2) return base ? Math.max(num(n), num(o), num(n) + num(o) - num(z)) : Math.max(num(n), num(o));
+    if (top === 'cards' && p.length === 2) return num(o.b) > num(n.b) ? o : n;
+    if (top === 'best' && p.length === 2 && typeof n === 'number') return Math.max(n, num(o));
+    if (AUIDS[path] && Array.isArray(n) && Array.isArray(o)) {
+      const id = AUIDS[path], was = new Map((base && Array.isArray(z) ? z : []).map(x => [id(x), x])), om = new Map(o.map(x => [id(x), x])), nh = new Set(n.map(id));
+      // avtomatik vazifalar har qurilmada alohida tuziladi: bir kunda ikki to'plam bo'lib qolmasin
+      const day = new Set(path === 'tasks' ? n.filter(t => t.auto).map(t => t.d) : []);
+      return n.filter(x => om.has(id(x)) || !was.has(id(x))).map(x => { const y = om.get(id(x)); return y === undefined ? x : base && eq(x, was.get(id(x))) ? y : path === 'tasks' && y.done && !x.done && !base ? y : x; })
+        .concat(o.filter(x => !nh.has(id(x)) && !was.has(id(x)) && !(x.auto && day.has(x.d))));
+    }
+    if (obj(n) && obj(o) && (p.length < 2 || top === 'pr')) { const r = {}; for (const k of new Set([...Object.keys(n), ...Object.keys(o)])) { const v = m3(obj(z) ? z[k] : undefined, n[k], o[k], p.concat(k)); if (v !== undefined) r[k] = v; } return r; }
+    return n;
+  };
+  const r = m3(base || {}, n0, o0, []); r.upd = Math.max(Date.now(), num(n0.upd) + 1); return fix(r);
+}
+// mashq o'rtasida holat almashtirilmaydi
+const auBusy = () => S.placed && !!(S.run || VS || HF || GS || QZ || LP || MPL || SPM || CK || SC || HZ || document.querySelector('#view textarea:not(.apcode),#view input[type=text]:focus') || ($('#ap-in') || {}).value);
+function auTake(s, r, same) { const ut = r.ut; auBase(r.text); s.run = null; S = s; if (same) { AU.ut = ut; AU.up = S.upd; auKeep(); } else { AU.ut = ut; auKeep(); } saveLocal(); render(); }
+function auSoon(ms) { if (!AU || !auOn()) return; auDirty = true; if (ms) clearTimeout(auT); else if (auT) return; auT = setTimeout(auSync, ms || 45000); }
+function auSync() { clearTimeout(auT); auT = 0; if (!auWait) auWait = auSync1().finally(() => { auWait = null; }); return auWait; }
+async function auSync1() {
+  if (!AU || !auOn() || auClash) return false;
+  const who = AU;
+  try {
+    for (let i = 0; ; i++) {
+      auDirty = false;
+      const r = await auGet(); if (AU !== who) return false;
+      const mine = S.placed && (S.upd || 0) !== (who.up || 0);
+      if (r && r.ut !== who.ut) {
+        if (auBusy()) { auErr = ''; auSoon(60000); return false; }
+        if (!mine) { auTake(r.s, r, true); break; }
+        const z = await auBaseGet(); if (AU !== who) return false;
+        auTake(auMerge(S, r.s, z), r, false);
+      } else if (!r) { if (!S.placed) break; who.ut = ''; } else if (!mine) break;
+      try { await auPut(); break; } catch (e) { if (!/^(FAILED_PRECONDITION|ALREADY_EXISTS|ABORTED)$/.test(e.st) && e.http !== 409 || i > 2) throw e; }
+    }
+    auErr = ''; if (S.placed && S.upd !== who.up) auSoon(); else auDirty = false;
+    auPaint(); return true;
+  } catch (e) {
+    if (AU !== who) return false;
+    if (/^(TOKEN_EXPIRED|USER_DISABLED|USER_NOT_FOUND|INVALID_REFRESH_TOKEN|MISSING_REFRESH_TOKEN|INVALID_GRANT_TYPE)$/.test(e.message)) { const m = AU.email; AU = null; auTok = null; auKeep(); auBase(''); chips(); toast('Hisobga qayta kiring'); A.auOpen('in', null, m); auPaint(); return false; }
+    auErr = e.net ? 'net' : e.message; auDirty = true; clearTimeout(auT); auT = setTimeout(auSync, 120000); auPaint(); return false;
+  }
+}
+function auPaint() { if (route() === 'app' && S.placed && !($('#ap-in') && (document.activeElement === $('#ap-in') || $('#ap-in').value))) render(); }
+
+/* ---------- kirish oynasi ---------- */
+const AUM = {
+  INVALID_LOGIN_CREDENTIALS: 'Email yoki parol noto\'g\'ri. Agar avval Google bilan kirgan bo\'lsangiz, Google tugmasini bosing.', EMAIL_EXISTS: 'Bu email bilan hisob bor. «Kirish»ni tanlang yoki Google bilan kiring.',
+  INVALID_EMAIL: 'Email manzilini tekshiring.', TOO_MANY_ATTEMPTS_TRY_LATER: 'Juda ko\'p urinish bo\'ldi. Birozdan keyin qayta urinib ko\'ring.', USER_DISABLED: 'Bu hisob o\'chirib qo\'yilgan. Telegramda yozing: @bigsardor',
+  WEAK_PASSWORD: 'Parol kamida 8 ta belgidan iborat bo\'lsin.', PASSWORD_DOES_NOT_MEET_REQUIREMENTS: 'Parol kamida 8 ta belgidan iborat bo\'lsin.', NET: 'Internet aloqasi yo\'q yoki sekin. Qayta urinib ko\'ring.', CREDENTIAL_TOO_OLD_LOGIN_AGAIN: 'Xavfsizlik uchun avval hisobdan chiqib, qayta kiring.'
+};
+AUM.EMAIL_NOT_FOUND = AUM.INVALID_PASSWORD = AUM.INVALID_LOGIN_CREDENTIALS;
+const auMsg = e => AUM[e.message] || 'Hozir bajarib bo\'lmadi. Birozdan keyin qayta urinib ko\'ring.';
+const AUG = '<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+function auClose() { AUD = null; const d = $('#au'); if (d) { d.close(); d.remove(); } }
+function auShow() {
+  let d = $('#au');
+  if (!d) {
+    d = document.createElement('dialog'); d.id = 'au'; d.setAttribute('aria-labelledby', 'au-h');
+    d.addEventListener('cancel', e => { e.preventDefault(); A.auX(); });
+    document.body.appendChild(d); d.showModal();
+  }
+  const a = AUD, x = '<button class="obicon au-x" data-a="auX" aria-label="Yopish">' + oi('close') + '</button>', err = a.err ? '<p class="au-err" role="alert">' + esc(a.err) + '</p>' : '';
+  if (auClash) {
+    d.innerHTML = x + '<h2 id="au-h">Ikkita progress topildi</h2><p>Bu qurilmada ham, hisobingizda ham natijalar bor.</p><dl class="au-two"><dt>Hisobda</dt><dd>' + appLine(auClash.s) + '</dd><dt>Shu qurilmada</dt><dd>' + appLine(S) + '</dd></dl>'
+      + '<button class="btn big" data-a="auBoth">Ikkalasini birlashtirish</button><button class="btn ghost big" data-a="auCloud">Faqat hisobdagini olish</button><p class="mut sm">Ikkinchisini tanlasangiz, shu qurilmadagi natijalar o\'chadi. Qurilma boshqa odamniki bo\'lsa, shuni tanlang.</p>'; return;
+  }
+  if (!auOn()) {
+    d.innerHTML = x + '<h2 id="au-h">Hisob ilovada ishlaydi</h2><p>Email yoki Google bilan kirish Espanify ilovasida bor. U brauzerda ham ochiladi, o\'rnatish shart emas.</p><a class="btn big" href="' + esc(H.APP_URL) + '#kirish" target="_blank" rel="noopener">Ilovada kirish</a>'; return;
+  }
+  const up = a.mode === 'up', rs = a.mode === 'reset', dis = a.busy ? ' disabled' : '';
+  d.innerHTML = x + '<h2 id="au-h">' + (rs ? 'Parolni tiklash' : up ? 'Hisob ochish' : 'Hisobga kirish') + '</h2>'
+    + (a.sent ? '<p role="status">Agar <b>' + esc(a.email) + '</b> manziliga parolli hisob ochilgan bo\'lsa, unga havola yubordik. Xat kelmasa, «Spam» papkasini ham qarang.</p><button class="btn big" data-a="auMode" data-x="in">Kirishga qaytish</button>'
+      : '<p class="mut">' + (rs ? 'Emailingizni yozing, yangi parol qo\'yish uchun havola yuboramiz.' : up ? 'Natijalaringiz saqlanadi va har qanday qurilmada ochiladi.' : 'Natijalaringiz shu qurilmada davom etadi.') + '</p>'
+      + (rs || !H.FB.google ? '' : '<button class="btn ghost big au-g" data-a="auGoogle"' + dis + '>' + AUG + 'Google bilan ' + (up ? 'davom etish' : 'kirish') + '</button>' + (appInside() ? '<p class="mut sm">Google messenjer ichida ochilmaydi. Menyudan (⋮ yoki •••) «Brauzerda ochish»ni tanlang.</p>' : '') + '<div class="au-or"><span>yoki</span></div>')
+      + '<form id="f-au" novalidate><label class="f" for="au-e">Email<input type="email" id="au-e" autocomplete="' + (rs ? 'email' : 'username') + '" autocapitalize="none" spellcheck="false" inputmode="email" value="' + esc(a.email) + '"></label>'
+      + (rs ? '' : '<label class="f" for="au-p">Parol</label><div class="au-pw"><input type="' + (a.see ? 'text' : 'password') + '" id="au-p" autocomplete="' + (up ? 'new-password' : 'current-password') + '"' + (up ? ' aria-describedby="au-ph"' : '') + ' value="' + esc(a.pass) + '"><button type="button" data-a="auSee" aria-pressed="' + !!a.see + '">' + (a.see ? 'Yashirish' : 'Ko\'rsatish') + '</button></div>' + (up ? '<p class="mut sm" id="au-ph">Kamida 8 ta belgi.</p>' : ''))
+      + err + '<button class="btn big" type="submit"' + dis + '>' + (a.busy ? 'Kuting…' : rs ? 'Havola yuborish' : up ? 'Hisob ochish' : 'Kirish') + '</button></form>'
+      + '<p class="au-sw">' + (rs ? '<button data-a="auMode" data-x="in">Kirishga qaytish</button>' : up ? 'Hisobingiz bormi? <button data-a="auMode" data-x="in">Kirish</button>' : '<button data-a="auMode" data-x="reset">Parolni unutdingizmi?</button><button data-a="auMode" data-x="up">Hisob ochish</button>') + '</p>');
+}
+const auRead = () => { if (!AUD) return; const e = $('#au-e'), p = $('#au-p'); if (e) AUD.email = e.value.trim(); if (p) AUD.pass = p.value; };
+const auFocus = id => { const e = $(id); if (e) e.focus(); };
+// kirish muvaffaqiyatli: bulutdagi va shu qurilmadagi progressni kelishtirish
+async function auIn(j, prov) {
+  const who = { uid: j.localId, email: j.email || '', prov, rt: j.refreshToken, ut: '', up: 0 };
+  AU = who; auTok = { uid: who.uid, t: j.idToken, x: Date.now() + (Number(j.expiresIn) || 3600) * 1000 - 120000 };
+  let r; try { r = await auGet(); } catch (e) { if (AU === who) { AU = null; auTok = null; } throw e; }
+  if (AU !== who) return;
+  // shu qurilmada boshlangan test yoki mock bilan aralashmasin
+  if (r && S.placed && S.xp + S.mocks.length + Object.keys(S.cards).length > 0 && (S.upd !== r.s.upd)) { auClash = r; AUD = AUD || { mode: 'in', email: '', pass: '' }; auShow(); auFocus('#au [data-a=auBoth]'); return; }
+  auKeep(); auClose();
+  if (r) { auTake(r.s, r, true); toast('Xush kelibsiz, ' + (S.nick || 'do\'stim') + '!'); return; }
+  if (S.placed) { chips(); auPaint(); toast(await auSync() ? 'Hisob tayyor, natijalar saqlandi' : 'Hisobga kirdingiz. Natijalar internet tiklanganda saqlanadi.'); } else { if (OB.phase === 'survey' && !OB.i) OB.i = 1; render(); toast('Hisob tayyor. Endi rejangizni tuzamiz.'); }
+}
+async function auSubmit() {
+  auRead(); const a = AUD; if (!a || a.busy) return; a.err = '';
+  if (!/^\S+@\S+\.\S+$/.test(a.email)) { a.err = AUM.INVALID_EMAIL; auShow(); auFocus('#au-e'); return; }
+  if (a.mode !== 'reset' && !a.pass) { a.err = 'Parolni yozing.'; auShow(); auFocus('#au-p'); return; }
+  if (a.mode === 'up' && a.pass.length < 8) { a.err = AUM.WEAK_PASSWORD; auShow(); auFocus('#au-p'); return; }
+  a.busy = true; auShow();
+  try {
+    if (a.mode === 'reset') { try { await auCall('sendOobCode', { requestType: 'PASSWORD_RESET', email: a.email }, true); } catch (e) { if (e.message !== 'EMAIL_NOT_FOUND') throw e; } a.sent = true; } else {
+      const j = await auCall(a.mode === 'up' ? 'signUp' : 'signInWithPassword', { email: a.email, password: a.pass, returnSecureToken: true });
+      if (a.mode === 'up') auCall('sendOobCode', { requestType: 'VERIFY_EMAIL', idToken: j.idToken }, true).catch(() => {});
+      await auIn(j, 'email');
+    }
+  } catch (e) { a.err = auMsg(e); }
+  a.busy = false; if (AUD === a && !auClash) { auShow(); if (a.err) auFocus('#au-e'); }
+}
+/* Google: to'liq sahifali o'tish (popup emas, telefon ilovasida ham ishlaydi) */
+const auB64 = u => btoa(String.fromCharCode.apply(null, u)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const auHere = () => location.origin + location.pathname.replace(/index\.html$/, '');
+async function auGoogle() {
+  const rnd = () => auB64(crypto.getRandomValues(new Uint8Array(24))), g = { state: rnd(), raw: rnd(), t: Date.now() };
+  g.nonce = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(g.raw)))].map(x => x.toString(16).padStart(2, '0')).join('');
+  localStorage.setItem(AUGKEY, JSON.stringify(g)); if (S.placed) saveLocal();
+  location.assign('https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: H.FB.google, redirect_uri: auHere(), response_type: 'id_token', scope: 'openid email profile', state: g.state, nonce: g.nonce, prompt: 'select_account' }));
+}
+async function auBack(q) {
+  let g = null; try { g = JSON.parse(localStorage.getItem(AUGKEY)); localStorage.removeItem(AUGKEY); } catch (e) { /* jim */ }
+  AUD = { mode: 'in', email: '', pass: '', busy: true }; auShow(); const a = AUD;
+  try {
+    if (q.get('error') === 'access_denied') { auClose(); return; }
+    const t = q.get('id_token'), c = t && JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')), x => x.charCodeAt(0))));
+    if (!g || q.get('state') !== g.state || Date.now() - g.t > 9e5 || !c || c.nonce !== g.nonce || c.aud !== H.FB.google) throw new Error('STATE');
+    const idp = n => auCall('signInWithIdp', { postBody: 'id_token=' + encodeURIComponent(t) + '&providerId=google.com' + (n ? '&nonce=' + encodeURIComponent(n) : ''), requestUri: auHere(), returnSecureToken: true });
+    await auIn(await idp(g.raw), 'google');
+  } catch (e) { a.err = e.message === 'STATE' ? 'Google bilan kirish yakunlanmadi. Qayta urinib ko\'ring.' : auMsg(e); }
+  a.busy = false; if (AUD === a && !auClash) auShow();
+}
+function auCard() {
+  if (!auHas()) return '';
+  if (!auOn()) return '<div class="card"><h2>Hisob</h2><p>Email yoki Google bilan kirish ilovada ishlaydi. Bu saytdagi natijani hisobga o\'tkazish uchun avval progress kodini ilovaga ko\'chiring.</p><button class="btn" data-a="auOpen" data-x="in">Ilovada kirish</button></div>';
+  if (!AU) return '<div class="card"><h2>Hisob</h2><p>Hisob oching, natijalaringiz telefon va kompyuterda birga yuradi.</p><div class="row"><button class="btn" data-a="auOpen" data-x="up">Hisob ochish</button><button class="btn ghost" data-a="auOpen" data-x="in">Kirish</button></div></div>';
+  const st = auErr === 'net' ? 'Internet yo\'q. Natijalar shu qurilmada turibdi, aloqa tiklanganda hisobga yoziladi.' : auErr ? 'Natijalarni hisobga yozib bo\'lmadi. Ular shu qurilmada turibdi.' : AU.up && AU.up === S.upd ? 'Natijalar hisobga saqlangan.' : 'Natijalar saqlanmoqda…';
+  return '<div class="card"><h2>Hisob</h2><p><b class="au-mail">' + esc(AU.email) + '</b><br><span class="mut sm">' + (AU.prov === 'google' ? 'Google bilan kirilgan' : 'Email va parol bilan kirilgan') + '</span></p><p role="status">' + st + '</p>'
+    + (AU.del ? '<div class="card" style="background:var(--bg)" role="alert"><b>Hisob butunlay o\'chirilsinmi?</b><p class="sm">Hisob va undagi natijalar qaytarilmaydi. Shu qurilmadagi natijalar qoladi.</p><div class="row"><button class="btn sm" data-a="auDel" data-x="1">Ha, o\'chirish</button><button class="btn sm ghost" data-a="auDel" data-x="0">Bekor qilish</button></div></div>'
+      : AU.out ? '<div class="card" style="background:var(--bg)" role="alert"><b>Oxirgi natijalar hali saqlanmagan</b><p class="sm">Hozir chiqsangiz, ular yo\'qoladi.</p><div class="row"><button class="btn sm" data-a="auOut" data-x="0">Qolish</button><button class="btn sm ghost" data-a="auOut" data-x="1">Baribir chiqish</button></div></div>'
+        : '<div class="row">' + (auErr ? '<button class="btn sm" data-a="auNow">Qayta urinish</button>' : '') + '<button class="btn sm ghost" data-a="auOut">Chiqish</button><button class="btn sm ghost" data-a="auDel">Hisobni o\'chirish</button></div>') + '</div>';
+}
+const auChip = () => !auOn() ? '' : AU ? '<a class="chip au-chip" href="#app" aria-label="Hisob: ' + esc(AU.email) + '"><b>' + esc((S.nick || AU.email || '?').trim().charAt(0).toUpperCase()) + '</b></a>' : '<button class="chip au-chip" data-a="auOpen" data-x="in">Kirish</button>';
+function auLeave(keep) { AU = null; auTok = null; auErr = ''; auDirty = false; clearTimeout(auT); auKeep(); auBase(''); if (!keep) { S = fix(null); Object.assign(OB, { i: 0, phase: 'survey', res: null }); saveLocal(); location.hash = ''; } render(); }
+if (auHas()) Object.assign(A, {
+  auOpen: (x, b, mail) => { AUD = { mode: x === 'up' ? 'up' : 'in', email: mail || '', pass: '', err: '', busy: false }; auShow(); auFocus(auOn() ? '#au-e' : '#au a'); },
+  auMode: x => { auRead(); if (!AUD || AUD.busy) return; Object.assign(AUD, { mode: x, err: '', sent: false }); auShow(); auFocus('#au-e'); },
+  auX: () => { if (auClash) { auClash = null; AU = null; auTok = null; auClose(); toast('Kirish bekor qilindi, hech narsa o\'zgarmadi'); } else if (AUD && !AUD.busy) auClose(); },
+  auSee: () => { auRead(); AUD.see = !AUD.see; auShow(); auFocus('#au-p'); },
+  auGoogle: () => { auGoogle().catch(() => { if (AUD) { AUD.err = auMsg({}); auShow(); } }); },
+  auBoth: () => { const c = auClash; auClash = null; if (!c) return; auKeep(); auClose(); auTake(auMerge(S, c.s), c, false); auSync(); toast('Progresslar birlashtirildi'); },
+  auCloud: () => { const c = auClash; auClash = null; if (!c) return; auClose(); auTake(c.s, c, true); toast('Hisobdagi progress ochildi'); },
+  auNow: () => { auSync(); },
+  auOut: async x => {
+    if (!AU) return; if (x === '0') { delete AU.out; render(); return; }
+    if (x !== '1') { toast('Natijalar saqlanmoqda…'); await auSync(); if (!AU) return; if (S.placed && S.upd !== AU.up) { AU.out = 1; render(); return; } }
+    auLeave(false); toast('Hisobdan chiqdingiz');
+  },
+  auDel: async x => {
+    if (!AU) return; if (x !== '1') { if (x === '0') delete AU.del; else AU.del = 1; render(); return; }
+    try {
+      const t = await auToken(), c = JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+      if (Date.now() / 1000 - c.auth_time > 240) throw new Error('CREDENTIAL_TOO_OLD_LOGIN_AGAIN'); // server ham shuni talab qiladi; hujjatdan oldin tekshiramiz
+      clearTimeout(auT); if (auWait) await auWait;
+      await auFetch(auDoc(), { method: 'DELETE', headers: { Authorization: 'Bearer ' + t } }); AU.ut = '';
+      try { await auCall('delete', { idToken: t }); } catch (e) { AU.up = 0; auSync(); throw e; }
+      auLeave(true); toast('Hisob o\'chirildi');
+    } catch (e) { if (AU) delete AU.del; render(); toast(auMsg(e)); }
+  }
+});
+document.addEventListener('submit', e => { if (e.target.id === 'f-au') auSubmit(); });
+// kirgach: ochilganda, sahifaga qaytilganda va aloqa tiklanganda sinxronlash; yopilishdan oldin yozib qo'yish
+function auInit() {
+  if (!auOn()) return;
+  const h = location.hash.slice(1);
+  if (/(^|&)(id_token|error)=/.test(h) && /(^|&)state=/.test(h)) { const q = new URLSearchParams(h); history.replaceState(null, '', location.pathname + '#home'); render(); auBack(q); } else if (h === 'kirish') { history.replaceState(null, '', location.pathname + '#home'); render(); if (!AU) A.auOpen('in'); }
+  if (AU) auSync();
+  document.addEventListener('visibilitychange', () => { if (!AU) return; if (document.visibilityState === 'visible' || auDirty) auSync(); });
+  window.addEventListener('storage', e => { if (e.key === AUKEY && !e.newValue !== !AU) location.reload(); }); // boshqa oynada kirildi yoki chiqildi
+  window.addEventListener('online', () => { if (AU) auSync(); });
+}
+/* /AU-ENGINE */
 
 /* LN-ENGINE */
 /* ---------- Kirish sahifasi: hali boshlamagan odam ko'radi; #salom havolasida hammaga ochiladi ---------- */
@@ -5772,4 +6006,5 @@ document.addEventListener('keydown', e => {
 if (S.start) { obPrefill(); if (!S.placed) OB.i = 1; }
 render();
 initCloud();
+auInit();
 }
