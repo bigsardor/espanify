@@ -442,4 +442,4 @@ HB.MOCKS.push(
 
 HB.APP_URL = 'https://bigsardor.github.io/espanify/';
 // Hisob serveri (Firebase). Bu kalit maxfiy emas: himoya auth/firestore.rules da. google: Web client ID, bo'lmasa Google tugmasi ko'rinmaydi
-HB.FB = { key: 'AIzaSyCKQd4iGCZx_tBwiJeRdOGjsOAx_vuCCMQ', project: 'espanify', google: '842673607363-s7t08nmbhd45251dvp0a1n7feovri4ar.apps.googleusercontent.com' };
+HB.FB = { key: 'AIzaSyCKQd4iGCZx_tBwiJeRdOGjsOAx_vuCCMQ', project: 'espanify', google: '842673607363-s7t08nmbhd45251dvp0a1n7feovri4ar.apps.googleusercontent.com', owner: 'Gb3djYZ4l1VfOstnUW4SA7BNomk1' };

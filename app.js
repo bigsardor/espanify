@@ -302,7 +302,7 @@ function genToday() {
 
 /* ---------- navigatsiya ---------- */
 const NAV = [['home', 'Bosh sahifa'], ['learn', 'O\'rganish'], ['plan', 'Reja'], ['mock', 'Mocklar'], ['tracker', 'Treker'], ['board', window.TILMIRA_APP ? 'Natijam' : 'Reyting']];
-const ROUTES = { home: vHome, learn: vLearn, grammar: vGrammar, reading: vReading, listening: vListening, writing: vWriting, speaking: vSpeaking, vocab: vVocab, dict: vDict, plan: vPlan, mock: vMock, tracker: vTracker, board: vBoard, app: vApp, verbs: vVerbs, cloze: vCloze, errors: vErrors, daily: vDaily, audio: vAudio, course: vCourse, scenes: vScenes, imtihon: vExam, salom: lnView };
+const ROUTES = { home: vHome, learn: vLearn, grammar: vGrammar, reading: vReading, listening: vListening, writing: vWriting, speaking: vSpeaking, vocab: vVocab, dict: vDict, plan: vPlan, mock: vMock, tracker: vTracker, board: vBoard, app: vApp, verbs: vVerbs, cloze: vCloze, errors: vErrors, daily: vDaily, audio: vAudio, course: vCourse, scenes: vScenes, imtihon: vExam, salom: lnView, tashriflar: vtView };
 function route() { const h = location.hash.slice(1).split('/')[0]; return ROUTES[h] ? h : 'home'; }
 function routeArg() { const p = location.hash.slice(1).split('/'); if (!ROUTES[p[0]]) return ''; try { return decodeURIComponent(p[1] || ''); } catch (e) { return ''; } }
 function navs(r) {
@@ -5587,7 +5587,7 @@ function vApp() {
       + (APP.standalone ? '' : APP.canInstall ? '<p>Espanify alohida belgi bilan, brauzer qatorisiz ochiladi.</p><p><button class="btn" data-a="apInstall">O\'rnatish</button></p>'
         : (appInside() ? '<p><b>Havola messenjer ichida ochilgan.</b> Avval menyudan (⋮ yoki •••) «Brauzerda ochish»ni tanlang, keyin o\'rnating.</p>' : '') + '<ul class="aplist"><li><b>Android:</b> Chrome menyusi (⋮) → «Ilovani o\'rnatish» yoki «Bosh ekranga qo\'shish».</li><li><b>iPhone:</b> Safari\'da «Ulashish» tugmasi → «Bosh ekranga» (Add to Home Screen).</li><li><b>Kompyuter:</b> Chrome yoki Edge manzil qatoridagi o\'rnatish belgisi.</li></ul>')
       + '<p role="status">' + (APP.offline ? 'Internetsiz ishlashga tayyor.' : APP.failed ? 'Fayllar to\'liq yuklanmadi. Internet bor paytda «Yangilanishni tekshirish» tugmasini bosing.' : 'Internetsiz ishlash uchun fayllar yuklanmoqda…') + '</p>'
-      + '<p class="mut sm">Versiya: ' + esc(APP.version) + '. Sayt yangilansa, ilova ham o\'zi yangilanadi.</p>'
+      + '<p class="mut sm">Versiya: ' + esc(APP.version) + '. Sayt yangilansa, ilova ham o\'zi yangilanadi. Tashriflar soni ismsiz hisoblanadi: kun, soat mintaqasi va ochilgan bo\'limlar.</p>'
       + (u === 'ready' ? '<button class="btn gold" data-a="apUpdate">Yangi versiyani ochish</button>' : '<button class="btn sm ghost" data-a="apCheck"' + (u === 'check' ? ' disabled' : '') + '>' + (u === 'check' ? 'Tekshirilmoqda…' : 'Yangilanishni tekshirish') + '</button>')
       + '</div>';
   } else top = H.APP_URL ? '<div class="card"><h2>Espanify ilovasi</h2><p>Android, iPhone va kompyuterga o\'rnatiladi, internetsiz ham ishlaydi.</p><a class="btn" href="' + esc(H.APP_URL) + '" target="_blank" rel="noopener">Ilovani ochish</a></div>' : '';
@@ -5832,7 +5832,7 @@ function auCard() {
   if (!auOn()) return '<div class="card"><h2>Hisob</h2><p>Email yoki Google bilan kirish ilovada ishlaydi. Bu saytdagi natijani hisobga o\'tkazish uchun avval progress kodini ilovaga ko\'chiring.</p><button class="btn" data-a="auOpen" data-x="in">Ilovada kirish</button></div>';
   if (!AU) return '<div class="card"><h2>Hisob</h2><p>Hisob oching, natijalaringiz telefon va kompyuterda birga yuradi.</p><div class="row"><button class="btn" data-a="auOpen" data-x="up">Hisob ochish</button><button class="btn ghost" data-a="auOpen" data-x="in">Kirish</button></div></div>';
   const st = auErr === 'net' ? 'Internet yo\'q. Natijalar shu qurilmada turibdi, aloqa tiklanganda hisobga yoziladi.' : auErr ? 'Natijalarni hisobga yozib bo\'lmadi. Ular shu qurilmada turibdi.' : AU.up && AU.up === S.upd ? 'Natijalar hisobga saqlangan.' : 'Natijalar saqlanmoqda…';
-  return '<div class="card"><h2>Hisob</h2><p><b class="au-mail">' + esc(AU.email) + '</b><br><span class="mut sm">' + (AU.prov === 'google' ? 'Google bilan kirilgan' : 'Email va parol bilan kirilgan') + '</span></p><p role="status">' + st + '</p>'
+  return '<div class="card"><h2>Hisob</h2><p><b class="au-mail">' + esc(AU.email) + '</b><br><span class="mut sm">' + (AU.prov === 'google' ? 'Google bilan kirilgan' : 'Email va parol bilan kirilgan') + '</span></p><p role="status">' + st + '</p>' + vtLink()
     + (AU.del ? '<div class="card" style="background:var(--bg)" role="alert"><b>Hisob butunlay o\'chirilsinmi?</b><p class="sm">Hisob va undagi natijalar qaytarilmaydi. Shu qurilmadagi natijalar qoladi.</p><div class="row"><button class="btn sm" data-a="auDel" data-x="1">Ha, o\'chirish</button><button class="btn sm ghost" data-a="auDel" data-x="0">Bekor qilish</button></div></div>'
       : AU.out ? '<div class="card" style="background:var(--bg)" role="alert"><b>Oxirgi natijalar hali saqlanmagan</b><p class="sm">Hozir chiqsangiz, ular yo\'qoladi.</p><div class="row"><button class="btn sm" data-a="auOut" data-x="0">Qolish</button><button class="btn sm ghost" data-a="auOut" data-x="1">Baribir chiqish</button></div></div>'
         : '<div class="row">' + (auErr ? '<button class="btn sm" data-a="auNow">Qayta urinish</button>' : '') + '<button class="btn sm ghost" data-a="auOut">Chiqish</button><button class="btn sm ghost" data-a="auDel">Hisobni o\'chirish</button></div>') + '</div>';
@@ -5877,6 +5877,95 @@ function auInit() {
   window.addEventListener('online', () => { if (AU) auSync(); });
 }
 /* /AU-ENGINE */
+
+/* VT-ENGINE */
+/* ---------- Tashrif hisoblagichi: faqat ilovada, ismsiz. Bitta qurilma bir kunda bitta yozuv, id har kuni yangi ---------- */
+// visits/<kun>_<tasodifiy id> { d: kun raqami (Toshkent), nw: birinchi marta, tz, app: o'rnatilgan, pl: darajasini aniqlagan, src: qayerdan, p: ochilgan bo'limlar }
+// O'qish faqat sayt egasiga ruxsat etilgan (H.FB.owner, auth/firestore.rules). Sahifa: #tashriflar
+const VTKEY = 'espanify.v', VTDAY = 864e5, VTMAX = 8;
+const vtDay = () => Math.floor((Date.now() + 18e6) / VTDAY), vtDate = d => new Date(d * VTDAY).toISOString().slice(0, 10);
+const vtOwner = () => !!(AU && auOn() && H.FB.owner && AU.uid === H.FB.owner);
+const vtBot = () => navigator.webdriver && !window.VT_TEST || /bot|crawl|spider|slurp|headless|lighthouse|preview/i.test(navigator.userAgent);
+let vtT = 0, vtSrc = '', vtNow = false;
+function vtLoad() { try { const o = JSON.parse(localStorage.getItem(VTKEY)); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+function vtKeep(o) { try { localStorage.setItem(VTKEY, JSON.stringify(o)); return true; } catch (e) { return false; } }
+function vtFrom() { // havolani bergan sayt; Telegram va shunga o'xshashlar ko'pincha hech narsa bermaydi
+  if (/Telegram/i.test(navigator.userAgent) || window.TelegramWebview || window.TelegramWebviewProxy) return 'telegram';
+  try { const h = new URL(document.referrer).hostname.replace(/^www\./, ''); return h === location.hostname || /(^|\.)accounts\.google\./.test(h) ? '' : h.toLowerCase().replace(/[^a-z0-9.-]/g, '').slice(0, 60); } catch (e) { return ''; }
+}
+function vtRec() {
+  let o = vtLoad(); if (o.me) return null;
+  if (vtOwner()) { vtKeep({ me: 1 }); return null; } // egasining o'zi sanalmaydi
+  const d = vtDay();
+  if (o.d !== d) {
+    const nw = !o.d && !S.placed && !S.start;
+    o = { d, id: [...crypto.getRandomValues(new Uint8Array(16))].map(x => (x % 36).toString(36)).join(''), nw, src: vtSrc, p: [], sent: '', n: 0 };
+  }
+  const r = S.placed || route() === 'app' ? route() : 'salom';
+  if (r !== 'tashriflar' && !o.p.includes(r)) o.p.push(r);
+  return vtKeep(o) ? o : null;
+}
+async function vtSend() {
+  clearTimeout(vtT); vtT = 0; if (vtNow) return;
+  const o = vtRec(); if (!o || o.n >= VTMAX) return;
+  let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* noma'lum */ }
+  const f = { d: { integerValue: String(o.d) }, nw: { booleanValue: o.nw }, tz: { stringValue: /^[A-Za-z0-9_+\/-]{1,40}$/.test(tz) ? tz : '' }, app: { booleanValue: !!APP.standalone }, pl: { booleanValue: !!S.placed }, src: { stringValue: o.src }, p: { stringValue: o.p.join(',') } };
+  const body = JSON.stringify({ fields: f }); if (body === o.sent) return;
+  vtNow = true;
+  try {
+    const r = await fetch('https://firestore.googleapis.com/v1/' + auName() + '/visits/' + o.d + '_' + o.id + '?key=' + encodeURIComponent(H.FB.key), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body, keepalive: true });
+    const c = vtLoad(); if (c.d === o.d && c.id === o.id) { c.n = (c.n || 0) + 1; if (r.ok) c.sent = body; vtKeep(c); }
+  } catch (e) { /* internet yo'q: keyingi safar yuboriladi */ } finally { vtNow = false; }
+}
+function vtInit() {
+  if (!auOn() || !H.FB.owner || vtBot()) return;
+  vtSrc = vtFrom(); vtSend();
+  // yozuvlar kam bo'lsin: bo'limlar yig'ilib, sahifa yopilganda yoki 40 soniyada bir yuboriladi
+  window.addEventListener('hashchange', () => { vtRec(); if (!vtT) vtT = setTimeout(vtSend, 40000); });
+  document.addEventListener('visibilitychange', vtSend); window.addEventListener('online', vtSend);
+}
+
+/* ---------- Egasi uchun sahifa ---------- */
+let VT = { days: 0, st: '', n: null, all: 0, docs: null, day: 0, cut: false };
+const VTLIM = 3000, VTSEC = { salom: 'Kirish sahifasi', home: 'Bosh sahifa', learn: 'O\'rganish', grammar: 'Grammatika', reading: 'O\'qish', listening: 'Tinglash', writing: 'Yozish', speaking: 'Gapirish', vocab: 'Lug\'at', dict: 'Lug\'at qidiruvi', plan: 'Reja', mock: 'Mocklar', tracker: 'Treker', board: 'Natijam', app: 'Ilova va progress', verbs: 'Fe\'l mashqi', cloze: 'Gapda so\'z', errors: 'Xatolar daftari', daily: 'Kunlik savollar', audio: 'Audio darslar', course: 'Kurs yo\'li', scenes: 'Vaziyatlar', imtihon: 'Imtihon' };
+const VTTZ = { 'Asia/Tashkent': 'O\'zbekiston', 'Asia/Samarkand': 'O\'zbekiston', 'Europe/Madrid': 'Ispaniya', 'Atlantic/Canary': 'Ispaniya', 'Africa/Ceuta': 'Ispaniya', 'Europe/Moscow': 'Rossiya', 'Europe/Samara': 'Rossiya', 'Asia/Yekaterinburg': 'Rossiya', 'Asia/Novosibirsk': 'Rossiya', 'Asia/Omsk': 'Rossiya', 'Asia/Krasnoyarsk': 'Rossiya', 'Asia/Irkutsk': 'Rossiya', 'Asia/Vladivostok': 'Rossiya', 'Asia/Almaty': 'Qozog\'iston', 'Asia/Qyzylorda': 'Qozog\'iston', 'Asia/Aqtobe': 'Qozog\'iston', 'Asia/Aqtau': 'Qozog\'iston', 'Asia/Bishkek': 'Qirg\'iziston', 'Asia/Dushanbe': 'Tojikiston', 'Asia/Ashgabat': 'Turkmaniston', 'Europe/Istanbul': 'Turkiya', 'Asia/Istanbul': 'Turkiya', 'Asia/Seoul': 'Janubiy Koreya', 'Asia/Dubai': 'BAA', 'Asia/Riyadh': 'Saudiya Arabistoni', 'Europe/Berlin': 'Germaniya', 'Europe/London': 'Buyuk Britaniya', 'Europe/Paris': 'Fransiya', 'Europe/Rome': 'Italiya', 'Europe/Warsaw': 'Polsha', 'Europe/Kiev': 'Ukraina', 'Europe/Kyiv': 'Ukraina', 'Asia/Tokyo': 'Yaponiya', 'Asia/Baku': 'Ozarbayjon', 'America/New_York': 'AQSH', 'America/Chicago': 'AQSH', 'America/Denver': 'AQSH', 'America/Los_Angeles': 'AQSH' };
+const vtPlace = z => VTTZ[z] || (z ? z.split('/').pop().replace(/_/g, ' ') : 'Noma\'lum'), vtFrm = s => s === 'telegram' || /(^|\.)(t\.me|telegram\.org)$/.test(s) ? 'Telegram' : s || 'To\'g\'ridan-to\'g\'ri yoki noma\'lum';
+async function vtLoadAll(days) {
+  if (VT.st === 'load') return; VT.st = 'load'; VT.days = days; vtPaint();
+  try {
+    const t = await auToken(), d = vtDay(), post = (m, q) => auFetch('https://firestore.googleapis.com/v1/' + auName() + ':' + m, { method: 'POST', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify(q) });
+    const from = [{ collectionId: 'visits' }], flt = (f, op, v) => ({ fieldFilter: { field: { fieldPath: f }, op, value: v } }), int = v => ({ integerValue: String(v) });
+    const cnt = w => post('runAggregationQuery', { structuredAggregationQuery: { structuredQuery: { from, where: w }, aggregations: [{ alias: 'n', count: {} }] } }).then(r => Number(r[0].result.aggregateFields.n.integerValue));
+    const [all, docs, ...n] = await Promise.all([cnt(flt('nw', 'EQUAL', { booleanValue: true })), post('runQuery', { structuredQuery: { from, where: flt('d', 'GREATER_THAN_OR_EQUAL', int(d - days + 1)), orderBy: [{ field: { fieldPath: 'd' }, direction: 'DESCENDING' }], limit: VTLIM } }), ...Array.from({ length: 30 }, (_, i) => cnt(flt('d', 'EQUAL', int(d - 29 + i))))]);
+    const rows = docs.filter(x => x.document).map(x => { const f = x.document.fields; return { nw: f.nw.booleanValue, tz: f.tz.stringValue, app: f.app.booleanValue, pl: f.pl.booleanValue, src: f.src.stringValue, p: f.p.stringValue.split(',').filter(Boolean) }; });
+    Object.assign(VT, { st: 'ok', n, all, docs: rows, day: d, cut: rows.length >= VTLIM });
+  } catch (e) { VT.st = e.net ? 'net' : 'err'; }
+  vtPaint();
+}
+const vtPaint = () => { if (route() === 'tashriflar' && S.placed) render(); };
+function vtBars(title, map, note) {
+  const a = Object.entries(map).sort((x, y) => y[1] - x[1]).slice(0, 10), mx = a.length ? a[0][1] : 1;
+  return '<div class="card"><h2>' + title + '</h2>' + (note ? '<p class="mut sm">' + note + '</p>' : '') + (a.length ? '<ul class="vt-l">' + a.map(([k, v]) => '<li><span>' + esc(k) + '</span><b>' + v + '</b><i style="width:' + Math.max(2, v / mx * 100) + '%"></i></li>').join('') + '</ul>' : '<p>Hali ma\'lumot yo\'q.</p>') + '</div>';
+}
+function vtView() {
+  const head = '<section class="wrap band"><h1>Tashriflar</h1>';
+  if (!vtOwner()) return head + '<div class="card" style="margin-top:16px"><p>Bu sahifa faqat sayt egasiga ochiq.</p>' + (auOn() && !AU ? '<button class="btn" data-a="auOpen" data-x="in">Kirish</button>' : '<a class="btn" href="#home">Bosh sahifa</a>') + '</div></section>';
+  if (!VT.st) { setTimeout(() => vtLoadAll(1), 0); }
+  if (!VT.n || VT.st === 'net' || VT.st === 'err') return head + '<div class="card" style="margin-top:16px"><p role="status">' + (VT.st === 'net' ? 'Internet aloqasi yo\'q yoki sekin.' : VT.st === 'err' ? 'Ma\'lumotni ochib bo\'lmadi. Birozdan keyin qayta urinib ko\'ring.' : 'Yuklanmoqda…') + '</p>' + (/net|err/.test(VT.st) ? '<button class="btn" data-a="vtGo" data-x="' + VT.days + '">Qayta urinish</button>' : '') + '</div></section>';
+  const n = VT.n, sum = k => n.slice(-k).reduce((a, b) => a + b, 0), mx = Math.max(1, ...n), per = VT.days, load = VT.st === 'load', tally = f => { const m = {}; for (const r of VT.docs) for (const k of [].concat(f(r))) m[k] = (m[k] || 0) + 1; return m; };
+  const box = (v, l) => '<div><b>' + v + '</b><span>' + l + '</span></div>', cnt = f => VT.docs.filter(f).length;
+  return head + '<div class="vt-k">' + box(n[29], 'bugun kirgan') + box(n[28], 'kecha kirgan') + box(VT.all, 'jami yangi odam') + '</div>'
+    + '<div class="card"><h2>Oxirgi 30 kun</h2><div class="vt-c" role="img" aria-label="Kunlik tashriflar: 30 kunda ' + sum(30) + ' ta, eng ko\'p ' + Math.max(...n) + ' ta">' + n.map((v, i) => '<i title="' + fmtD(vtDate(VT.day - 29 + i)) + ': ' + v + '"' + (v ? '' : ' class="z"') + ' style="height:' + (v ? Math.max(4, v / mx * 100) : 2) + '%"></i>').join('') + '</div><div class="vt-x mut sm"><span>' + fmtD(vtDate(VT.day - 29)) + '</span><span>eng ko\'p: ' + Math.max(...n) + '</span><span>bugun</span></div>'
+    + '<p class="mut sm">Bir odam bir kunda bir marta sanaladi. 7 kunda ' + sum(7) + ', 30 kunda ' + sum(30) + ' ta kunlik tashrif.</p></div>'
+    + '<div class="row vt-s" role="group" aria-label="Davr">' + [[1, 'Bugun'], [7, '7 kun'], [30, '30 kun']].map(([d, l]) => '<button class="btn sm' + (d === per ? '' : ' ghost') + '" data-a="vtGo" data-x="' + d + '" aria-pressed="' + (d === per) + '"' + (load ? ' disabled' : '') + '>' + l + '</button>').join('') + (load ? '<span role="status" class="mut sm">Yuklanmoqda…</span>' : '') + '</div>'
+    + (load ? '' : (VT.cut ? '<p class="mut sm">Quyida oxirgi ' + VTLIM + ' ta tashrif ko\'rsatilgan.</p>' : '')
+      + '<div class="vt-k">' + box(cnt(r => r.nw), 'birinchi marta') + box(cnt(r => r.pl), 'o\'rganishni boshlagan') + box(cnt(r => r.app), 'o\'rnatilgan ilovadan') + '</div>'
+      + '<div class="grid g2">' + vtBars('Qayerdan (joy)', tally(r => vtPlace(r.tz)), 'Qurilma soat mintaqasi bo\'yicha, taxminiy.') + vtBars('Qaysi sahifalarni ochgan', tally(r => r.p.map(k => VTSEC[k] || k))) + vtBars('Qaysi havoladan kelgan', tally(r => vtFrm(r.src))) + '</div>')
+    + '<p class="mut sm">Sizning o\'z tashriflaringiz va Claude\'dagi sayt tashriflari sanalmaydi. Internetsiz kirganlar aloqa shu kuni tiklansa sanaladi.</p></section>';
+}
+const vtLink = () => vtOwner() ? '<p><a class="btn sm" href="#tashriflar">Tashriflar: necha kishi kirgan</a></p>' : '';
+Object.assign(A, { vtGo: x => { vtLoadAll(Number(x)); } });
+/* /VT-ENGINE */
 
 /* LN-ENGINE */
 /* ---------- Kirish sahifasi: hali boshlamagan odam ko'radi; #salom havolasida hammaga ochiladi ---------- */
@@ -6007,4 +6096,5 @@ if (S.start) { obPrefill(); if (!S.placed) OB.i = 1; }
 render();
 initCloud();
 auInit();
+vtInit();
 }
