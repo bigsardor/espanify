@@ -91,7 +91,7 @@ const todayXP = () => S.days[today()] || 0;
 function curStreak() { const t = today(); return (S.st.last === t || S.st.last === addD(t, -1)) ? S.st.cur : 0; }
 function addXP(n, why) {
   n = Math.round(n); if (!(n > 0)) return;
-  const t = today(), wk = weekKey(t);
+  const t = today(), wk = weekKey(t), last0 = S.st.last;
   let note = '';
   if (S.st.last !== t) {
     S.st.cur = S.st.last === addD(t, -1) ? S.st.cur + 1 : 1;
@@ -103,7 +103,8 @@ function addXP(n, why) {
   if (S.wk.k !== wk) S.wk = { k: wk, xp: 0 };
   S.wk.xp += n;
   if (before < goalXP() && S.days[t] >= goalXP()) note = 'Kunlik maqsad bajarildi! Barakalla!';
-  const dk = Object.keys(S.days).sort(); if (dk.length > 120) for (const k of dk.slice(0, dk.length - 120)) delete S.days[k];
+  const dk = Object.keys(S.days).sort(); if (dk.length > 371) for (const k of dk.slice(0, dk.length - 371)) delete S.days[k];
+  gmDay(last0);
   saveSoon(); chips();
   if (note) toast(note); else if (why) toast('+' + n + ' XP · ' + why);
 }
@@ -304,11 +305,11 @@ function genToday() {
 
 /* ---------- navigatsiya ---------- */
 const NAV = [['home', 'Bosh sahifa'], ['learn', 'O\'rganish'], ['plan', 'Reja'], ['mock', 'Mocklar'], ['tracker', 'Treker'], ['board', window.TILMIRA_APP ? 'Natijam' : 'Reyting']];
-const ROUTES = { home: vHome, learn: vLearn, grammar: vGrammar, reading: vReading, listening: vListening, writing: vWriting, speaking: vSpeaking, vocab: vVocab, dict: vDict, plan: vPlan, mock: vMock, tracker: vTracker, board: vBoard, app: vApp, verbs: vVerbs, cloze: vCloze, errors: vErrors, daily: vDaily, audio: vAudio, course: vCourse, scenes: vScenes, imtihon: vExam, salom: lnView, tashriflar: vtView };
+const ROUTES = { home: vHome, learn: vLearn, grammar: vGrammar, reading: vReading, listening: vListening, writing: vWriting, speaking: vSpeaking, vocab: vVocab, dict: vDict, plan: vPlan, mock: vMock, tracker: vTracker, board: vBoard, app: vApp, verbs: vVerbs, cloze: vCloze, errors: vErrors, daily: vDaily, audio: vAudio, course: vCourse, scenes: vScenes, games: vGames, yutuqlar: vBadges, imtihon: vExam, salom: lnView, tashriflar: vtView };
 function route() { const h = location.hash.slice(1).split('/')[0]; return ROUTES[h] ? h : 'home'; }
 function routeArg() { const p = location.hash.slice(1).split('/'); if (!ROUTES[p[0]]) return ''; try { return decodeURIComponent(p[1] || ''); } catch (e) { return ''; } }
 function navs(r) {
-  const cur = ['verbs', 'cloze', 'errors', 'daily', 'audio', 'course', 'scenes'].includes(r) || r === 'vocab' || r === 'dict' || r === 'grammar' || r === 'reading' || r === 'listening' || r === 'writing' || r === 'speaking' ? 'learn' : r === 'imtihon' ? 'mock' : r;
+  const cur = ['verbs', 'cloze', 'errors', 'daily', 'audio', 'course', 'scenes', 'games', 'yutuqlar'].includes(r) || r === 'vocab' || r === 'dict' || r === 'grammar' || r === 'reading' || r === 'listening' || r === 'writing' || r === 'speaking' ? 'learn' : r === 'imtihon' ? 'mock' : r;
   const a = (cls) => NAV.map(([k, l]) => '<a href="#' + k + '"' + (k === cur ? ' aria-current="page"' : '') + '>' + (cls ? I[k] : '') + '<span>' + (cls && k === 'home' ? 'Asosiy' : l) + '</span></a>').join('');
   $('#nav-top').innerHTML = a(false); $('#nav-bot').innerHTML = a(true);
 }
@@ -340,7 +341,7 @@ function render() {
     lastRoute = ''; document.title = 'Espanify'; focusBack(fk); if (post) post(); return;
   }
   document.body.classList.remove('onb');
-  lvUp(); genToday();
+  lvUp(); gmGrand(); genToday();
   const r = route(); navs(r); chips();
   v.innerHTML = cuStrip(r) + ROUTES[r]();
   const rk = r + '/' + routeArg();
@@ -649,7 +650,7 @@ function vHome() {
     + '<div class="card"><h2>Kunlik maqsad</h2>' + ring(todayXP(), goalXP(), 'Kunlik maqsad bajarilishi') + '<div><b>' + todayXP() + ' / ' + goalXP() + ' XP</b><p class="mut sm" style="margin:4px 0 0">Kartalar, testlar, mocklar va vazifalar XP beradi. Eng uzun streak: ' + S.st.best + ' kun.</p></div></div>'
     + '<div class="days" aria-label="So\'nggi 7 kun faolligi">' + wdays.join('') + '</div></div>'
     + '</div></section>'
-    + '<section class="wrap" style="padding-bottom:20px"><div class="grid g3">'
+    + gmHome() + '<section class="wrap" style="padding-bottom:20px"><div class="grid g3">' + gmDeck()
     + (S.goal === 'multilevel' ? xmCard() : '')
     + (S.pr.e.length ? '<a class="deck" href="#errors" style="text-decoration:none"><span class="tag red">Xatolar daftari</span><h3>' + S.pr.e.length + ' ta savol</h3><span class="mut sm">' + (prDue().length ? prDue().length + ' tasini bugun qayta yeching' : 'Bugun takrorlash yo\'q') + '</span></a>' : '')
     + (due ? '<a class="deck" href="#vocab" style="text-decoration:none"><span class="tag">Takrorlash</span><h3>' + due + ' ta karta kutmoqda</h3><span class="mut sm">Oldin yodlagan so\'zlaringizni unutmaslik uchun bugun qaytaring</span></a>' : '')
@@ -734,7 +735,7 @@ function deckById(id) {
 function startSession(id, mode, all) {
   const d = deckById(id); if (!d || !d.w.length) return;
   const idx = d.w.map((_, i) => i), t = today();
-  VS = { d, mode, i: 0, ok: 0, n: 0 }; pEnsure();
+  VS = { d, mode, i: 0, ok: 0, n: 0, t0: Date.now() }; pEnsure();
   if (mode === 'cards') {
     let q = d.all ? idx : d.big ? wQueue(d, all) : idx.filter(i => { const c = S.cards[ck(d, i)]; return !c || c.d <= t; });
     if ((all && !d.big) || !q.length) q = idx;
@@ -797,7 +798,7 @@ function vSession() {
   return '<section class="wrap band">' + head + '<div style="margin-top:20px">' + body + '</div></section>';
 }
 function finishBox(msg, mode) {
-  return '<div class="card" style="max-width:520px;margin:0 auto;text-align:center"><h2>¡Muy bien!</h2><p>' + esc(msg) + '</p><div class="row" style="justify-content:center"><button class="btn" data-a="vAgain" data-x="' + mode + '">Yana bir marta</button><button class="btn ghost" data-a="vExit">' + esc(VS && VS.d.back ? VS.d.bl : 'Mavzularga qaytish') + '</button></div></div>';
+  return '<div class="card" style="max-width:520px;margin:0 auto;text-align:center"><h2>¡Muy bien!</h2><p>' + esc(msg) + '</p>' + gmSess(mode) + '<div class="row" style="justify-content:center"><button class="btn" data-a="vAgain" data-x="' + mode + '">Yana bir marta</button><button class="btn ghost" data-a="vExit">' + esc(VS && VS.d.back ? VS.d.bl : 'Mavzularga qaytish') + '</button></div></div>';
 }
 const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[¿?¡!.,;:]/g, '').replace(/^(el|la|los|las|un|una)\s+/, '').replace(/\s+/g, ' ').trim();
 const normA = s => String(s).toLowerCase().replace(/[¿?¡!.,;:]/g, '').replace(/^(el|la|los|las|un|una)\s+/, '').replace(/\s+/g, ' ').trim();
@@ -1232,7 +1233,7 @@ const A = {
   },
   vPick: x => {
     const q = VS.q[VS.i]; if (q.pick != null) return;
-    q.pick = Number(x); (q.pick === q.i ? hzWHit : hzWMiss)(VS.d, q.i);
+    q.pick = Number(x); gmHit(q.pick === q.i); (q.pick === q.i ? hzWHit : hzWMiss)(VS.d, q.i);
     if (q.pick === q.i) { VS.ok++; addXP(2); const c = Object.assign({}, card(q.i)); if (c.b < 2) { c.b = Math.min(5, c.b + 1); c.d = addD(today(), INT[c.b]); setCard(q.i, c); saveSoon(); } }
     render();
   },
@@ -1531,7 +1532,7 @@ function vLearn() {
   const rids = rAllIds(), rread = rids.filter(id => (rGet(id) || {}).n).length, rsoon = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].filter(l => !rReady(l)).map(l => GLV[l]);
   const rcn = new Set((H.RREADY || []).flatMap(lv => (rCat()[lv] || []).map(x => x[2])).filter(c => c !== 'HI')).size;
   return '<section class="wrap band"><h1>O\'rganish</h1><p class="mut" style="max-width:65ch">Grammatika qoidalari, o\'qish matnlari, mavzuli lug\'at va imtihon formatidagi mashqlar. Natijalaringiz saqlanadi va bosh sahifadagi tavsiyalarga ta\'sir qiladi.</p>'
-    + '<div class="grid g3" style="margin-top:18px">' + cuHub()
+    + '<div class="grid g3" style="margin-top:18px">' + cuHub() + gmHub()
     + '<a class="deck hub" href="#grammar"><span class="tag gold">' + (H.GREADY || []).map(l => GLV[l]).join(', ') + ' · ' + ids.length + ' mavzu</span><h3>Grammatika akademiyasi</h3><span class="mut sm">Har bir mavzu: o\'zbek, rus va ingliz tilida tushuntirish, ispancha izoh, misollar, 20 ta mashq va yakuniy test.</span><div class="bar g"><i style="width:' + (ids.length ? Math.round(passed / ids.length * 100) : 0) + '%"></i></div><span class="sm">' + passed + ' / ' + ids.length + ' mavzu o\'zlashtirildi' + (bank ? ' · ' + bank + ' ta xato takrorlashni kutmoqda' : '') + '</span></a>'
     + '<a class="deck hub" href="#reading"><span class="tag gold">' + (H.RREADY || []).map(l => GLV[l]).join(', ') + ' · ' + rids.length + ' matn</span><h3>O\'qish akademiyasi</h3><span class="mut sm">Ispan tilli ' + rcn + ' mamlakatdan original matnlar: muhim so\'zlar tarjimasi, 6 xil savol va har bir javobga izoh. Matndagi so\'zni bosib saqlang va kartalar bilan takrorlang.</span><div class="bar g"><i style="width:' + (rids.length ? Math.round(rread / rids.length * 100) : 0) + '%"></i></div><span class="sm">' + rread + ' / ' + rids.length + ' matn o\'qildi' + (S.rw.length ? ' · ' + S.rw.length + ' ta saqlangan so\'z' : '') + '</span></a>'
     + ((H.LREADY || []).length ? '<a class="deck hub" href="#listening"><span class="tag gold">' + H.LREADY.map(l => GLV[l]).join(', ') + ' · ' + lAllIds().length + ' audio</span><h3>Tinglash akademiyasi</h3><span class="mut sm">Dialoglar, e\'lonlar va radio matnlari: sekin yoki tabiiy tezlikda tinglang, savollarga javob bering va diktant yozing.</span><div class="bar g"><i style="width:' + Math.round(lAllIds().filter(id => (lGet(id) || {}).n).length / Math.max(1, lAllIds().length) * 100) + '%"></i></div><span class="sm">' + lAllIds().filter(id => (lGet(id) || {}).n).length + ' / ' + lAllIds().length + ' audio tugatildi</span></a>' : '')
@@ -1629,7 +1630,7 @@ function vGTopic(id) {
 }
 
 /* mashg'ulot (sessiya) */
-function gNew(id, kind, items) { return { id, kind, items, i: 0, ok: 0, res: [], giv: [], fb: null, opts: null, pick: null, sel: null, val: '', ai: null }; }
+function gNew(id, kind, items) { return { id, kind, items, i: 0, ok: 0, res: [], giv: [], fb: null, opts: null, pick: null, sel: null, val: '', ai: null, t0: Date.now() }; }
 function gStart(x) {
   const p = String(x || '').split('|'), id = p[0], kind = p[1];
   let items = [];
@@ -1718,7 +1719,7 @@ function gAnswer(ok, why, given) {
   const g = GS, c = g.items[g.i];
   if (g.hz) { g.fb = { ok, why: why || '', given: given == null ? '' : String(given), second: 1 }; saveSoon(); render(); return; } // natijada birinchi javob qoladi
   g.fb = { ok, why: why || '', given: given == null ? '' : String(given) };
-  g.res[g.i] = ok; g.giv[g.i] = g.fb.given;
+  g.res[g.i] = ok; g.giv[g.i] = g.fb.given; gmHit(ok);
   if (ok) g.ok++;
   const r = gRec(c.id), e = r.w[c.key];
   if (!ok) r.w[c.key] = [(Array.isArray(e) ? e[0] : 0) + 1, 1];
@@ -1763,6 +1764,7 @@ function gFinish() {
     if (g.pct >= 80) tAuto('g');
     if (g.pct >= 80) { if (!r.tp) { r.tp = d; addXP(15, gu('passed')); } else if (r.tx !== d) addXP(5, gu('passed')); r.tx = d; }
   }
+  g.st = gmStat('gr', { title: g.id ? gTitle(g.id) : gSetName(g.kind), ok: g.ok, n: g.items.length, ms: Date.now() - g.t0 });
   save();
 }
 function gDone() {
@@ -1770,7 +1772,7 @@ function gDone() {
   const mist = g.items.map((c, i) => ({ c, i })).filter(x => !g.res[x.i]);
   const nx = g.id && (!isT || pass) ? gNeighbor(g.id, 1) : '';
   let h = '<div class="card gdone" role="status"><h2>' + (isT ? (pass ? gu('passed') : gu('failed')) : gu('done')) + '</h2><div class="score">' + g.pct + '%</div><p class="mut">' + g.ok + ' / ' + n + '</p>'
-    + (isT ? '<p>' + (pass ? gu('passNote') : gu('failNote')) + '</p>' : '')
+    + (isT ? '<p>' + (pass ? gu('passNote') : gu('failNote')) + '</p>' : '') + (g.st ? gmStatHTML(g.st) : '')
     + '<div class="row" style="justify-content:center;margin-top:12px">'
     + (mist.length ? '<button class="btn" data-a="gRedo">' + gu('redo') + ' (' + mist.length + ')</button>' : '')
     + (!isT && g.id && gTopic(g.id) ? '<button class="btn gold" data-a="gStart" data-x="' + g.id + '|test">' + gu('toTest') + '</button>' : '')
@@ -1889,7 +1891,7 @@ document.addEventListener('submit', e => {
     if (normA(v) === normA(w)) { VS.ok++; VS.res = { ok: true, msg: 'To\'g\'ri! ' + w }; addXP(2); }
     else if (norm(v) === norm(w)) { VS.ok++; VS.res = { ok: true, msg: 'To\'g\'ri, faqat urg\'u belgilariga e\'tibor bering: ' + w }; addXP(1); }
     else VS.res = { ok: false, msg: 'To\'g\'ri javob: ' + w };
-    (VS.res.ok ? hzWHit : hzWMiss)(VS.d, VS.q[VS.i]);
+    gmHit(VS.res.ok); (VS.res.ok ? hzWHit : hzWMiss)(VS.d, VS.q[VS.i]);
     render();
   }
 });
@@ -3876,7 +3878,7 @@ function pLoaded() {
   const r = route(); if (!S.placed) return;
   if (r === 'dict') { if (routeArg()) render(); else wRefresh(); return; }
   if (r === 'reading') { if (RP) render(); return; }
-  if (r === 'course' && !CK) { render(); return; }
+  if ((r === 'course' || r === 'games') && !GM) { render(); return; }
   if (['verbs', 'cloze', 'errors', 'daily'].includes(r) && !QZ) render();
 }
 const pLoadBox = bad => '<div class="empty" role="status">' + (bad ? pl('err') + '<div style="margin-top:12px"><button class="btn sm" data-a="prRetry">' + pl('retry') + '</button></div>' : pl('load')) + '</div>';
@@ -3905,7 +3907,7 @@ function prFix(o) {
   o.e = (Array.isArray(o.e) ? o.e : []).filter(x => x && typeof x.m === 'string' && /^\d+-\d+-\d+$/.test(x.k)).slice(0, 200);
   o.ten = (Array.isArray(o.ten) ? o.ten : []).filter(t => Number.isInteger(t) && t >= 0 && t < 10);
   if (!['A1', 'A2', 'B1', 'B2'].includes(o.lv)) o.lv = '';
-  o.hf = hfFix(o.hf); cuFix(o);
+  o.hf = hfFix(o.hf); cuFix(o); gmFix(o);
   o.mode = o.mode === 'pick' ? 'pick' : 'type'; o.cm = o.cm === 'type' ? 'type' : 'pick'; o.vos = o.vos === 0 ? 0 : 1; o.fx = Number(o.fx) || 0;
   if (!o.dq || typeof o.dq !== 'object') o.dq = { d: '', ok: 0, n: 0, c: 0 };
   return o;
@@ -4037,7 +4039,7 @@ function errLoad() { const ids = [...new Set(prs().e.map(x => x.m))]; ids.forEac
 let QZ = null;
 function qzStart(kind, q, extra) {
   if (!q.length) { toast(tri(PRL.err)); return; }
-  QZ = Object.assign({ kind, q, i: 0, ok: 0, n: q.length, fb: null, val: '' }, extra); render(); window.scrollTo(0, 0);
+  QZ = Object.assign({ kind, q, i: 0, ok: 0, n: q.length, fb: null, val: '', t0: Date.now() }, extra); render(); window.scrollTo(0, 0);
 }
 const pN = s => String(s).toLowerCase().normalize('NFC').replace(/[¿?¡!.,;:«»"]/g, ' ').replace(/\s+/g, ' ').trim();
 const pPlain = s => pN(s).normalize('NFD').replace(/([nN])\u0303/g, '$1~').replace(/[\u0300-\u036f]/g, '').normalize('NFC');
@@ -4057,7 +4059,7 @@ function qzCheck(given) {
   }
   z.fb = { ok, given: String(given), note };
   if (!q.re) {
-    if (ok) z.ok++;
+    gmHit(ok); if (ok) z.ok++;
     if (q.k === 'v') { const k = q.v + '|' + q.t, c = prs().v[k] || [0, '']; prs().v[k] = ok ? [Math.min(5, c[0] + (c[1] && c[1] > today() ? 0 : 1)), addD(today(), INT[Math.min(5, Math.max(1, c[0] + 1))])] : [0, today()]; }
     else if (q.k === 'c' || q.k === 'w') { const c = Object.assign({ b: 0, d: '' }, S.cards[q.w]); if (!ok) { c.b = 0; c.d = today(); } else if (!c.d || c.d <= today()) { c.b = Math.min(5, c.b + 1); c.d = addD(today(), INT[c.b]); } S.cards[q.w] = c; }
     else {
@@ -4073,7 +4075,7 @@ function qzNext() {
   const z = QZ; if (!z || !z.fb) return;
   z.i++; z.fb = null; z.val = '';
   if (z.i >= z.q.length && !z.done) {
-    z.done = 1;
+    z.done = 1; z.st = gmStat('qz.' + z.kind, { title: tri(PRL[z.kind]), ok: z.ok, n: z.n, ms: Date.now() - z.t0 });
     if (z.kind === 'daily') { const first = prs().dq.d !== today(); prs().dq = { d: today(), ok: z.ok, n: z.n, c: (Number(prs().dq.c) || 0) + (first ? 1 : 0) }; if (first) addXP(15, 'kunlik 10 savol'); }
     else tAuto({ verbs: 'g', cloze: 'v', errors: 'x' }[z.kind]);
     save();
@@ -4090,7 +4092,7 @@ function vQuiz() {
   const z = QZ, back = '<div class="row" style="justify-content:space-between"><button class="btn sm ghost" data-a="qzExit">← ' + pl('exit') + '</button><span class="tag">' + pl(z.kind) + '</span></div>';
   if (z.i >= z.q.length) {
     const pct = Math.round(z.ok / z.n * 100), miss = z.q.filter(q => q.re);
-    return '<section class="wrap band gsess" lang="' + S.glang + '">' + back + '<div class="card gcard" style="text-align:center;margin-top:16px"><h1 style="margin:0">' + (z.kind === 'daily' ? pl('doneD') : pct >= 80 ? '¡Muy bien!' : pl('res')) + '</h1><div class="score" style="margin:10px 0">' + z.ok + ' / ' + z.n + '</div>' + (z.kind === 'daily' ? '<p class="mut">' + pl('tomorrow') + '</p>' : '')
+    return '<section class="wrap band gsess" lang="' + S.glang + '">' + back + '<div class="card gcard" style="text-align:center;margin-top:16px"><h1 style="margin:0">' + (z.kind === 'daily' ? pl('doneD') : pct >= 80 ? '¡Muy bien!' : pl('res')) + '</h1><div class="score" style="margin:10px 0">' + z.ok + ' / ' + z.n + '</div>' + (z.kind === 'daily' ? '<p class="mut">' + pl('tomorrow') + '</p>' : '') + (z.st ? gmStatHTML(z.st) : '')
       + (miss.length ? '<ul class="prmiss">' + miss.map(q => '<li>' + qzLine(q) + '</li>').join('') + '</ul>' : '')
       + '<div class="row" style="justify-content:center;margin-top:14px">' + (z.kind === 'daily' ? '<a class="btn" href="#home">' + pl('home') + '</a>' : '<button class="btn" data-a="qzAgain">' + pl('again') + '</button><button class="btn ghost" data-a="qzExit">' + pl('back') + '</button>') + '</div></div></section>';
   }
@@ -4457,12 +4459,12 @@ Object.assign(A, {
 /* Kurs yo'li (#course), vaziyatlar (#scenes), ispancha bilan o'tgan vaqt. Manba: hablify-dev/course */
 const CUL = {
   course: ['Kurs yo\'li', 'Путь курса', 'Course path'], learn: ['O\'rganish', 'Обучение', 'Learn'],
-  lead: ['Nimadan boshlashni o\'ylab o\'tirmang: har bo\'limda so\'z, qoida, tinglash, o\'qish va gapirish ketma-ket turadi. Oxirida qisqa tekshiruv bor.', 'Не нужно думать, с чего начать: в каждом разделе слова, правило, аудирование, чтение и речь идут по порядку. В конце короткая проверка.', 'No need to wonder where to start: every unit puts words, a rule, listening, reading and speaking in order. A short check comes at the end.'],
+  lead: ['Nimadan boshlashni o\'ylab o\'tirmang: har bo\'limda so\'z, qoida, tinglash, o\'qish va gapirish ketma-ket turadi. Oxirida boss kutadi: uni yengsangiz, keyingi bo\'lim ochiladi.', 'Не нужно думать, с чего начать: в каждом разделе слова, правило, аудирование, чтение и речь идут по порядку. В конце ждёт босс: победите его, и откроется следующий раздел.', 'No need to wonder where to start: every unit puts words, a rule, listening, reading and speaking in order. A boss waits at the end: beat it to open the next unit.'],
   of: ['bo\'lim o\'tildi', 'разделов пройдено', 'units passed'], now: ['Hozir shu yerdasiz', 'Вы сейчас здесь', 'You are here'], passed: ['O\'tildi', 'Пройден', 'Passed'],
-  w: ['So\'zlar', 'Слова', 'Words'], g: ['Grammatika', 'Грамматика', 'Grammar'], l: ['Tinglash', 'Аудирование', 'Listening'], r: ['O\'qish', 'Чтение', 'Reading'], c: ['Vaziyat', 'Ситуация', 'Situation'], wr: ['Yozish', 'Письмо', 'Writing'], s: ['Gapirish', 'Говорение', 'Speaking'], k: ['Bo\'lim tekshiruvi', 'Проверка раздела', 'Unit check'],
-  wordsN: ['ta so\'z', 'слов', 'words'], known: ['ta bilasiz', 'вы знаете', 'you know'], checkN: ['12 ta savol: shu bo\'lim so\'zlari va qoidalari. O\'tish uchun 80%', '12 вопросов по словам и правилам раздела. Для зачёта 80%', '12 questions on the words and rules of this unit. 80% to pass'],
+  w: ['So\'zlar', 'Слова', 'Words'], g: ['Grammatika', 'Грамматика', 'Grammar'], l: ['Tinglash', 'Аудирование', 'Listening'], r: ['O\'qish', 'Чтение', 'Reading'], c: ['Vaziyat', 'Ситуация', 'Situation'], wr: ['Yozish', 'Письмо', 'Writing'], s: ['Gapirish', 'Говорение', 'Speaking'], k: ['Bo\'lim bossi', 'Босс раздела', 'Unit boss'],
+  wordsN: ['ta so\'z', 'слов', 'words'], known: ['ta bilasiz', 'вы знаете', 'you know'], checkN: ['3 daqiqa, 3 ta jon, 10 ta to\'g\'ri javob. Yengsangiz, keyingi bo\'lim ochiladi.', '3 минуты, 3 жизни, 10 верных ответов. Победа открывает следующий раздел.', '3 minutes, 3 lives, 10 right answers. Win to open the next unit.'],
   go: ['Davom etish', 'Продолжить', 'Continue'], open: ['Ochish', 'Открыть', 'Open'], next: ['Keyingi qadam', 'Следующий шаг', 'Next step'], later: ['Keyinroq qilaman', 'Сделаю позже', 'I\'ll do it later'], lateT: ['keyinga qoldirilgan', 'отложено', 'left for later'],
-  know: ['Bu mavzuni bilasizmi? Tekshiruvni birdan topshiring: 80% dan oshsa, bo\'lim o\'tilgan hisoblanadi.', 'Уже знаете эту тему? Сразу пройдите проверку: при 80% раздел засчитывается.', 'Know this already? Take the check right away: with 80% the unit counts as passed.'], take: ['Tekshiruvni topshirish', 'Пройти проверку', 'Take the check'],
+  know: ['Bu mavzuni bilasizmi? Bossga birdan chiqing: yengsangiz, bo\'lim o\'tilgan hisoblanadi.', 'Уже знаете эту тему? Сразу вызывайте босса: победа засчитывает раздел.', 'Know this already? Fight the boss right away: a win counts the unit as passed.'], take: ['Boss bilan jang', 'Бой с боссом', 'Fight the boss'],
   cards: ['Kartalar', 'Карточки', 'Flashcards'], quiz: ['Test', 'Тест', 'Quiz'], list: ['So\'zlar ro\'yxati', 'Список слов', 'Word list'],
   exit: ['Chiqish', 'Выйти', 'Exit'], check: ['Tekshirish', 'Проверить', 'Check'], nxt: ['Keyingisi', 'Дальше', 'Next'], fin: ['Yakunlash', 'Завершить', 'Finish'], ok: ['To\'g\'ri!', 'Верно!', 'Correct!'], no: ['Noto\'g\'ri', 'Неверно', 'Not quite'], ans: ['Javob', 'Ответ', 'Answer'], acc: ['Urg\'u belgisiga e\'tibor bering.', 'Обратите внимание на ударение.', 'Mind the accent mark.'], typeA: ['Javobni yozing', 'Впишите ответ', 'Type the answer'],
   qes: ['Bu so\'z nimani bildiradi?', 'Что значит это слово?', 'What does this word mean?'], qtr: ['Ispanchasini tanlang', 'Выберите испанский вариант', 'Choose the Spanish word'],
@@ -4481,10 +4483,10 @@ const CUNITS = [
 {"id":"A1-1","lv":"A1","n":1,"t":["¡Hola! ¿Quién eres?","Tanishuv","Знакомство","Meeting people"],"w":"persona","ws":["señor","hombre","chico","amigo","mujer","gente","niño","persona","nombre","joven","compañero","edad","inteligente","guapo","famoso","encantado"],"g":["alfabeto","pronombres","ser-estar"],"l":["presentaciones-medellin"],"r":"plaza-cusco","s":["a1-1","a1-2"],"wr":["a1-1"],"sc":"a1-clase"},
 {"id":"A1-2","lv":"A1","n":2,"t":["Mi familia y mi casa","Oilam va uyim","Моя семья и дом","My family and home"],"w":"familia","ws":["padre","hijo","hermano","familia","tío","esposo","novio","bebé","abuelo","marido","casado","primo","nieto","apellido","soltero","hermanito"],"g":["genero-numero","articulos","posesivos"],"l":["mensaje-lucia","foto-familia-ponce"],"r":"madina-madrid","s":["a1-6"],"wr":["a1-2"],"sc":""},
 {"id":"A1-3","lv":"A1","n":3,"t":["Por la ciudad","Shaharda","В городе","Around the city"],"w":"ciudad","ws":["aquí","ahí","lugar","allí","ciudad","cerca","calle","pueblo","centro","lejos","dirección","detrás","izquierda","derecha","edificio","delante"],"g":["tener-haber","preposiciones"],"l":["estacion-tren-sevilla","paseo-granada-nicaragua"],"r":"biblioteca-barrio","s":["a1-4"],"wr":["a1-6"],"sc":"a1-calle"},
-{"id":"A1-4","lv":"A1","n":4,"t":["Mi día","Mening kunim","Мой день","My day"],"w":"tiempo","ws":["ahora","vez","día","año","tiempo","primero","nunca","noche","siempre","antes","después","momento","hora","mañana","hoy","luego"],"g":["presente","numeros-hora","reflexivos"],"l":["mi-dia-cusco"],"r":"pipo-ventana","s":["a1-3"],"wr":["a1-4"],"sc":""},
+{"id":"A1-4","lv":"A1","n":4,"t":["Mi día","Mening kunim","Мой день","My day"],"w":"tiempo","ws":["ahora","vez","día","año","tiempo","primero","nunca","noche","siempre","antes","después","momento","hora","mañana","hoy","luego"],"g":["presente","numeros-hora","reflexivos"],"l":["mi-dia-cusco"],"r":"pipo-ventana","s":["a1-3"],"wr":["a1-4"],"sc":"a1-taxi"},
 {"id":"A1-5","lv":"A1","n":5,"t":["En la mesa","Dasturxonda","За столом","At the table"],"w":"comida","ws":["comer","agua","beber","vino","comida","café","sal","cena","carne","hambre","cenar","cerveza","huevo","té","leche","pan"],"g":["gustar","cuantificadores"],"l":["quesadillas-mexico"],"r":"comidas-espana","s":["a1-5"],"wr":[],"sc":"a1-cafe"},
 {"id":"A1-6","lv":"A1","n":6,"t":["De compras","Xaridda","За покупками","Shopping"],"w":"ropa","ws":["ropa","vestido","zapato","sombrero","camisa","abrigo","bolso","chaqueta","bota","cartera","camiseta","gafas","falda","talla","mochila","calcetín"],"g":["demostrativos","estructura"],"l":["supermercado-montevideo"],"r":"mercado-oaxaca","s":[],"wr":["a1-3"],"sc":"a1-ropa"},
-{"id":"A1-7","lv":"A1","n":7,"t":["De viaje","Sayohatda","В поездке","On a trip"],"w":"viaje","ws":["viaje","hotel","salida","viajar","visitar","capital","playa","mapa","recepción","turista","excursión","nacionalidad","vacaciones","habitación doble","habitación individual"],"g":["preguntas"],"l":["tiempo-habana"],"r":"semana-bogota","s":["a1-7"],"wr":["a1-5"],"sc":""},
+{"id":"A1-7","lv":"A1","n":7,"t":["De viaje","Sayohatda","В поездке","On a trip"],"w":"viaje","ws":["viaje","hotel","salida","viajar","visitar","capital","playa","mapa","recepción","turista","excursión","nacionalidad","vacaciones","habitación doble","habitación individual"],"g":["preguntas"],"l":["tiempo-habana"],"r":"semana-bogota","s":["a1-7"],"wr":["a1-5"],"sc":"a1-aeropuerto"},
 {"id":"A1-8","lv":"A1","n":8,"t":["Me siento bien","O'zimni yaxshi his qilyapman","Я хорошо себя чувствую","Feeling well"],"w":"cuerpo","ws":["mano","cabeza","ojo","cuerpo","cara","corazón","pie","boca","brazo","pelo","pierna","dedo","diente","lengua","nariz","oreja"],"g":["irregulares"],"l":["farmacia-santiago"],"r":"valparaiso-colores","s":["a1-8","a1-9"],"wr":[],"sc":"a1-farmacia"},
 {"id":"A2-1","lv":"A2","n":1,"t":["¿Qué has hecho hoy?","Bugun nima qilding?","Что ты сегодня делал?","What have you done today?"],"w":"ocio","ws":["equipo","tocar","partido","programa","invitar","arte","cita","actividad","club","disfrutar","serie","actor","celebrar","estilo","participar","victoria"],"g":["perfecto","adverbios"],"l":["mensaje-oficina-bogota"],"r":"barcos-miraflores","s":["a2-1"],"wr":["a2-3"],"sc":"a2-cena"},
 {"id":"A2-2","lv":"A2","n":2,"t":["Un lugar para vivir","Yashash uchun joy","Место для жизни","A place to live"],"w":"casa","ws":["arreglar","recoger","suelo","guardar","pared","ordenar","basura","apagar","dueño","colgar","llenar","encender","gas","cómodo","polvo","techo"],"g":["pronombres-od-oi"],"l":["habitacion-madrid"],"r":"huerta-azotea","s":["a2-2"],"wr":["a2-6"],"sc":"a2-hotel"},
@@ -4527,7 +4529,7 @@ const CUNITS = [
 {"id":"C2-7","lv":"C2","n":7,"t":["La voz de la naturaleza","Tabiat ovozi","Голос природы","The voice of nature"],"w":"naturaleza","ws":["poniente","alimaña","istmo","arreciar","anegar","crustáceo","malva","liquen","regadío","aluvión","acequia","espesura","brizna","hondonada","siroco","marejada"],"g":[],"l":["noticia-rio-voz"],"r":"glaciares-chacaltaya","s":["c2-7"],"wr":["c2-6"],"sc":"c2-rio"},
 {"id":"C2-8","lv":"C2","n":8,"t":["Cultura viva","Tirik madaniyat","Живая культура","Living culture"],"w":"ocio","ws":["husmear","encuadre","cadencia","comparsa","parranda","hastío","esparcimiento","sonoridad","jolgorio","amenizar","polca","ilusionismo","larguero","banderín","tute","jarana"],"g":["gramatica-idiomatica"],"l":["podcast-museos-vacios","dialogo-ensayo-teatro"],"r":"chichiguas-de-marzo","s":["c2-5","c2-9"],"wr":["c2-5"],"sc":"c2-jurado"}
 ];
-const CUSC = {"a1-clase":["El primer día en la escuela","Kursdagi birinchi kun","Первый день на курсах","First day at the language school"],"a1-calle":["¿Dónde está el museo?","Muzey qayerda?","Где находится музей?","Where is the museum?"],"a1-cafe":["En la cafetería","Qahvaxonada","В кафе","At the café"],"a1-ropa":["En la tienda de ropa","Kiyim do'konida","В магазине одежды","In the clothes shop"],"a1-farmacia":["En la farmacia","Dorixonada","В аптеке","At the pharmacy"],"a2-hotel":["Un problema en el hotel","Mehmonxonadagi muammo","Проблема в отеле","A problem at the hotel"],"a2-tren":["He perdido el tren","Poyezdga kechikdim","Я опоздал на поезд","I've missed the train"],"a2-medico":["En la consulta del médico","Shifokor qabulida","На приёме у врача","At the doctor's"],"a2-cena":["Una invitación por teléfono","Telefon orqali taklif","Приглашение по телефону","An invitation by phone"],"a2-piso":["Busco una habitación","Ijaraga xona qidiraman","Ищу комнату","Looking for a room"],"b1-amiga":["Una amiga con problemas","Do'stning ko'ngli g'ash","У подруги проблемы","A friend in trouble"],"b1-maleta":["Mi maleta no ha llegado","Chamadonim kelmadi","Мой чемодан не прилетел","My suitcase hasn't arrived"],"b1-devolucion":["Quiero devolver un móvil","Telefonni qaytarmoqchiman","Хочу вернуть телефон","Returning a phone"],"b1-entrevista":["Una entrevista de trabajo","Ish suhbati","Собеседование","A job interview"],"b2-aumento":["Pedir un aumento","Maosh oshirishni so'rash","Просьба о повышении зарплаты","Asking for a pay rise"],"b2-aerolinea":["El vuelo cancelado","Bekor qilingan reys","Отменённый рейс","The cancelled flight"],"b2-vecino":["Ruido de madrugada","Tungi shovqin","Шум по ночам","Noise in the early hours"],"c1-asamblea":["Debate en la junta vecinal","Mahalla yig'ilishidagi bahs","Спор на собрании жильцов","A debate at the residents' meeting"],"c1-fianza":["Recuperar la fianza","Garov pulini qaytarib olish","Вернуть залог за квартиру","Getting your deposit back"],"c1-ponencia":["Preguntas después de la ponencia","Ma'ruzadan keyingi savollar","Вопросы после доклада","Questions after your talk"],"c1-pesame":["Acompañar en el duelo","Motamda yonida bo'lish","Поддержать в горе","Supporting someone in grief"],"c1-mediacion":["Mediar entre dos compañeros","Ikki hamkasb orasida vositachilik","Посредник между коллегами","Mediating between two colleagues"],"c2-rueda":["Una rueda de prensa incómoda","Noqulay matbuot anjumani","Неудобная пресс-конференция","An awkward press conference"],"c2-ironia":["Cena con un presumido","Maqtanchoq bilan kechki ovqat","Ужин с хвастуном","Dinner with a show-off"],"c2-herencia":["La casa de los padres","Ota-ona uyi","Родительский дом","Our parents' house"],"c2-jurado":["El fallo del jurado","Hakamlar qarori","Решение жюри","The jury's decision"],"c2-rio":["Audiencia pública por el río","Daryo bo'yicha ochiq muhokama","Общественные слушания о реке","A public hearing about the river"]};
+const CUSC = {"a1-clase":["El primer día en la escuela","Kursdagi birinchi kun","Первый день на курсах","First day at the language school"],"a1-calle":["¿Dónde está el museo?","Muzey qayerda?","Где находится музей?","Where is the museum?"],"a1-cafe":["En la cafetería","Qahvaxonada","В кафе","At the café"],"a1-ropa":["En la tienda de ropa","Kiyim do'konida","В магазине одежды","In the clothes shop"],"a1-farmacia":["En la farmacia","Dorixonada","В аптеке","At the pharmacy"],"a1-taxi":["En el taxi","Taksida","В такси","In a taxi"],"a1-aeropuerto":["En el aeropuerto","Aeroportda","В аэропорту","At the airport"],"a2-hotel":["Un problema en el hotel","Mehmonxonadagi muammo","Проблема в отеле","A problem at the hotel"],"a2-tren":["He perdido el tren","Poyezdga kechikdim","Я опоздал на поезд","I've missed the train"],"a2-medico":["En la consulta del médico","Shifokor qabulida","На приёме у врача","At the doctor's"],"a2-cena":["Una invitación por teléfono","Telefon orqali taklif","Приглашение по телефону","An invitation by phone"],"a2-piso":["Busco una habitación","Ijaraga xona qidiraman","Ищу комнату","Looking for a room"],"b1-amiga":["Una amiga con problemas","Do'stning ko'ngli g'ash","У подруги проблемы","A friend in trouble"],"b1-maleta":["Mi maleta no ha llegado","Chamadonim kelmadi","Мой чемодан не прилетел","My suitcase hasn't arrived"],"b1-devolucion":["Quiero devolver un móvil","Telefonni qaytarmoqchiman","Хочу вернуть телефон","Returning a phone"],"b1-entrevista":["Una entrevista de trabajo","Ish suhbati","Собеседование","A job interview"],"b2-aumento":["Pedir un aumento","Maosh oshirishni so'rash","Просьба о повышении зарплаты","Asking for a pay rise"],"b2-aerolinea":["El vuelo cancelado","Bekor qilingan reys","Отменённый рейс","The cancelled flight"],"b2-vecino":["Ruido de madrugada","Tungi shovqin","Шум по ночам","Noise in the early hours"],"c1-asamblea":["Debate en la junta vecinal","Mahalla yig'ilishidagi bahs","Спор на собрании жильцов","A debate at the residents' meeting"],"c1-fianza":["Recuperar la fianza","Garov pulini qaytarib olish","Вернуть залог за квартиру","Getting your deposit back"],"c1-ponencia":["Preguntas después de la ponencia","Ma'ruzadan keyingi savollar","Вопросы после доклада","Questions after your talk"],"c1-pesame":["Acompañar en el duelo","Motamda yonida bo'lish","Поддержать в горе","Supporting someone in grief"],"c1-mediacion":["Mediar entre dos compañeros","Ikki hamkasb orasida vositachilik","Посредник между коллегами","Mediating between two colleagues"],"c2-rueda":["Una rueda de prensa incómoda","Noqulay matbuot anjumani","Неудобная пресс-конференция","An awkward press conference"],"c2-ironia":["Cena con un presumido","Maqtanchoq bilan kechki ovqat","Ужин с хвастуном","Dinner with a show-off"],"c2-herencia":["La casa de los padres","Ota-ona uyi","Родительский дом","Our parents' house"],"c2-jurado":["El fallo del jurado","Hakamlar qarori","Решение жюри","The jury's decision"],"c2-rio":["Audiencia pública por el río","Daryo bo'yicha ochiq muhokama","Общественные слушания о реке","A public hearing about the river"]};
 function cuFix(o) {
   const obj = x => x && typeof x === 'object' && !Array.isArray(x) ? x : {}, num = x => Math.max(0, Math.min(1e9, Math.round(Number(x) || 0)));
   o.cu = obj(o.cu); for (const k in o.cu) { const x = o.cu[k]; if (!/^[ABC][12]-[1-8]$/.test(k) || !x || typeof x !== 'object') delete o.cu[k]; else { x.p = Math.min(100, num(x.p)); x.sk = (Array.isArray(x.sk) ? x.sk : []).filter(y => typeof y === 'string').slice(0, 20); } }
@@ -4567,7 +4569,7 @@ function lvUp() {
 }
 function lvCard() {
   const u = S.lu; if (!u || u.t !== S.lvl) return ''; const l = LV[u.t], up = S.target <= S.lvl && S.lvl < 6;
-  return '<div class="card lvup" role="status">' + (hzOn() ? '<div class="hz-duo">' + hzArt(HA, 'bayram', { bust: true }) + hzArt(HL, 'bayram', { bust: true }) + '</div>' : '') + '<h2>Darajangiz oshdi: ' + l + '</h2><p>' + (u.w === 'k' ? l + ' darajasidagi hamma ' + cuOf(l).length + ' ta bo\'lim tekshiruvidan o\'tdingiz.' : l + ' darajasidagi hamma ' + H.GCAT[l].length + ' ta grammatika mavzusini kamida 80% bilan yakunladingiz.' + (lvUnits(l) ? '' : ' Shu darajaning qolgan so\'z, tinglash va o\'qish qadamlari rejada davom etadi.'))
+  return '<div class="card lvup" role="status">' + (hzOn() ? '<div class="hz-duo">' + hzArt(HA, 'bayram', { bust: true }) + hzArt(HL, 'bayram', { bust: true }) + '</div>' : '') + '<h2>Darajangiz oshdi: ' + l + '</h2><p>' + (u.w === 'k' ? l + ' darajasidagi hamma ' + cuOf(l).length + ' ta bo\'lim bossini yengdingiz.' : l + ' darajasidagi hamma ' + H.GCAT[l].length + ' ta grammatika mavzusini kamida 80% bilan yakunladingiz.' + (lvUnits(l) ? '' : ' Shu darajaning qolgan so\'z, tinglash va o\'qish qadamlari rejada davom etadi.'))
     + '</p><p class="mut sm">Bu Espanify kursidagi natija, rasmiy sertifikat emas.' + (up ? ' Maqsadingizga yetdingiz, endi yangisini qo\'yishingiz mumkin.' : '') + '</p><div class="row">' + (up ? '<button class="btn" data-a="lvAim">Maqsadni ' + LV[S.lvl + 1] + ' qilish</button>' : '') + '<button class="btn' + (up ? ' ghost' : '') + '" data-a="lvSeen">Tushunarli</button></div></div>';
 }
 /* hozirgi bo'lim: darajadagi birinchi o'tilmagan bo'lim, daraja tugasa keyingisidan */
@@ -4591,7 +4593,7 @@ function cuLesson(blocks, plain) {
   const open = x => { const st = cuSteps(x).filter(y => !y.done && !used.has(x.id + y.k + y.id)); return st.filter(y => !y.late).concat(st.filter(y => y.late)); };
   const make = (x, y) => {
     used.add(x.id + y.k + y.id); const n = tri1(x.t);
-    const t = { w: 'Lug\'at: «' + n + '» so\'zlari', g: 'Grammatika: ' + cuName(H.GCAT[x.lv], y.id, 1), l: 'Tinglash: «' + y.t + '»', r: 'O\'qish: «' + y.t + '»', c: 'Vaziyat: «' + y.t + '»', wr: 'Yozish: «' + y.t + '»', s: 'Gapirish: «' + y.t + '»', k: 'Bo\'lim tekshiruvi: «' + n + '»' }[y.k];
+    const t = { w: 'Lug\'at: «' + n + '» so\'zlari', g: 'Grammatika: ' + cuName(H.GCAT[x.lv], y.id, 1), l: 'Tinglash: «' + y.t + '»', r: 'O\'qish: «' + y.t + '»', c: 'Vaziyat: «' + y.t + '»', wr: 'Yozish: «' + y.t + '»', s: 'Gapirish: «' + y.t + '»', k: 'Bo\'lim bossi: «' + n + '»' }[y.k];
     return { c: TDC[y.k], t, link: y.h || 'course/' + x.id.toLowerCase() };
   };
   const own = (x, ks) => { const y = open(x).find(z => ks.includes(z.k)); return y ? make(x, y) : null; };
@@ -4622,6 +4624,7 @@ function tdStrip(r) {
 }
 /* akademiya sahifasida kursga qaytish va keyingi qadam */
 function cuStrip(r) {
+  if (GM && !GM.done) return '';
   const td = tdStrip(r); if (td) return td;
   const k = { grammar: 'g', listening: 'l', reading: 'r', writing: 'wr', speaking: 's', scenes: 'c' }[r], id = k && routeArg(); if (!id || (r === 'scenes' && SC && SC.s.id === id)) return '';
   const u = CUNITS.find(x => k === 'g' || k === 'l' || k === 'wr' || k === 's' ? x[k].includes(id) : (k === 'c' ? x.sc : x[k]) === id); if (!u) return '';
@@ -4637,38 +4640,20 @@ function tdHome() {
     + own.map(x => taskRow(x, true)).join('')
     + '<div class="task' + (dq.done ? ' done' : '') + '"><span class="chk" aria-hidden="true">' + I.check + '</span><div><div class="tt">Kunlik 10 savol</div><div class="mut sm">' + (dq.done ? 'Natija: ' + S.pr.dq.ok + ' / ' + S.pr.dq.n : 'So\'z, fe\'l va eski xatolar · 5 daqiqa') + '</div></div>' + '<div class="row">' + (dq.done ? '' : '<a class="btn sm ghost" href="#daily">Boshlash</a>') + '</div>' + '</div>' + (S.rt ? '' : '<a class="sm tdrm" href="#plan">Har kuni eslatib turaylikmi? Vaqtni tanlang</a>') + '</div>';
 }
-/* tekshiruv: 6 ta so'z, 6 ta qoida */
-let CK = null;
+/* boss savollari: 5 ta qoida (qisqalari oldin), 9 tagacha so'z; jang games/engine.js da */
+const ckLong = x => (typeof x.q.q === 'string' ? x.q.q : tri(x.q.q)).length > 140 ? 1 : 0;
 function ckMake(u) {
   const d = cuDeck('c:' + u.id); if (!d) return [];
   const at = CUNITS.indexOf(u), prev = CUNITS.slice(0, at).filter(x => x.lv === u.lv).flatMap(x => x.g), ids = u.g.concat(shuffle(prev).slice(0, u.g.length ? 1 : 3));
-  const pool = ids.map((id, n) => { const t = gTopic(id); return t ? shuffle(t.p.concat(t.test).filter(q => q.k === 'mc' || q.k === 'fill')).map(q => ({ k: 'g', q, id, o: q.k === 'mc' ? shuffle(q.o.map((_, j) => j)) : null })) : []; }), gq = [];
-  for (let i = 0; gq.length < 6 && pool.some(p => p.length); i++) { const p = pool[i % pool.length]; if (p.length) gq.push(p.shift()); }
+  const pool = ids.map((id, n) => { const t = gTopic(id); return t ? shuffle(t.p.concat(t.test).filter(q => q.k === 'mc' || q.k === 'fill')).map(q => ({ k: 'g', q, id, o: q.k === 'mc' ? shuffle(q.o.map((_, j) => j)) : null })).sort((a, b) => ckLong(a) - ckLong(b)) : []; }), gq = [];
+  for (let i = 0; gq.length < 5 && pool.some(p => p.length); i++) { const p = pool[i % pool.length]; if (p.length) gq.push(p.shift()); }
   const idx = shuffle(d.w.map((_, i) => i)), ws = [];
   for (const i of idx) {
-    if (ws.length >= 12 - gq.length) break;
+    if (ws.length >= 9) break;
     const o = []; for (const j of shuffle(idx)) { if (o.length >= 3) break; if (j !== i && !o.concat(i).some(x => sameGloss(d.w[x][1], d.w[j][1]))) o.push(j); }
     ws.push({ k: 'w', key: d.ck(i), es: d.w[i][0], tr: d.rows[i].slice(2, 5), rev: ws.length % 2, o: shuffle([i].concat(o)).map(j => ({ es: d.w[j][0], tr: d.rows[j].slice(2, 5), ok: j === i })) });
   }
   return shuffle(gq.concat(ws));
-}
-function ckAnswer(ok, given, note) {
-  const q = CK.q[CK.i]; if (!q || CK.fb) return;
-  CK.fb = { ok, given, note: note || '' }; if (ok) CK.ok++; else { CK.miss.push(q); if (q.k === 'w') S.cards[q.key] = { b: 0, d: today() }; }
-  saveSoon(); render();
-}
-function ckType(v) {
-  const q = CK && CK.q[CK.i]; if (!q || CK.fb || q.k !== 'g') return; const g = pN(v); if (!g) { toast(tri(CUL.typeA)); return; }
-  let ok = q.q.a.some(x => pN(x) === g), note = '';
-  // urg'u xatosi kechiriladi, lekin hablo / habló kabi boshqa shakl bo'lsa, yo'q
-  if (!ok && q.q.a.some(x => pPlain(x) === pPlain(g)) && !(H.VERBS && pForms(v).some(x => pN(x.f) === g))) { ok = true; note = 'acc'; }
-  ckAnswer(ok, v, note);
-}
-function ckEnd() {
-  const pct = Math.round(CK.ok / CK.q.length * 100), r = S.pr.cu[CK.u.id] || (S.pr.cu[CK.u.id] = { p: 0, sk: [] }), first = r.p < 80 && pct >= 80;
-  CK.done = true; CK.pct = pct; r.p = Math.max(r.p, pct); if (first) { r.d = today(); addXP(30, 'kurs bo\'limi o\'tildi'); }
-  if (pct >= 80) tAuto('k');
-  save();
 }
 const ckText = x => typeof x === 'string' ? '<span lang="es">' + esc(x) + '</span>' : esc(tri(x));
 function ckGapped(q) { return ckText(q.q); }
@@ -4676,44 +4661,24 @@ function ckLine(q) {
   if (q.k === 'w') return '<b lang="es">' + esc(q.es) + '</b><br><span class="mut sm">' + esc(tri(q.tr)) + '</span>';
   return ckGapped(q.q) + '<br><b>' + ckText(q.q.k === 'mc' ? q.q.o[0] : q.q.a[0]) + '</b><br><span class="mut sm">' + cuE(q.q.e) + '</span> <a class="sm" href="#grammar/' + q.id + '">' + cul('g') + '</a>';
 }
-function vCheck() {
-  const u = CK.u, head = '<div class="row" style="justify-content:space-between"><button class="btn sm ghost" data-a="ckExit">← ' + cul('exit') + '</button><' + (CK.done ? 'span' : 'h1') + ' class="tag cutt">' + u.lv + ' · ' + esc(cuN(u)) + '</' + (CK.done ? 'span' : 'h1') + '></div>';
-  if (CK.done) {
-    const ok = CK.pct >= 80, nx = CUNITS[CUNITS.indexOf(u) + 1];
-    return '<section class="wrap band gsess" lang="' + S.glang + '">' + head + '<div class="card gcard" style="text-align:center;margin-top:16px"><h1 style="margin:0">' + cul(ok ? 'good' : 'bad') + '</h1><div class="score" style="margin:10px 0">' + CK.ok + ' / ' + CK.q.length + '</div>' + (ok ? '' : '<p class="mut">' + cul('badT') + '</p>')
-      + '<div class="row" style="justify-content:center">' + (ok ? (S.lu && LV[S.lu.t] === u.lv ? '<a class="btn gold" href="#home">' + cul('lvNew') + ': ' + u.lv + '</a>' : '') + (nx ? '<a class="btn" href="' + cuHref(nx) + '">' + cul('nextU') + '</a>' : '') + '<button class="btn ghost" data-a="ckExit">' + cul('back') + '</button>' : '<button class="btn" data-a="cuCheck" data-x="' + u.id + '">' + cul('again') + '</button><button class="btn ghost" data-a="ckExit">' + cul('back') + '</button>') + '</div></div>'
-      + (CK.miss.length ? '<h2>' + cul('miss') + '</h2><ul class="cumiss">' + CK.miss.map(q => '<li>' + ckLine(q) + '</li>').join('') + '</ul>' : '') + '</section>';
-  }
-  const q = CK.q[CK.i], fb = CK.fb; let h;
-  const btn = (j, ok, body) => '<button class="opt' + (!fb ? '' : ok ? ' right' : fb.given === j ? ' wrong' : '') + '" data-a="ckPick" data-x="' + j + '"' + (fb ? ' disabled' : '') + '><span class="key">' + (j + 1) + '</span><span>' + body + '</span></button>';
-  if (q.k === 'w') h = '<p class="mut gi">' + cul(q.rev ? 'qtr' : 'qes') + '</p><p class="gq"' + (q.rev ? '>' + esc(tri(q.tr)) : ' lang="es">' + esc(q.es)) + '</p><div class="opts">' + q.o.map((o, j) => btn(j, o.ok, q.rev ? '<span lang="es">' + esc(o.es) + '</span>' : esc(tri(o.tr)))).join('') + '</div>';
-  else {
-    h = '<p class="mut gi">' + (q.q.i ? esc(tri(q.q.i)) : cul(q.q.k === 'fill' ? 'typeA' : 'g')) + '</p><p class="gq">' + ckGapped(q.q) + (q.q.h ? ' <span class="mut sm">(' + esc(tri(q.q.h)) + ')</span>' : '') + '</p>'
-      + (q.o ? '<div class="opts">' + q.o.map((o, j) => btn(j, o === 0, ckText(q.q.o[o]))).join('') + '</div>'
-        : '<form id="ck-form" autocomplete="off"><input type="text" id="ck-in" class="gin wide' + (fb ? fb.ok ? ' ok' : ' no' : '') + '" lang="es" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" enterkeyhint="done" aria-label="' + cul('typeA') + '" value="' + esc(fb ? fb.given : CK.val) + '"' + (fb ? ' disabled' : '') + '>' + (fb ? '' : cuAcc('ck-in') + '<button class="btn" type="submit">' + cul('check') + '</button>') + '</form>');
-  }
-  if (fb) h += '<div class="gfb ' + (fb.ok ? 'ok' : 'no') + '" role="status"><b>' + cul(fb.ok ? 'ok' : 'no') + '</b>' + (fb.note ? ' <span>' + cul(fb.note) + '</span>' : '')
-    + (q.k === 'w' ? '<p class="cuans">' + gSpk(q.es) + '<b lang="es">' + esc(q.es) + '</b> <span>' + esc(tri(q.tr)) + '</span></p>' : (fb.ok && !fb.note ? '' : '<p>' + cul('ans') + ': <b>' + ckText(q.q.k === 'mc' ? q.q.o[0] : q.q.a[0]) + '</b></p>') + (fb.ok ? '<p>' + cuE(q.q.e) + '</p>' : hzRule(false, q.o ? q.q.o[q.o[fb.given]] : fb.given, q.o ? (isEs(q.q.o[0]) ? [q.q.o[0]] : null) : fb.note ? null : q.q.a, cuE(q.q.e), q.q.q))) + '</div><button class="btn" id="ck-next" data-a="ckNext">' + cul(CK.i + 1 >= CK.q.length ? 'fin' : 'nxt') + '</button>';
-  post = () => cuFocus(fb, '#ck-next', '#ck-in');
-  return '<section class="wrap band gsess" lang="' + S.glang + '">' + head + '<div class="prog"><i style="width:' + Math.round(CK.i / CK.q.length * 100) + '%"></i></div><div class="card gcard"><p class="mut sm" style="margin:0 0 8px">' + (CK.i + 1) + ' / ' + CK.q.length + '</p>' + h + '</div></section>';
-}
 const cuAcc = id => '<div class="acc" role="group" aria-label="á é í ó ú ü ñ">' + ['á', 'é', 'í', 'ó', 'ú', 'ü', 'ñ', '¿', '¡'].map(c => '<button type="button" data-a="cuAcc" data-x="' + id + '|' + c + '" lang="es">' + c + '</button>').join('') + '</div>';
 function cuFocus(fb, next, inp) {
   if (fb) { const b = $(next); if (b) { b.focus({ preventScroll: true }); const r = b.getBoundingClientRect(), lim = window.innerHeight - 96; if (r.bottom > lim) window.scrollBy({ top: Math.min(r.bottom - lim, 420), behavior: 'auto' }); } return; }
   const i = $(inp); if (i && window.matchMedia && matchMedia('(pointer:fine)').matches) i.focus({ preventScroll: true });
 }
 function vCourse() {
-  const u = cuBy(routeArg()); if (CK && CK.u !== u) CK = null; if (CK) return vCheck();
+  const u = cuBy(routeArg()); if (u && GM && GM.m === 'boss' && GM.u === u) return gmView();
   const cr = s => '<div class="crumb"><a href="#learn">' + cul('learn') + '</a><span aria-hidden="true">/</span>' + (s ? '<a href="#course">' + cul('course') + '</a><span aria-hidden="true">/</span><span>' + s + '</span>' : '<span>' + cul('course') + '</span>') + '</div>';
   if (!u) {
     const lv = cuLv(), us = cuOf(lv), now = cuNow(), n = us.filter(cuDone).length;
     return pSec(cr('') + '<div class="gh"><div><h1 style="margin-top:0">' + cul('course') + '</h1><p class="mut" style="max-width:65ch">' + cul('lead') + '</p></div>' + gLangSw() + '</div>'
       + '<div class="tabs">' + CULV.map(l => '<button data-a="cuLv" data-x="' + l + '" aria-pressed="' + (l === lv) + '">' + l + (cuOf(l).every(cuDone) ? ' ✓' : '') + '</button>').join('') + '</div><p class="mut sm">' + n + ' / ' + us.length + ' ' + cul('of') + '</p>' + (n === us.length ? '<p><b>' + cul('lvDone') + '</b></p>' : '')
       + '<ol class="cupath">' + us.map(x => {
-        const st = cuSteps(x), k = st.filter(y => y.done).length, d = cuDone(x), cur = x === now;
-        return '<li class="' + (d ? 'done' : cur ? 'cur' : '') + '"><a href="' + cuHref(x) + '"><span class="cunum" aria-hidden="true">' + (d ? '✓' : x.n) + '</span><span class="cuh">' + (cur ? '<span class="tag gold">' + cul('now') + '</span>' : d ? '<span class="tag ok">' + cul('passed') + ' · ' + cuRec(x.id).p + '%</span>' : '') + '<b lang="es">' + esc(x.t[0]) + '</b><span class="mut sm">' + esc(tri(x.t.slice(1))) + '</span><span class="bar g"><i style="width:' + Math.round(k / st.length * 100) + '%"></i></span></span></a></li>';
+        const st = cuSteps(x), k = st.filter(y => y.done).length, d = cuDone(x), cur = x === now, lk = !cuOpen(x);
+        return '<li class="' + (d ? 'done' : cur ? 'cur' : lk ? 'lock' : '') + '"><a href="' + cuHref(x) + '"><span class="cunum" aria-hidden="true">' + (d ? '✓' : lk ? GMI.lock : x.n) + '</span><span class="cuh">' + (cur ? '<span class="tag gold">' + cul('now') + '</span>' : d ? '<span class="tag ok">' + cul('passed') + ' · ' + cuRec(x.id).p + '%</span>' : lk ? '<span class="tag">' + gml('lock') + '</span>' : '') + '<b lang="es">' + esc(x.t[0]) + '</b><span class="mut sm">' + esc(tri(x.t.slice(1))) + '</span><span class="bar g"><i style="width:' + Math.round(k / st.length * 100) + '%"></i></span></span></a></li>';
       }).join('') + '</ol>');
   }
+  if (!cuOpen(u)) return gmLockView(u, cr(u.lv + ', ' + u.n));
   wEnsure(u.lv); gEnsure(u.lv); pEnsure();
   const st = cuSteps(u), nx = cuNext(u, st), d = cuDeck('c:' + u.id), ready = d && gTopics(u.lv);
   const act = (x, main) => {
@@ -4753,8 +4718,8 @@ function scCheck(v) {
 function scNext() {
   if (!SC || !SC.fb) return; sayStop(); SC.log.push(SC.fb); SC.i++; SC.warn = false;
   if (SC.i >= SC.s.l.length) {
-    const r = S.pr.sc[SC.s.id] || (S.pr.sc[SC.s.id] = { n: 0, b: 0, o: 0 }), first = !r.n; r.n++; r.b = Math.max(r.b, SC.ok); if (SC.m === 'own') r.o++;
-    SC.done = true; SC.fb = null; addXP(first ? 15 : 5, 'vaziyat'); tAuto('s'); save(); render(); scSay(SC.s.e[0]);
+    const s0 = SC.s, r = S.pr.sc[SC.s.id] || (S.pr.sc[SC.s.id] = { n: 0, b: 0, o: 0 }), first = !r.n; r.n++; r.b = Math.max(r.b, SC.ok); if (SC.m === 'own') r.o++;
+    SC.st = gmStat('scene', { title: tri(CUL.scenes) + ': ' + s0.t[0], ok: SC.ok, n: s0.l.length, ms: Date.now() - SC.t0 }); SC.done = true; SC.fb = null; addXP(first ? 15 : 5, 'vaziyat'); tAuto('s'); save(); render(); scSay(SC.s.e[0]);
   } else { scDeal(); render(); scSay(SC.s.l[SC.i].n[0]); }
   if (post) return; const b = $('.scgoal'); if (b) b.scrollIntoView({ block: 'nearest' });
 }
@@ -4774,7 +4739,7 @@ function vScenes() {
   const mine = (f, t) => '<div class="spb me"><span class="mut sm">' + cul('yourA') + '</span><p lang="es">' + esc(f.said) + '</p></div>';
   const top = '<div class="row" style="justify-content:space-between"><button class="btn sm ghost" data-a="scExit">← ' + cul('exit') + '</button><' + (SC.done ? 'span' : 'h1') + ' class="tag cutt" lang="es">' + esc(s.t[0]) + '</' + (SC.done ? 'span' : 'h1') + '></div><div class="prog"><i style="width:' + Math.round(SC.i / s.l.length * 100) + '%"></i></div>';
   const hist = s.l.slice(0, SC.i).map((t, i) => npc(t.n, i) + mine(SC.log[i], t)).join('');
-  if (SC.done) return '<section class="wrap band gsess" lang="' + S.glang + '">' + top + '<div class="card gcard" style="text-align:center;margin-bottom:18px"><h1 style="margin:0">' + cul('doneS') + '</h1><div class="score" style="margin:10px 0">' + SC.ok + ' / ' + s.l.length + '</div><p class="mut">' + cul('first') + '</p><div class="row" style="justify-content:center">' + (SC.m === 'pick' ? '<button class="btn" data-a="scOwn">' + cul('ownGo') + '</button>' : '<button class="btn" data-a="scGo" data-x="' + s.id + '">' + cul('once') + '</button>') + '<a class="btn ghost" href="#scenes">' + cul('all') + '</a></div></div>' + hzScDone(s, SC.ok)
+  if (SC.done) return '<section class="wrap band gsess" lang="' + S.glang + '">' + top + '<div class="card gcard" style="text-align:center;margin-bottom:18px"><h1 style="margin:0">' + cul('doneS') + '</h1><div class="score" style="margin:10px 0">' + SC.ok + ' / ' + s.l.length + '</div><p class="mut">' + cul('first') + '</p>' + gmStatHTML(SC.st) + '<div class="row" style="justify-content:center">' + (SC.m === 'pick' ? '<button class="btn" data-a="scOwn">' + cul('ownGo') + '</button>' : '<button class="btn" data-a="scGo" data-x="' + s.id + '">' + cul('once') + '</button>') + '<a class="btn ghost" href="#scenes">' + cul('all') + '</a></div></div>' + hzScDone(s, SC.ok)
     + '<div class="spchat">' + hist + npc(s.e, 'e') + '</div><h2>' + cul('phr') + '</h2>' + phr + '</section>';
   const t = s.l[SC.i], fb = SC.fb, key = 'sc:' + s.id + SC.i; let h = '';
   if (SC.m === 'pick') {
@@ -4818,41 +4783,37 @@ function itCard() {
 }
 const cuHub = () => {
   const n = CUNITS.filter(cuDone).length, m = Object.values(S.pr.sc).filter(x => x.n).length, sn = Object.keys(CUSC).length;
-  return '<a class="deck hub" href="#course"><span class="tag red">Shu yerdan boshlang · A1–C2</span><h3>Kurs yo\'li</h3><span class="mut sm">' + CUNITS.length + ' bo\'lim: so\'z, qoida, tinglash, o\'qish, gapirish va tekshiruv tayyor tartibda.</span><div class="bar g"><i style="width:' + Math.round(n / CUNITS.length * 100) + '%"></i></div><span class="sm">' + n + ' / ' + CUNITS.length + ' bo\'lim o\'tildi</span></a>'
+  return '<a class="deck hub" href="#course"><span class="tag red">Shu yerdan boshlang · A1–C2</span><h3>Kurs yo\'li</h3><span class="mut sm">' + CUNITS.length + ' bo\'lim: so\'z, qoida, tinglash, o\'qish, gapirish tayyor tartibda. Har bo\'lim oxirida boss bor.</span><div class="bar g"><i style="width:' + Math.round(n / CUNITS.length * 100) + '%"></i></div><span class="sm">' + n + ' / ' + CUNITS.length + ' bo\'lim o\'tildi</span></a>'
     + '<a class="deck hub" href="#scenes"><span class="tag gold">A1–C1 · ' + sn + ' vaziyat</span><h3>Vaziyatlar</h3><span class="mut sm">Qahvaxona, shifokor, ijara, ish suhbati: suhbatdoshga ispancha javob bering. Tanlang, yozing yoki ovoz chiqarib ayting.</span><div class="bar g"><i style="width:' + Math.round(m / sn * 100) + '%"></i></div><span class="sm">' + m + ' / ' + sn + ' bajarildi</span></a>';
 };
 Object.assign(A, {
   cuLv: x => { if (CULV.includes(x)) { S.pr.cl = x; save(); render(); } },
-  cuLate: x => { const [id, k] = x.split('|'); if (!cuBy(id)) return; const r = S.pr.cu[id] || (S.pr.cu[id] = { p: 0, sk: [] }); if (!r.sk.includes(k)) r.sk.push(k); save(); render(); },
+  cuLate: x => { const [id, k] = x.split('|'), u = cuBy(id); if (!u || !cuOpen(u)) return; const r = S.pr.cu[id] || (S.pr.cu[id] = { p: 0, sk: [] }); if (!r.sk.includes(k)) r.sk.push(k); save(); render(); },
   lvSeen: () => { S.lu = null; save(); render(); },
   lvAim: () => { if (S.lvl < 6) S.target = Math.max(S.target, S.lvl + 1); S.lu = null; save(); render(); },
-  cuWords: x => { const [id, m] = x.split('|'); startSession('c:' + id, m, m === 'cards'); if (VS) location.hash = '#vocab'; },
+  cuWords: x => { const [id, m] = x.split('|'), u = cuBy(id); if (!u || !cuOpen(u)) return; startSession('c:' + id, m, m === 'cards'); if (VS) location.hash = '#vocab'; },
   cuRetry: x => { if (WLOAD[x] === 'err') delete WLOAD[x]; if (GLOAD[x] === 'err') delete GLOAD[x]; render(); },
-  cuCheck: x => { const u = cuBy(x), q = u ? ckMake(u) : []; if (q.length < 8) { toast(tri(CUL.load)); return; } CK = { u, q, i: 0, ok: 0, miss: [], fb: null, val: '', done: false }; render(); window.scrollTo(0, 0); },
-  ckPick: x => { const q = CK && CK.q[CK.i], j = Number(x); if (!q || CK.fb || !q.o || q.o[j] == null) return; ckAnswer(q.k === 'w' ? q.o[j].ok : q.o[j] === 0, j); },
-  ckNext: () => { if (!CK || !CK.fb) return; sayStop(); CK.i++; CK.fb = null; CK.val = ''; if (CK.i >= CK.q.length) ckEnd(); render(); window.scrollTo(0, 0); },
-  ckExit: () => { CK = null; sayStop(); render(); window.scrollTo(0, 0); },
-  cuAcc: x => { const [id, c] = x.split('|'), i = document.getElementById(id); if (!i || i.disabled) return; const s = i.selectionStart == null ? i.value.length : i.selectionStart, e = i.selectionEnd == null ? s : i.selectionEnd; i.value = i.value.slice(0, s) + c + i.value.slice(e); if (id === 'ck-in' && CK) CK.val = i.value; if (id === 'sc-in' && SC) SC.val = i.value; i.focus(); try { i.setSelectionRange(s + 1, s + 1); } catch (er) { /* jim */ } },
+  cuAcc: x => { const [id, c] = x.split('|'), i = document.getElementById(id); if (!i || i.disabled) return; const s = i.selectionStart == null ? i.value.length : i.selectionStart, e = i.selectionEnd == null ? s : i.selectionEnd; i.value = i.value.slice(0, s) + c + i.value.slice(e); if (id === 'sc-in' && SC) SC.val = i.value; i.focus(); try { i.setSelectionRange(s + 1, s + 1); } catch (er) { /* jim */ } },
   scRetry: () => { SCLOAD = ''; render(); },
   scMode: x => { S.pr.sm = x === 'own' ? 'own' : 'pick'; save(); render(); },
-  scGo: x => { const s = scBy(x); if (!s) return; SC = { s, m: S.pr.sm || (s.lv < 'B' ? 'pick' : 'own'), i: 0, ok: 0, log: [], tr: new Set(), done: false, warn: false }; scDeal(); render(); window.scrollTo(0, 0); scSay(s.l[0].n[0]); },
+  scGo: x => { const s = scBy(x); if (!s) return; SC = { s, m: S.pr.sm || (s.lv < 'B' ? 'pick' : 'own'), i: 0, ok: 0, log: [], tr: new Set(), done: false, warn: false, t0: Date.now() }; scDeal(); render(); window.scrollTo(0, 0); scSay(s.l[0].n[0]); },
   scOwn: () => { if (!SC) return; S.pr.sm = 'own'; A.scGo(SC.s.id); },
   scSay: x => sayTap(x, scRate()),
   scTr: x => { if (SC) { SC.tr.add(x === 'e' ? 'e' : Number(x)); render(); } },
-  scPick: x => { const j = Number(x), t = SC && SC.s.l[SC.i]; if (!t || SC.m !== 'pick' || SC.fb || SC.bad.includes(j) || ![0, 1, 2].includes(j)) return; if (j === 0) { if (!SC.bad.length) SC.ok++; SC.fb = { ok: true, said: t.y[0] }; } else SC.bad.push(j); render(); if (!j) scSay(t.y[0]); },
+  scPick: x => { const j = Number(x), t = SC && SC.s.l[SC.i]; if (!t || SC.m !== 'pick' || SC.fb || SC.bad.includes(j) || ![0, 1, 2].includes(j)) return; if (!SC.bad.length) gmHit(j === 0); if (j === 0) { if (!SC.bad.length) SC.ok++; SC.fb = { ok: true, said: t.y[0] }; } else SC.bad.push(j); render(); if (!j) scSay(t.y[0]); },
   scShow: () => { const t = SC && SC.s.l[SC.i]; if (!t || SC.fb) return; SC.fb = { ok: false, shown: true, said: t.y[0] }; render(); scSay(t.y[0]); },
   scMic: () => { if (!SC || SC.fb) return; const at = SC, i = SC.i; spStart('sc:' + SC.s.id + SC.i, 30, o => { if (SC !== at || SC.i !== i || !o.text) return; scCheck(o.text); }); },
   scNext: () => scNext(),
   scExit: () => { if (SPM) spLeave(); SC = null; sayStop(); render(); window.scrollTo(0, 0); }
 });
-document.addEventListener('submit', e => { if (e.target.id === 'ck-form') { e.preventDefault(); ckType($('#ck-in').value); } if (e.target.id === 'sc-form') { e.preventDefault(); scCheck($('#sc-in').value); } });
-document.addEventListener('input', e => { if (e.target.id === 'ck-in' && CK) CK.val = e.target.value; if (e.target.id === 'sc-in' && SC) SC.val = e.target.value; });
+document.addEventListener('submit', e => { if (e.target.id === 'sc-form') { e.preventDefault(); scCheck($('#sc-in').value); } });
+document.addEventListener('input', e => { if (e.target.id === 'sc-in' && SC) SC.val = e.target.value; });
 document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || (e.target.matches && e.target.matches('input,textarea,select'))) { if (e.target.id === 'sc-in' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); scCheck(e.target.value); } return; }
   const n = Number(e.key); if (!(n >= 1 && n <= 4)) return;
-  if (CK && !CK.fb && route() === 'course') { e.preventDefault(); A.ckPick(n - 1); } else if (SC && SC.m === 'pick' && !SC.fb && !SC.done && route() === 'scenes' && SC.o[n - 1] != null) { e.preventDefault(); A.scPick(SC.o[n - 1]); }
+  if (SC && SC.m === 'pick' && !SC.fb && !SC.done && route() === 'scenes' && SC.o[n - 1] != null) { e.preventDefault(); A.scPick(SC.o[n - 1]); }
 });
-window.addEventListener('hashchange', () => { if (CK && (route() !== 'course' || cuBy(routeArg()) !== CK.u)) CK = null; if (SC && (route() !== 'scenes' || routeArg() !== SC.s.id)) { if (SPM) spLeave(); SC = null; } });
+window.addEventListener('hashchange', () => { if (SC && (route() !== 'scenes' || routeArg() !== SC.s.id)) { if (SPM) spLeave(); SC = null; } });
 /* /CU-ENGINE */
 
 /* XM-ENGINE */
@@ -5550,6 +5511,460 @@ function hzMockPlan() {
 Object.assign(A, { hzMockPlan });
 /* /HZ-ENGINE */
 
+/* GM-ENGINE */
+/* O'yinlar (#games), bo'lim bossi, yashirin yutuqlar va faollik kalendari (#yutuqlar), mashq natijasi va ulashish. Manba: hablify-dev/games
+   Holat S.pr.gm: r (rekordlar), b (yutuqlar: kuni), run (ketma-ket to'g'ri javoblar), op (qulfdan oldin ochilgan bo'limlar), lv (tanlangan daraja), bm (blits turi) */
+const GML = {
+  games: ['O\'yinlar', 'Игры', 'Games'], learn: ['O\'rganish', 'Обучение', 'Learn'],
+  lead: ['Bir necha daqiqalik tez mashqlar. Ketma-ket 5 ta to\'g\'ri javob ballni ikki, 10 tasi uch baravar qiladi, bitta xato hammasini boshiga qaytaradi.', 'Быстрые упражнения на несколько минут. 5 верных ответов подряд удваивают баллы, 10 утраивают, одна ошибка сбрасывает всё.', 'Quick drills that take a few minutes. 5 right in a row doubles your points, 10 triples them, and one mistake resets it all.'],
+  dict: ['Tez diktant', 'Быстрый диктант', 'Speed dictation'], dictD: ['Ispancha so\'z yoki gapni eshiting va vaqt tugamasdan yozing. Urg\'u belgilari ham hisobga olinadi.', 'Слушайте слово или фразу и печатайте, пока не вышло время. Ударения тоже учитываются.', 'Hear a word or sentence and type it before time runs out. Accent marks count too.'],
+  order: ['Gap tuzish', 'Собери предложение', 'Sentence builder'], orderD: ['Aralashgan so\'zlardan gap tuzing. Ko\'proq savol va inkor gaplar chiqadi.', 'Соберите предложение из перемешанных слов. Чаще встречаются вопросы и отрицания.', 'Build a sentence from shuffled words, mostly questions and negatives.'],
+  blitz: ['60 soniya', '60 секунд', '60-second blitz'], blitzD: ['Bir daqiqada nechta topasiz? To\'g\'ri javob 2 soniya qo\'shadi, xato 3 soniya oladi.', 'Сколько успеете за минуту? Верный ответ даёт 2 секунды, ошибка отнимает 3.', 'How many can you get in a minute? A right answer adds 2 seconds, a mistake takes 3.'],
+  lives: ['Uch jon', 'Три жизни', 'Three lives'], livesD: ['Uchta xatogacha o\'ynaysiz. Har 10 ta to\'g\'ri javobdan keyin savollar qiyinlashadi.', 'Игра идёт до трёх ошибок. После каждых 10 верных ответов вопросы сложнее.', 'Play until your third mistake. Questions get harder after every 10 right answers.'],
+  talk: ['Mini-dialoglar', 'Мини-диалоги', 'Mini-dialogues'], talkD: ['Kafe, taksi, aeroport va boshqa vaziyatlar: uchta javobdan eng tabiiyini tanlab, suhbatni davom ettirasiz.', 'Кафе, такси, аэропорт и другие ситуации: выбирайте самый естественный из трёх ответов и продолжайте разговор.', 'A café, a taxi, the airport and more: pick the most natural of three replies to keep the conversation going.'],
+  boss: ['Bo\'lim bossi', 'Босс раздела', 'Unit boss'], bossD: ['3 daqiqa va 3 ta jon. 10 ta to\'g\'ri zarba bossni yiqitadi va keyingi bo\'limni ochadi.', '3 минуты и 3 жизни. 10 точных ударов побеждают босса и открывают следующий раздел.', '3 minutes and 3 lives. Land 10 right answers to beat the boss and open the next unit.'],
+  bossGo: ['Jangni boshlash', 'Начать бой', 'Start the fight'], toBoss: ['Bossga o\'tish', 'К боссу', 'Go to the boss'],
+  start: ['Boshlash', 'Начать', 'Start'], exit: ['Chiqish', 'Выйти', 'Exit'], check: ['Tekshirish', 'Проверить', 'Check'], next: ['Keyingisi', 'Дальше', 'Next'], end: ['Natijani ko\'rish', 'К результату', 'See the result'], again: ['Yana o\'ynash', 'Сыграть ещё', 'Play again'], back: ['O\'yinlarga qaytish', 'Ко всем играм', 'Back to games'], load: ['Yuklanmoqda…', 'Загрузка…', 'Loading…'], err: ['Yuklab bo\'lmadi. Internetni tekshiring.', 'Не удалось загрузить. Проверьте интернет.', 'Couldn\'t load. Check your connection.'], retry: ['Qayta urinish', 'Повторить', 'Try again'],
+  level: ['Daraja', 'Уровень', 'Level'], what: ['Nimani mashq qilasiz?', 'Что тренируем?', 'What will you practise?'], words: ['So\'zlar', 'Слова', 'Words'], verbs: ['Fe\'l tuslanishi', 'Спряжение глаголов', 'Verb forms'],
+  best: ['Rekord', 'Рекорд', 'Best'], noBest: ['Hali o\'ynalmagan', 'Ещё не играли', 'Not played yet'], pts: ['ball', 'баллов', 'points'], found: ['ta to\'g\'ri', 'верных', 'right'], sec: ['soniya', 'сек.', 'sec'],
+  right: ['To\'g\'ri!', 'Верно!', 'Correct!'], wrong: ['Noto\'g\'ri', 'Неверно', 'Not quite'], late: ['Vaqt tugadi', 'Время вышло', 'Time\'s up'], acc: ['Harflar to\'g\'ri, urg\'u belgisi xato: yarim ball.', 'Буквы верные, ошибка в ударении: половина баллов.', 'Right letters, wrong accent mark: half points.'],
+  qd: ['Eshitganingizni yozing', 'Напишите, что услышали', 'Type what you hear'], play: ['Tinglash', 'Слушать', 'Listen'], slow: ['Sekin', 'Медленно', 'Slowly'], ph: ['Ispancha yozing', 'Пишите по-испански', 'Type in Spanish'], letters: ['Ispancha harflar', 'Испанские буквы', 'Spanish letters'], noSound: ['Ovoz eshitilmayaptimi? Boshqa savol', 'Нет звука? Другой вопрос', 'No sound? Another question'], noTts: ['Bu qurilmada ispancha ovoz topilmadi, shuning uchun diktant ishlamaydi.', 'На этом устройстве нет испанского голоса, поэтому диктант недоступен.', 'This device has no Spanish voice, so dictation is unavailable.'], first: ['Avval javobni kiriting.', 'Сначала введите ответ.', 'Enter an answer first.'],
+  qo: ['So\'zlarni tartib bilan bosing', 'Нажимайте слова по порядку', 'Tap the words in order'], yours: ['Sizning gapingiz', 'Ваше предложение', 'Your sentence'], bank: ['Qolgan so\'zlar', 'Оставшиеся слова', 'Remaining words'],
+  qes: ['Bu so\'z nimani bildiradi?', 'Что значит это слово?', 'What does this word mean?'], qtr: ['Ispanchasini toping', 'Найдите испанское слово', 'Find the Spanish word'], qv: ['Fe\'lning to\'g\'ri shaklini toping', 'Найдите верную форму глагола', 'Find the right verb form'], qc: ['Gapdagi so\'zni toping', 'Найдите слово в предложении', 'Find the missing word'], qg: ['To\'g\'ri variantni toping', 'Найдите верный вариант', 'Find the right option'], ans: ['Javob', 'Ответ', 'Answer'],
+  acc1: ['aniqlik', 'точность', 'accuracy'], time: ['vaqt', 'время', 'time'], chain: ['eng uzun zanjir', 'лучшая серия', 'best streak'], score: ['ball', 'баллы', 'points'], recN: ['Yangi rekord!', 'Новый рекорд!', 'New record!'], recF: ['Birinchi natija yozildi', 'Первый результат записан', 'First result saved'], recO: ['Rekordingiz', 'Ваш рекорд', 'Your best'],
+  share: ['Rasm qilib ulashish', 'Поделиться картинкой', 'Share as image'], tg: ['Telegram', 'Telegram', 'Telegram'], copy: ['Matnni nusxalash', 'Скопировать текст', 'Copy text'], copied: ['Matn nusxalandi', 'Текст скопирован', 'Text copied'], shH: ['Natija rasmi', 'Картинка с результатом', 'Your result image'], shT: ['Rasmni saqlang va Instagram yoki Telegramga joylang. Telefonda rasmni bosib tursangiz ham saqlanadi.', 'Сохраните картинку и опубликуйте в Instagram или Telegram. На телефоне можно просто удерживать её пальцем.', 'Save the image and post it to Instagram or Telegram. On a phone you can also press and hold it.'], save: ['Rasmni saqlash', 'Сохранить картинку', 'Save image'], close: ['Yopish', 'Закрыть', 'Close'], shFail: ['Rasmni tayyorlab bo\'lmadi', 'Не удалось подготовить картинку', 'Couldn\'t prepare the image'], shMe: ['Menda shunday chiqdi. Siz-chi?', 'Мой результат. А у вас?', 'That\'s my result. What\'s yours?'],
+  miss: ['Xato qilinganlar', 'Ошибки', 'Mistakes'],
+  win: ['Boss yengildi!', 'Босс побеждён!', 'Boss defeated!'], winT: ['Keyingi bo\'lim ochildi.', 'Следующий раздел открыт.', 'The next unit is open.'], lose: ['Boss bu safar kuchli chiqdi', 'На этот раз босс сильнее', 'The boss won this round'], loseT: ['Keyingi bo\'lim uchun uni yengish kerak. Xatolarni ko\'rib chiqing va qayta urining: savollar har safar yangi.', 'Чтобы открыть следующий раздел, его нужно победить. Разберите ошибки и попробуйте снова: вопросы каждый раз новые.', 'You need to beat it to open the next unit. Look at your mistakes and try again: the questions change every time.'], toUnit: ['Bo\'limga qaytish', 'К разделу', 'Back to the unit'], nextU: ['Keyingi bo\'lim', 'Следующий раздел', 'Next unit'], lvNew: ['Darajangiz oshdi', 'Ваш уровень вырос', 'Your level went up'], fast: ['Eng tez g\'alaba', 'Самая быстрая победа', 'Fastest win'],
+  lock: ['Qulflangan', 'Закрыто', 'Locked'], lockT: ['Bu bo\'lim hali yopiq', 'Этот раздел пока закрыт', 'This unit is still locked'], lockD: ['Uni ochish uchun avval shu bo\'lim bossini yenging:', 'Чтобы открыть его, сначала победите босса раздела:', 'To open it, first beat the boss of this unit:'], lockA: ['Grammatika, o\'qish, tinglash va lug\'at bo\'limlari qulfsiz: ulardan istalgan darajada foydalanishingiz mumkin.', 'Грамматика, чтение, аудирование и словарь открыты на любом уровне.', 'Grammar, reading, listening and vocabulary stay open at every level.'],
+  bad: ['Yutuqlar', 'Достижения', 'Achievements'], badL: ['Yutuqlar yashirin: nima uchun berilishini topganingizda bilasiz.', 'Достижения скрыты: за что они даются, вы узнаете, когда получите.', 'Achievements are secret: you find out what they are for when you earn them.'], got: ['Yangi yutuq', 'Новое достижение', 'New achievement'], hid: ['Yashirin', 'Скрыто', 'Hidden'], recs: ['Shaxsiy rekordlar', 'Личные рекорды', 'Personal records'],
+  heat: ['Faollik kalendari', 'Календарь активности', 'Activity calendar'], heatD: ['Har katak bitta kun. Qancha ko\'p XP yig\'sangiz, shuncha to\'q yashil bo\'ladi.', 'Каждая клетка это один день. Чем больше XP, тем темнее зелёный.', 'Each square is one day. The more XP you earn, the deeper the green.'], less: ['Kam', 'Меньше', 'Less'], more: ['Ko\'p', 'Больше', 'More'], actD: ['faol kun', 'активных дней', 'active days'], none: ['mashq yo\'q', 'нет занятий', 'no practice'], allB: ['Yutuqlar va rekordlar', 'Достижения и рекорды', 'Achievements and records'], todayE: ['Bugungi katak hali bo\'sh', 'Сегодняшняя клетка ещё пустая', 'Today\'s square is still empty']
+};
+const gml = k => esc(tri(GML[k]));
+const GMI = {
+  heart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15.500 2 12 2 8a5 5 0 0 1 10-1.500A5 5 0 0 1 22 8c0 4-3 7.500-10 13z" fill="currentColor"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>',
+  ear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 10a6 6 0 0 1 12 0c0 4-4 5-4 8a3 3 0 0 1-6 0M9 10a3 3 0 0 1 6 0c0 2-2 2-2 4"/></svg>',
+  tiles: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="9" height="6" rx="2"/><rect x="14" y="4" width="8" height="6" rx="2"/><rect x="2" y="14" width="6" height="6" rx="2"/><rect x="11" y="14" width="11" height="6" rx="2"/></svg>',
+  talk: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h12v9H8l-4 3v-3H3zM18 9h3v8h-1v3l-4-3h-5v-1"/></svg>',
+  lock: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'
+};
+/* boss: buqa; urilganda titraydi */
+const gmBull = (c, dead) => '<svg class="gmbull" viewBox="0 0 160 130" aria-hidden="true"><path d="M44 46C14 46 6 26 10 6c10 16 22 18 44 20zM116 46c30 0 38-20 34-40-10 16-22 18-44 20z" fill="#f3e3c3" stroke="#2a1719" stroke-width="4" stroke-linejoin="round"/><path d="M40 52 18 60c4 12 14 14 26 10zM120 52l22 8c-4 12-14 14-26 10z" fill="' + c + '" stroke="#2a1719" stroke-width="4" stroke-linejoin="round"/>'
+  + '<path d="M40 40c4-20 76-20 80 0 4 22-6 42-12 54-6 14-14 28-28 28s-22-14-28-28C46 82 36 62 40 40z" fill="' + c + '" stroke="#2a1719" stroke-width="4"/><path d="M66 26c4 10 8 12 14 22 6-10 10-12 14-22z" fill="#2a1719"/><ellipse cx="80" cy="100" rx="24" ry="18" fill="#f3c19a" stroke="#2a1719" stroke-width="4"/><circle cx="71" cy="98" r="4" fill="#2a1719"/><circle cx="89" cy="98" r="4" fill="#2a1719"/><path d="M70 106c2 14 18 14 20 0" fill="none" stroke="#ffc21a" stroke-width="5" stroke-linecap="round"/>'
+  + (dead ? '<path d="M52 58l12 12M64 58 52 70M96 58l12 12M108 58 96 70" stroke="#2a1719" stroke-width="5" stroke-linecap="round"/>' : '<path d="M48 54l20 8M112 54l-20 8" stroke="#2a1719" stroke-width="6" stroke-linecap="round"/><circle cx="60" cy="68" r="6" fill="#fff"/><circle cx="100" cy="68" r="6" fill="#fff"/><circle cx="61" cy="69" r="3" fill="#2a1719"/><circle cx="99" cy="69" r="3" fill="#2a1719"/>') + '</svg>';
+const GMBC = { A1: '#c4122f', A2: '#b5561c', B1: '#12877f', B2: '#3461a8', C1: '#6f479c', C2: '#4a3f45' };
+
+/* ---------- holat ---------- */
+function gmFix(o) {
+  const obj = x => x && typeof x === 'object' && !Array.isArray(x) ? x : {}, num = x => Math.max(0, Math.min(1e9, Number(x) || 0)), g = o.gm = obj(o.gm);
+  g.r = obj(g.r); for (const k in g.r) { const x = g.r[k]; if (!/^[a-z.]{2,20}$/.test(k) || !x || typeof x !== 'object') delete g.r[k]; else g.r[k] = { v: num(x.v), ms: num(x.ms), n: num(x.n), d: /^\d{4}-\d\d-\d\d$/.test(x.d) ? x.d : '' }; }
+  g.b = obj(g.b); for (const k in g.b) if (!/^[a-z]{2,12}$/.test(k) || !/^\d{4}-\d\d-\d\d$/.test(g.b[k])) delete g.b[k];
+  g.run = num(g.run); g.op = Array.isArray(g.op) ? g.op.filter(x => /^[ABC][12]-[1-8]$/.test(x)) : null;
+  if (!['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].includes(g.lv)) g.lv = ''; g.bm = g.bm === 'v' ? 'v' : 'w';
+}
+const gms = () => S.pr.gm;
+
+/* ---------- yutuqlar ---------- */
+const GMB = {
+  owl: ['🦉', ['Tungi boyqush', 'Ночная сова', 'Night owl'], ['Soat 23:00 dan keyin mashq qildingiz.', 'Вы занимались после 23:00.', 'You practised after 11 pm.'], ['Hamma uxlaganda…', 'Когда все спят…', 'When everyone is asleep…']],
+  sniper: ['🎯', ['Mergan', 'Снайпер', 'Sharpshooter'], ['Ketma-ket 20 ta javob xatosiz.', '20 ответов подряд без ошибок.', '20 right answers in a row.'], ['Uzoq vaqt adashmang', 'Долго не ошибайтесь', 'Go a long time without a miss']],
+  flash: ['⚡', ['Tezkor', 'Молния', 'Lightning'], ['Mashqda har javobga o\'rtacha 2 soniyadan kam vaqt sarfladingiz.', 'В среднем меньше 2 секунд на ответ.', 'Under 2 seconds per answer on average.'], ['O\'ylab o\'tirmang', 'Не раздумывайте', 'Don\'t overthink it']],
+  early: ['🐓', ['Erta qush', 'Ранняя пташка', 'Early bird'], ['Ertalab soat 5 bilan 7 orasida mashq qildingiz.', 'Вы занимались между 5 и 7 утра.', 'You practised between 5 and 7 am.'], ['Quyosh bilan birga', 'Вместе с солнцем', 'Together with the sun']],
+  torero: ['🐂', ['Torero', 'Тореро', 'Torero'], ['Birinchi bossni yengdingiz.', 'Вы победили первого босса.', 'You beat your first boss.'], ['Kuchli raqibni yiqiting', 'Одолейте сильного соперника', 'Bring down a strong rival']],
+  clean: ['🛡️', ['Beshikast', 'Без царапины', 'Untouched'], ['Bossni bitta ham xatosiz yengdingiz.', 'Вы победили босса без единой ошибки.', 'You beat a boss without a single mistake.'], ['Bitta ham zarba yemang', 'Не пропустите ни удара', 'Don\'t take a single hit']],
+  fire: ['🔥', ['Olovli zanjir', 'Огненная серия', 'On fire'], ['Bitta o\'yinda 25 ta to\'g\'ri javob ketma-ket.', '25 верных ответов подряд в одной игре.', '25 right in a row in one game.'], ['Olov o\'chmasin', 'Не дайте огню погаснуть', 'Keep the fire burning']],
+  ear: ['👂', ['O\'tkir quloq', 'Острый слух', 'Sharp ear'], ['Diktantda 10 tadan 10 ta, urg\'ulari bilan.', 'Диктант 10 из 10, со всеми ударениями.', 'A perfect 10 in dictation, accents included.'], ['Har bir belgini eshiting', 'Услышьте каждый знак', 'Hear every mark']],
+  immortal: ['💎', ['Yengilmas', 'Неуязвимый', 'Unbeatable'], ['Uch jon bilan 40 ta to\'g\'ri javob.', '40 верных ответов с тремя жизнями.', '40 right answers on three lives.'], ['Uch jon bilan uzoqqa boring', 'Дойдите далеко с тремя жизнями', 'Go far on three lives']],
+  back: ['🧭', ['Qaytgan sayyoh', 'Возвращение', 'The return'], ['Bir haftalik tanaffusdan keyin qaytdingiz.', 'Вы вернулись после недели перерыва.', 'You came back after a week away.'], ['Yo\'l doim ochiq', 'Дорога всегда открыта', 'The road is always open']],
+  week: ['📅', ['Butun hafta', 'Вся неделя', 'Full week'], ['7 kun ketma-ket mashq qildingiz.', '7 дней занятий подряд.', '7 days of practice in a row.'], ['Bo\'sh katak qoldirmang', 'Не оставляйте пустых клеток', 'Leave no empty squares']],
+  iron: ['🏆', ['Temir iroda', 'Железная воля', 'Iron will'], ['30 kun ketma-ket mashq qildingiz.', '30 дней занятий подряд.', '30 days of practice in a row.'], ['Butun oy bo\'yi', 'Целый месяц', 'A whole month']]
+};
+const GMQ = [];
+function gmBadge(id) { if (!GMB[id] || gms().b[id]) return; gms().b[id] = today(); saveSoon(); GMQ.push(id); if (GMQ.length === 1) setTimeout(gmPop, 0); }
+function gmPop() {
+  if (!GMQ.length || document.getElementById('gm-pop')) return; if (GM && !GM.done) { setTimeout(gmPop, 800); return; } // o'yin paytida xalaqit bermaydi
+  const b = GMB[GMQ[0]]; if (!b) return; const d = document.createElement('a'); d.id = 'gm-pop'; d.href = '#yutuqlar'; d.setAttribute('role', 'status');
+  d.innerHTML = '<span aria-hidden="true">' + b[0] + '</span><span><small>' + gml('got') + '</small><b>' + esc(tri(b[1])) + '</b><small>' + esc(tri(b[2])) + '</small></span>';
+  document.body.appendChild(d); const off = () => { if (!d.isConnected) return; d.remove(); GMQ.shift(); gmPop(); }; d.addEventListener('click', off); setTimeout(off, 5000);
+}
+/* har javobdan keyin chaqiriladi: mashq, dars, o'yin */
+function gmHit(ok) { const g = gms(); g.run = ok ? g.run + 1 : 0; if (g.run >= 20) gmBadge('sniper'); }
+/* addXP dan: last = oldingi faol kun */
+function gmDay(last) {
+  const h = new Date().getHours(); if (h === 23) gmBadge('owl'); if (h >= 5 && h < 7) gmBadge('early');
+  if (last && diffD(last, today()) > 7) gmBadge('back'); if (S.st.cur >= 7) gmBadge('week'); if (S.st.cur >= 30) gmBadge('iron');
+}
+
+/* ---------- bo'lim qulfi: oldingi bo'lim bossi yengilmaguncha yopiq ---------- */
+const cuTouched = u => !!cuRec(u.id) || cuSteps(u).some(x => x.done);
+function gmGrand() { if (S.placed && !gms().op) { gms().op = CUNITS.filter(cuTouched).map(u => u.id); saveLocal(); } } // qulf paydo bo'lguncha ochilgan bo'limlar ochiq qoladi
+function cuOpen(u) {
+  if (mqOwner() || cuDone(u) || (gms().op || []).includes(u.id) || CULV.indexOf(u.lv) < CULV.indexOf(cuFrom())) return true;
+  const i = CUNITS.indexOf(u), now = cuNow(); return u === now || (i > 0 && cuDone(CUNITS[i - 1]));
+}
+const cuGate = u => { let i = CUNITS.indexOf(u) - 1; while (i > 0 && !cuOpen(CUNITS[i])) i--; return CUNITS[Math.max(0, i)]; }; // hozir yengish mumkin bo'lgan boss
+
+/* ---------- rekord va natija kartasi ---------- */
+const gmTime = ms => { const s = Math.max(1, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + pad(s % 60); };
+/* o: { ok, n, ms, title, v (rekord uchun son, bo'lmasa aniqlik), u (birlik kaliti), low (kichigi yaxshi), rec (0: rekordga yozilmaydi) } */
+function gmStat(key, o) {
+  const acc = o.n ? Math.round(o.ok / o.n * 100) : 0, v = o.v == null ? acc : o.v, r = gms().r, old = r[key], ms = Math.round(o.ms), st = Object.assign({}, o, { key, acc, val: v, ms, rec: '', best: old ? old.v : 0 });
+  if (o.n >= 10 && acc >= 80 && ms / o.n < 2000) gmBadge('flash');
+  if (o.rec === 0 || !(v > 0)) return st;
+  const up = !old || (o.low ? v < old.v : v > old.v) || (o.v == null && v === old.v && ms < old.ms);
+  if (up) { st.rec = old ? 'new' : 'first'; st.best = v; } r[key] = up ? { v, ms, n: (old ? old.n : 0) + 1, d: today() } : Object.assign(old, { n: old.n + 1 });
+  saveSoon(); return st;
+}
+let GMST = null; // oxirgi natija: ulashish tugmalari shundan oladi
+const gmVal = (key, v) => key === 'boss' ? gmTime(v) : GMR[key] && GMR[key][1] ? v + ' ' + tri(GML[GMR[key][1]]) : v + '%';
+const gmBtns = () => '<div class="row gmshare"><button class="btn gold" data-a="gmShare">' + gml('share') + '</button><a class="btn ghost" target="_blank" rel="noopener" href="https://t.me/share/url?url=' + encodeURIComponent(H.APP_URL || SITE_URL) + '&text=' + encodeURIComponent(gmText(GMST)) + '">' + gml('tg') + '</a><button class="btn ghost" data-a="gmCopy">' + gml('copy') + '</button></div>';
+function gmStatHTML(st, big) {
+  GMST = st; const cell = (b, l) => '<div><b>' + b + '</b><span>' + l + '</span></div>';
+  return '<div class="gmstat">' + (st.rec ? '<p class="gmrec' + (st.rec === 'new' ? ' on' : '') + '">' + gml(st.rec === 'new' ? 'recN' : 'recF') + '</p>' : st.best && st.rec !== 0 ? '<p class="gmrec">' + gml('recO') + ': ' + esc(gmVal(st.key, st.best)) + '</p>' : '')
+    + (big || '') + '<div class="gmcells">' + cell(st.acc + '%', gml('acc1')) + cell(gmTime(st.ms), gml('time')) + (st.score != null && st.score !== st.val ? cell(st.score, gml('score')) : cell(st.ok + ' / ' + st.n, gml('right').replace('!', ''))) + (st.chain ? cell(st.chain, gml('chain')) : '') + '</div>' + gmBtns() + '</div>';
+}
+function gmText(st) {
+  return '🇪🇸 Espanify · ' + st.title + '\n' + (st.rec === 'new' ? '🏆 ' + tri(GML.recN) + '\n' : '') + (st.head ? st.head + '\n' : '') + '🎯 ' + st.acc + '% ' + tri(GML.acc1) + ' · ⏱ ' + gmTime(st.ms) + (st.chain ? ' · 🔥 ' + st.chain : '') + '\n' + tri(GML.shMe);
+}
+async function gmImage(st) {
+  if (document.fonts && document.fonts.load) try { await Promise.all(['800 200px Sora', '700 60px Sora', '600 40px Inter'].map(f => document.fonts.load(f))); } catch (e) { /* zaxira shrift */ }
+  const c = document.createElement('canvas'), W = c.width = 1080, HH = c.height = 1350, x = c.getContext('2d');
+  const F = (w, s, f) => w + ' ' + s + 'px ' + (f || 'Sora') + ', system-ui, sans-serif', box = (a, b, w, h, r, f) => { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); x.fillStyle = f; x.fill(); };
+  const t = (s, y, w, z, col, font) => { let k = z; x.textAlign = 'center'; x.fillStyle = col; do { x.font = F(w, k, font); k -= 2; } while (x.measureText(s).width > W - 160 && k > 20); x.fillText(s, W / 2, y); };
+  x.fillStyle = '#c4122f'; x.fillRect(0, 0, W, HH); x.fillStyle = '#ffc21a'; x.beginPath(); x.arc(W - 90, 120, 190, 0, 7); x.fill();
+  x.fillStyle = 'rgba(255,255,255,.10)'; x.beginPath(); x.moveTo(0, 1010); [[180, 860], [330, 960], [560, 780], [760, 930], [930, 820], [W, 900]].forEach(p => x.lineTo(p[0], p[1])); x.lineTo(W, HH); x.lineTo(0, HH); x.fill();
+  x.textAlign = 'left'; x.fillStyle = '#fff'; x.font = F(800, 64); x.fillText('Espanify', 80, 150);
+  t(st.title, 330, 700, 62, '#fff');
+  if (st.rec === 'new') { box(290, 375, 500, 84, 42, '#ffc21a'); t(tri(GML.recN), 433, 700, 42, '#241a00'); }
+  const main = st.head0 || st.acc + '%', sub = st.head1 || tri(GML.acc1); t(main, 700, 800, 230, '#fff'); t(sub, 780, 600, 46, '#ffe3a0', 'Inter');
+  const cells = [[gmTime(st.ms), tri(GML.time)], st.head0 ? [st.acc + '%', tri(GML.acc1)] : [st.ok + ' / ' + st.n, tri(GML.right).replace('!', '')]].concat(st.chain ? [[String(st.chain), tri(GML.chain)]] : []), cw = (W - 160 - 24 * (cells.length - 1)) / cells.length;
+  cells.forEach(([a, b], i) => { const l = 80 + i * (cw + 24); box(l, 880, cw, 210, 32, 'rgba(40,0,8,.38)'); x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = F(800, 72); x.fillText(a, l + cw / 2, 985); x.fillStyle = '#ffe3a0'; let k = 34; do { x.font = F(600, k--, 'Inter'); } while (x.measureText(b).width > cw - 24 && k > 16); x.fillText(b, l + cw / 2, 1045); });
+  t((S.nick || '') + (S.nick ? ' · ' : '') + LV[S.lvl], 1190, 700, 44, '#fff'); t((H.APP_URL || '').replace(/^https?:\/\/|\/$/g, ''), 1255, 600, 34, '#ffe3a0', 'Inter');
+  return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('blob')), 'image/png'));
+}
+function gmShareBox(blob) {
+  const u = URL.createObjectURL(blob), d = document.createElement('dialog'); d.id = 'gm-sh'; d.setAttribute('aria-labelledby', 'gm-shh');
+  d.innerHTML = '<h2 id="gm-shh">' + gml('shH') + '</h2><img alt="' + esc(gmText(GMST)) + '" src="' + u + '"><p class="sm">' + gml('shT') + '</p><div class="row"><a class="btn" download="espanify.png" href="' + u + '">' + gml('save') + '</a><button class="btn ghost" data-a="gmShClose">' + gml('close') + '</button></div>';
+  d.addEventListener('close', () => { d.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }); document.body.appendChild(d); d.showModal();
+}
+
+/* lug'at mashqi tugaganda (finishBox): bir marta hisoblanadi */
+const GMVT = { quiz: ['Lug\'at testi', 'Тест по словам', 'Vocabulary quiz'], listen: ['Eshitib yozish', 'Слушаю и пишу', 'Listen and type'], match: ['Juftlik topish', 'Найди пару', 'Matching'] };
+function gmSess(mode) {
+  if (!VS || !GMVT[mode] || VS.mode !== mode) return '';
+  if (!VS.st) { const m = mode === 'match', ok = m ? VS.L.length : VS.ok, n = m ? VS.L.length + VS.miss : VS.q.length; VS.st = gmStat('v.' + mode, { title: tri(GMVT[mode]) + ': ' + VS.d.n, ok, n, ms: (m ? VS.end : Date.now()) - VS.t0 }); }
+  return gmStatHTML(VS.st);
+}
+
+/* ---------- savollar ---------- */
+const GMSENT = [
+["A1","¿Cómo se llama tu hermana?","Singling (opang)ning ismi nima?","Как зовут твою сестру?","What is your sister's name?"],
+["A1","¿Dónde está la parada del autobús?","Avtobus bekati qayerda?","Где находится автобусная остановка?","Where is the bus stop?"],
+["A1","¿A qué hora abre la farmacia?","Dorixona soat nechada ochiladi?","Во сколько открывается аптека?","What time does the pharmacy open?"],
+["A1","¿Cuántos años tiene tu hijo?","O'g'ling necha yoshda?","Сколько лет твоему сыну?","How old is your son?"],
+["A1","¿Quieres tomar un café?","Qahva ichishni xohlaysanmi?","Хочешь выпить кофе?","Do you want to have a coffee?"],
+["A1","¿Por qué estudias español?","Nega ispan tilini o'rganyapsan?","Почему ты учишь испанский?","Why are you studying Spanish?"],
+["A1","No me gusta el pescado.","Menga baliq yoqmaydi.","Мне не нравится рыба.","I don't like fish."],
+["A1","Mi padre no trabaja los domingos.","Otam yakshanba kunlari ishlamaydi.","Мой отец не работает по воскресеньям.","My father doesn't work on Sundays."],
+["A1","No tengo dinero para el taxi.","Taksi uchun pulim yo'q.","У меня нет денег на такси.","I have no money for the taxi."],
+["A1","Los niños no están en casa.","Bolalar uyda emas.","Детей нет дома.","The children are not at home."],
+["A1","No hay leche en la nevera.","Muzlatkichda sut yo'q.","В холодильнике нет молока.","There is no milk in the fridge."],
+["A2","¿Has estado alguna vez en México?","Meksikada biror marta bo'lganmisan?","Ты когда-нибудь был в Мексике?","Have you ever been to Mexico?"],
+["A2","¿Qué hiciste el fin de semana?","Dam olish kunlari nima qilding?","Что ты делал на выходных?","What did you do at the weekend?"],
+["A2","¿Me puedes ayudar con la maleta?","Jomadonga yordam bera olasanmi?","Можешь помочь мне с чемоданом?","Can you help me with the suitcase?"],
+["A2","¿Cuál de estas camisas te gusta?","Shu ko'ylaklardan qaysi biri senga yoqadi?","Какая из этих рубашек тебе нравится?","Which of these shirts do you like?"],
+["A2","¿Cuánto tiempo llevas viviendo aquí?","Bu yerda qancha vaqtdan beri yashayapsan?","Сколько времени ты здесь живёшь?","How long have you been living here?"],
+["A2","Todavía no he terminado el trabajo.","Ishni hali tugatganim yo'q.","Я ещё не закончил работу.","I haven't finished the work yet."],
+["A2","No había nadie en la oficina.","Idorada hech kim yo'q edi.","В офисе никого не было.","There was nobody in the office."],
+["A2","Nunca he comido una paella tan rica.","Hech qachon bunday mazali paelya yemaganman.","Я никогда не ел такой вкусной паэльи.","I have never eaten such a tasty paella."],
+["A2","No te olvides de llamar al médico.","Shifokorga qo'ng'iroq qilishni unutma.","Не забудь позвонить врачу.","Don't forget to call the doctor."],
+["A2","No pude dormir por el ruido.","Shovqindan uxlay olmadim.","Я не смог уснуть из-за шума.","I couldn't sleep because of the noise."],
+["B1","¿Te importa que abra la ventana?","Derazani ochsam, qarshi emasmisan?","Ты не против, если я открою окно?","Do you mind if I open the window?"],
+["B1","¿Qué harías si perdieras el pasaporte?","Pasportingni yo'qotib qo'ysang, nima qilarding?","Что бы ты сделал, если бы потерял паспорт?","What would you do if you lost your passport?"],
+["B1","¿Desde cuándo os conocéis?","Qachondan beri tanishsizlar?","С каких пор вы знакомы?","How long have you known each other?"],
+["B1","¿Crees que nos dará tiempo a llegar?","Sencha, yetib borishga ulguramizmi?","Думаешь, мы успеем добраться?","Do you think we'll have time to get there?"],
+["B1","¿Sabes si queda algún asiento libre?","Bo'sh joy qolgan-qolmaganini bilasanmi?","Не знаешь, осталось ли свободное место?","Do you know if there is a free seat left?"],
+["B1","No creo que venga a la fiesta.","Uni bayramga keladi deb o'ylamayman.","Не думаю, что он придёт на вечеринку.","I don't think he'll come to the party."],
+["B1","No me di cuenta de la hora.","Vaqt qancha bo'lganini sezmay qolibman.","Я не заметил, сколько времени.","I didn't notice the time."],
+["B1","No conozco a nadie que hable japonés.","Yaponcha gapiradigan hech kimni tanimayman.","Я не знаю никого, кто говорил бы по-японски.","I don't know anyone who speaks Japanese."],
+["B1","No hace falta que traigas nada.","Hech narsa olib kelishing shart emas.","Не нужно ничего приносить.","You don't need to bring anything."],
+["B1","Ninguno de mis amigos sabe cocinar.","Do'stlarimning hech biri ovqat pishirishni bilmaydi.","Никто из моих друзей не умеет готовить.","None of my friends can cook."],
+["B2","¿Hasta qué punto influye la publicidad?","Reklama qay darajada ta'sir qiladi?","Насколько сильно влияет реклама?","To what extent does advertising have an influence?"],
+["B2","¿No habría sido mejor avisar a todos?","Hammani ogohlantirgan ma'qul bo'lmasmidi?","Не лучше ли было всех предупредить?","Wouldn't it have been better to let everyone know?"],
+["B2","¿A quién se le ocurrió semejante idea?","Bunday fikr kimning xayoliga keldi?","Кому пришла в голову такая идея?","Who came up with such an idea?"],
+["B2","¿De qué sirve quejarse sin actuar?","Harakat qilmay shikoyat qilishdan nima foyda?","Что толку жаловаться и ничего не делать?","What's the use of complaining without acting?"],
+["B2","¿Te habrías quedado de haberlo sabido?","Bilganingda, qolarmiding?","Ты бы остался, если бы знал?","Would you have stayed if you had known?"],
+["B2","No por mucho madrugar amanece más temprano.","Erta turgan bilan tong ertaroq otmaydi.","Как рано ни вставай, раньше не рассветёт.","Getting up early won't make the sun rise sooner."],
+["B2","No es que no quiera ayudarte.","Senga yordam bergim kelmayotgani yo'q.","Не то чтобы я не хотел тебе помочь.","It's not that I don't want to help you."],
+["B2","Nadie se habría enterado sin tu ayuda.","Sening yordamingsiz hech kim bilmagan bo'lardi.","Без твоей помощи никто бы не узнал.","Nobody would have found out without your help."],
+["B2","No tardaron en darse cuenta del error.","Ular xatoni tezda payqashdi.","Они быстро заметили ошибку.","They soon realised the mistake."],
+["B2","No dejes de avisarme cuando llegues.","Yetib borganingda, albatta menga xabar ber.","Обязательно сообщи мне, когда приедешь.","Be sure to let me know when you arrive."],
+["C1","¿Cómo es posible que nadie lo advirtiera?","Qanday qilib buni hech kim payqamadi?","Как получилось, что никто этого не заметил?","How is it possible that nobody noticed it?"],
+["C1","¿Acaso no merece la pena intentarlo?","Nahotki urinib ko'rishga arzimasa?","Неужели не стоит попробовать?","Isn't it worth trying?"],
+["C1","¿Qué se entiende por desarrollo sostenible?","Barqaror rivojlanish deganda nima tushuniladi?","Что понимается под устойчивым развитием?","What is meant by sustainable development?"],
+["C1","¿En qué medida nos afecta el cambio?","O'zgarish bizga qay darajada ta'sir qiladi?","В какой мере нас затрагивают перемены?","To what extent does the change affect us?"],
+["C1","¿Quién iba a imaginar semejante desenlace?","Bunday yakunni kim tasavvur qilibdi?","Кто бы мог представить такую развязку?","Who could have imagined such an ending?"],
+["C1","No cabe duda de que tenía razón.","Uning haq bo'lganiga shubha yo'q.","Нет сомнений, что он был прав.","There is no doubt that he was right."],
+["C1","No se trata de buscar culpables.","Gap aybdor qidirishda emas.","Речь не о том, чтобы искать виноватых.","It's not about looking for someone to blame."],
+["C1","No hay mal que por bien no venga.","Har bir yomonlikning yaxshi tomoni bor.","Нет худа без добра.","Every cloud has a silver lining."],
+["C1","En modo alguno comparto su punto de vista.","Uning nuqtai nazariga mutlaqo qo'shilmayman.","Я совершенно не разделяю его точку зрения.","I do not share his point of view at all."],
+["C1","No bien llegó se puso a trabajar.","Kelishi bilan ishga kirishdi.","Едва придя, он принялся за работу.","No sooner had he arrived than he got to work."],
+["C2","¿A santo de qué vienes con esas?","Nima munosabat bilan bunday deyapsan?","С какой стати ты такое говоришь?","Why on earth are you coming out with that?"],
+["C2","¿Quién le pone el cascabel al gato?","Bu xavfli ishni kim bo'yniga oladi?","Кто возьмётся за это рискованное дело?","Who will bell the cat?"],
+["C2","¿Habrase visto mayor desfachatez?","Bundan ortiq surbetlikni kim ko'ribdi?","Видано ли большее нахальство?","Have you ever seen such cheek?"],
+["C2","¿Cómo no iba a sospechar de él?","Undan qanday qilib shubhalanmay?","Как же мне было его не заподозрить?","How could I not suspect him?"],
+["C2","No las tengo todas conmigo.","Bunga ishonchim komil emas.","Я не вполне в этом уверен.","I'm not entirely sure about it."],
+["C2","No dio su brazo a torcer.","U o'z so'zidan qaytmadi.","Он так и не уступил.","He would not give in."],
+["C2","Ni por asomo pensaba en dimitir.","Iste'foga chiqish uning xayoliga ham kelmagandi.","Он и не думал уходить в отставку.","He had no intention whatsoever of resigning."],
+["C2","No se anduvo con rodeos.","U gapni aylantirib o'tirmadi.","Он не стал ходить вокруг да около.","He didn't beat about the bush."],
+["C2","No hay quien lo saque de sus trece.","Uni fikridan hech kim qaytara olmaydi.","Его никому не переубедить.","Nobody can make him change his mind."]
+];
+const GMLIB = {};
+const GMADV = /^(hoy|ayer|mañana|ahora|siempre|ya|aquí|allí|ahí|también|tampoco|luego|después|antes|todavía|aún|pronto|quizás|quizá|solo|sólo|casi|entonces|bien|mucho|poco|yo|tú|él|ella|usted|nosotros|nosotras|ellos|ellas|ustedes|y|e|o|u|ni|pero|que|si|como|cuando|porque|muy|más)$/i, GMPREP = /^(en|con|para|por|a|al|desde|hasta|sin|sobre|entre)$/i;
+const gmNeg = s => /(^|\s)(no|nunca|nadie|nada|ningún|ninguna|ninguno|jamás)(?=[\s.?!])/i.test(s);
+/* lug'atdagi misollardan: d diktant uchun qisqa gaplar, o tartibi bir xil o'qiladigan gaplar */
+function gmLib(lv) {
+  const k = lv + S.glang; if (GMLIB[k]) return GMLIB[k]; const rows = wRows(lv); if (!rows) return null;
+  const seen = new Set(), d = [], o = GMSENT.filter(x => x[0] === lv).map(x => ({ es: x[1], tr: tri(x.slice(2)), top: 1 }));
+  rows.forEach(r => {
+    const s = r[7]; if (!s || seen.has(s) || wRude(r) || /[\d,;:«»"()…—]/.test(s) || /[.!?].*[.!?]/.test(s) || !/[.!?]$/.test(s)) return; seen.add(s);
+    if (lv === 'A1' && !clEasy(r)) return; const t = s.split(' '), x = { es: s, tr: wExT(r)[0] };
+    if (t.length > 1 && t.length < 7 && s.length <= 36) d.push(x);
+    if (t.length >= 4 && t.length <= 8 && !t.slice(1, -1).some(y => GMADV.test(y)) && t.filter(y => GMPREP.test(y)).length < 2) o.push(x);
+  });
+  return GMLIB[k] = { d, o, w: rows.filter(r => r[5] < 3 && !/[\s/()¿¡]/.test(wEs(r)) && !wRude(r)).slice(0, 600) };
+}
+const gmPickN = (list, n, not) => shuffle(list.filter(x => !(not || []).includes(x))).slice(0, n);
+const gmDict = (x, word) => ({ k: 'd', es: x.es, tr: x.tr, t: 7000 + x.es.length * (word ? 900 : 1000) });
+function gmTiles(x) { const a = x.es.split(' '); let o = a.map((_, i) => i); for (let i = 0; i < 9; i++) { o = shuffle(o); if (o.map(j => a[j]).join(' ') !== x.es) break; } return { k: 'o', es: x.es, tr: x.tr, a, o, p: [] }; }
+function gmOrderSet(lv, n) {
+  const L = gmLib(lv), q = L.o.filter(x => x.es[0] === '¿'), neg = L.o.filter(x => x.es[0] !== '¿' && gmNeg(x.es)), top = (l, m) => { const c = gmPickN(l.filter(x => x.top), Math.ceil(m / 2)); return c.concat(gmPickN(l, m - c.length, c)); };
+  const a = top(q, Math.round(n * 0.4)), b = top(neg, Math.round(n * 0.3)); return shuffle(a.concat(b, gmPickN(L.o.filter(x => !q.includes(x) && !neg.includes(x)), n - a.length - b.length))).map(gmTiles);
+}
+/* so'zlar: avval o'rganilganlari, keyin shu darajaning eng ko'p ishlatiladiganlari */
+function gmWords(lv) { const rows = wRows(lv).filter(r => r[5] !== 6 && !wRude(r)), seen = WLV.flatMap(l => (wRows(l) || []).filter(r => r[5] !== 6 && S.cards[wKey(r)])); return [...new Set(shuffle(seen).slice(0, 80).concat(shuffle(rows.slice(0, 250)).slice(0, 170)))]; }
+function gmWord(r, pool, rev) {
+  const o = []; for (const same of [true, false]) for (const x of shuffle(pool)) { if (o.length >= 3) break; if (x !== r && !o.includes(x) && (x[5] === r[5]) === same && wEs(x) !== wEs(r) && !o.concat([r]).some(y => sameGloss(wGl(x), wGl(y)))) o.push(x); }
+  return { k: 'w', id: wKey(r), key: wKey(r), rev, es: r[0], tr: wGl(r), o: shuffle([r].concat(o)).map(x => ({ h: rev ? x[0] : wGl(x), es: rev, ok: x === r })) };
+}
+function gmVerb() {
+  const td = prTen(), vs = prVerbs(), v = rnd(prNew() ? vs.slice(0, 40) : vs), t = rnd(prNew() ? [0] : td), q = qVerb(v, t, 'pick');
+  return { k: 'v', id: q.v + q.t + q.p, v: q.v, tr: tri([v[2], v[3], v[4]]), t, p: q.p, es: q.a, o: q.o.map(x => ({ h: x, es: 1, ok: x === q.a })) };
+}
+const gmCloze = lv => mkCloze(4, lv, 'pick').map(q => ({ k: 'c', id: q.w, key: q.w, s: q.s, es: q.a, full: q.full, tr: tri(q.g), ext: q.tr, o: q.o.map(x => ({ h: x, es: 1, ok: x === q.a })) }));
+/* cheksiz o'yinlar navbati */
+function gmFill() {
+  const g = GM; if (g.q.length > g.i + 2) return; const lv = g.lv, add = [];
+  if (g.m === 'lives' || g.x === 'w') { if (!g.pool || g.plv !== lv) { g.pool = gmWords(lv); g.plv = lv; } shuffle(g.pool.filter(r => !g.seen.has(wKey(r)))).slice(0, g.x === 'w' ? 12 : 5).forEach((r, i) => add.push(gmWord(r, g.pool, i % 2))); }
+  if (g.m === 'lives' || g.x === 'v') for (let i = 0, n = g.x === 'v' ? 12 : 3; i < n; i++) add.push(gmVerb());
+  if (g.m === 'lives' && !(lv === 'A1' && prNew())) add.push(...gmCloze(lv).slice(0, 3));
+  const f = add.filter(q => q.o.length > 1 && !g.seen.has(q.id)); if (!f.length && add.length) g.seen.clear(); (f.length ? f : add).forEach(q => { if (g.q.some((y, i) => i >= g.i && y.id === q.id)) return; g.seen.add(q.id); g.q.push(q); });
+  if (g.m === 'lives' && f.length) { const at = g.i, rest = shuffle(g.q.splice(at)); g.q.push(...rest); }
+}
+/* boss: 5 qoida, 4 so'z, 2 gap, 1 diktant. Mock paytidagidek aralash */
+function gmBossQ(u) {
+  const L = gmLib(u.lv), base = ckMake(u); if (!L || !base.length) return [];
+  const g = base.filter(q => q.k === 'g').slice(0, 5), w = base.filter(q => q.k === 'w');
+  const inU = L.o.filter(x => x.top || u.ws.some(y => x.es.toLowerCase().includes(wStripArt(y.toLowerCase())))), sn = gmPickN(inU, 2).map(gmTiles), dc = canSpeak() ? gmPickN(L.d, 1).map(x => gmDict(x)) : [];
+  const W = q => ({ k: 'w', key: q.key, rev: q.rev, es: q.es, tr: tri(q.tr), o: q.o.map(o => ({ h: q.rev ? o.es : tri(o.tr), es: q.rev, ok: o.ok })) });
+  const G = q => ({ k: 'g', c: q, o: q.o ? q.o.map(j => ({ g: q.q.o[j], ok: j === 0 })) : null });
+  const rest = 12 - g.length - sn.length - dc.length, out = shuffle(g.map(G).concat(sn, dc, w.slice(0, rest).map(W))); out.spare = w.slice(rest, rest + 2).map(W); return out;
+}
+
+/* ---------- o'yin ---------- */
+let GM = null, GMT = 0;
+const GMR = { dict: ['dict', 'pts'], order: ['order', 'pts'], 'blitz.w': ['words', 'found'], 'blitz.v': ['verbs', 'found'], lives: ['lives', 'found'], boss: ['fast', ''], 'qz.verbs': [0, ''], 'qz.cloze': [0, ''], 'qz.daily': [0, ''], 'qz.errors': [0, ''], 'v.quiz': [0, ''], 'v.listen': [0, ''], 'v.match': [0, ''], scene: [0, ''] };
+const GMMODES = ['dict', 'order', 'blitz', 'lives'];
+const gmLv = () => gms().lv || LV[clamp(S.lvl, 1, 6)], gmMult = r => r >= 10 ? 3 : r >= 5 ? 2 : 1;
+function gmStart(m, o) {
+  sayStop(); const g = GM = Object.assign({ m, lv: gmLv(), x: '', q: [], i: 0, ok: 0, bad: 0, run: 0, chain: 0, score: 0, fb: null, val: '', miss: [], seen: new Set(), ms: 0, ans: [], exact: 0, hearts: 3, left: 0, done: false, on: Date.now() }, o);
+  if (m === 'dict') { const L = gmLib(g.lv), nw = g.lv === 'A1' ? 5 : g.lv === 'A2' ? 3 : 1; g.q = gmPickN(L.w, nw).map(r => gmDict({ es: wEs(r), tr: wGl(r) }, 1)).concat(shuffle(gmPickN(L.d, 10 - nw).map(x => gmDict(x)))); }
+  if (m === 'order') g.q = gmOrderSet(g.lv, 10);
+  if (m === 'blitz') g.left = 60000;
+  if (m === 'boss') g.left = 180000;
+  if (m === 'blitz' || m === 'lives') gmFill();
+  if (!g.q.length) { GM = null; toast(tri(GML.load)); return; }
+  clearInterval(GMT); g.tick = performance.now(); GMT = setInterval(gmTick, 100); gmShow(); render(); window.scrollTo(0, 0); gmTalk();
+}
+function gmShow() { const g = GM, q = g.q[g.i]; g.fb = null; g.val = ''; g.at = g.ms; if (q && q.k === 'd') { q.hold = performance.now() + 5000; if (g.m === 'dict') g.left = g.max = q.t; } }
+const gmTalk = rate => { const q = GM && !GM.done && GM.q[GM.i]; if (q && q.k === 'd') say(q.es, rate || (GM.lv < 'B' ? 0.85 : 0.95)); };
+function gmTick() {
+  const g = GM; if (!g || g.done) { clearInterval(GMT); return; }
+  const t = performance.now(), d = Math.min(1000, t - g.tick), q = g.q[g.i]; g.tick = t; if (g.fb || document.hidden) return;
+  if (q.k === 'd' && SAY && t < q.hold) return; // ovoz tugaguncha vaqt ketmaydi
+  g.ms += d; if (g.m === 'lives' || g.m === 'order') return;
+  g.left -= d; const c = $('#gm-clock'), b = $('#gm-bar'); if (c) { c.textContent = gmTime(Math.max(0, g.left) + 499); c.classList.toggle('low', g.left < 10000); } if (b) b.style.width = Math.max(0, g.left / g.max * 100) + '%';
+  if (g.left > 0) return; if (g.m === 'dict') gmAnswer(false, $('#gm-in') ? $('#gm-in').value : '', 'late'); else { g.late = 1; gmEnd(); render(); window.scrollTo(0, 0); }
+}
+function gmAnswer(ok, given, note) {
+  const g = GM, q = g && g.q[g.i]; if (!q || g.fb || g.done) return;
+  const half = ok && note === 'acc'; g.fb = { ok, given, note: note || '' }; g.ans.push(g.ms - g.at); gmHit(ok && !half);
+  if (ok) {
+    g.ok++; if (!half) { g.run++; g.exact++; } g.chain = Math.max(g.chain, g.run);
+    const bonus = g.m === 'dict' && !half ? Math.round(5 * g.left / g.max) : 0; g.fb.pts = ((half ? 5 : 10) + bonus) * gmMult(g.run); g.score += g.fb.pts;
+    if (g.m === 'blitz') g.left += 2000; if (g.run >= 25) gmBadge('fire');
+  } else {
+    g.bad++; g.run = 0; g.miss.push(q); if (g.m === 'blitz') g.left -= 3000; if (g.m === 'lives' || g.m === 'boss') g.hearts--;
+    if (q.key && (g.m === 'boss' || S.cards[q.key])) S.cards[q.key] = { b: g.m === 'boss' ? 0 : (S.cards[q.key].b || 0), d: today() }; saveSoon();
+  }
+  const me = g, at = g.i, fast = g.m === 'blitz' || (g.m === 'lives' && ok); sayStop(); render();
+  if (fast) setTimeout(() => { if (GM === me && me.i === at && me.fb) gmNext(); }, ok ? (g.m === 'blitz' ? 160 : 420) : 1100);
+}
+function gmNext() {
+  const g = GM; if (!g || !g.fb || g.done) return; g.i++; const top = g.m === 'dict' || g.m === 'order' || g.m === 'boss';
+  if (g.m === 'lives' && g.fb.ok && g.ok % 10 === 0) { const n = WLV[WLV.indexOf(g.lv) + 1]; if (n) { if (wRows(n)) { g.lv = n; g.q.length = g.i; toast(tri(GML.level) + ': ' + n); } const z = WLV[WLV.indexOf(g.lv) + 1]; if (z) wEnsure(z); } }
+  if ((g.m === 'boss' && g.ok >= 10) || ((g.m === 'boss' || g.m === 'lives') && g.hearts < 1) || (g.m === 'blitz' && g.left <= 0) || (top && g.i >= g.q.length)) gmEnd(); else { if (!top) gmFill(); gmShow(); }
+  render(); window.scrollTo(0, 0); gmTalk();
+}
+function gmEnd() {
+  const g = GM; g.done = true; g.fb = null; clearInterval(GMT); sayStop(); const n = g.ok + g.bad, base = { ok: g.ok, n, ms: g.ms, chain: g.chain };
+  if (g.m === 'boss') {
+    const win = g.ok >= 10, r = S.pr.cu[g.u.id] || (S.pr.cu[g.u.id] = { p: 0, sk: [] }), first = !(r.p >= 80), pct = win ? Math.round(g.ok / n * 100) : Math.min(79, Math.round(g.ok / 12 * 100));
+    g.win = win; r.p = Math.max(r.p, pct); if (win) { if (first) { r.d = today(); addXP(30, tri(GML.win)); } else addXP(10); tAuto('k'); gmBadge('torero'); if (!g.bad) gmBadge('clean'); } else addXP(g.ok);
+    g.st = gmStat('boss', Object.assign(base, { title: tri(GML.boss) + ': ' + tri(g.u.t.slice(1)), v: g.ms, low: 1, rec: win ? 1 : 0, head1: tri(GML[win ? 'win' : 'lose']), head: '🐂 ' + tri(GML[win ? 'win' : 'lose']) }));
+  } else {
+    const key = g.m === 'blitz' ? 'blitz.' + g.x : g.m, pts = g.m === 'dict' || g.m === 'order', v = pts ? g.score : g.ok, u = tri(GML[pts ? 'pts' : 'found']);
+    addXP(Math.min(40, g.ok)); if (g.m === 'dict' && g.exact === 10) gmBadge('ear'); if (g.m === 'lives' && g.ok >= 40) gmBadge('immortal');
+    g.st = gmStat(key, Object.assign(base, { title: tri(GML[g.m]) + (g.m === 'blitz' ? ': ' + tri(GML[g.x === 'v' ? 'verbs' : 'words']) : ''), v, score: g.score, head: '⭐ ' + v + ' ' + u, head0: String(v), head1: u }));
+  }
+  save();
+}
+/* diktantda qaysi so'z xato ekani */
+const gmDiff = (es, given) => { const a = pN(given).split(' '); return es.split(' ').map((w, i) => { const t = pN(w), ok = a[i] === t || a.includes(t); return ok ? esc(w) : '<u class="' + (a.some(x => pPlain(x) === pPlain(t)) ? 'acc' : 'miss') + '">' + esc(w) + '</u>'; }).join(' '); };
+function gmType(v) {
+  const g = GM, q = g && g.q[g.i]; if (!q || g.fb) return; const a = pN(v); if (!a) { toast(tri(GML.first)); return; }
+  if (q.k === 'd') { const t = pN(q.es); return gmAnswer(pPlain(a) === pPlain(t), v, a !== t && pPlain(a) === pPlain(t) ? 'acc' : ''); }
+  if (q.k !== 'g') return; let ok = q.c.q.a.some(x => pN(x) === a), note = '';
+  if (!ok && q.c.q.a.some(x => pPlain(x) === pPlain(a)) && !(H.VERBS && pForms(v).some(x => pN(x.f) === a))) { ok = true; note = 'acc'; } // hablo / habló kabi boshqa shakl kechirilmaydi
+  gmAnswer(ok, v, note);
+}
+
+/* ---------- ko'rinish ---------- */
+const gmHearts = n => '<span class="gmhearts" role="img" aria-label="' + n + ' / 3">' + [0, 1, 2].map(i => '<i class="' + (i < n ? 'on' : '') + '">' + GMI.heart + '</i>').join('') + '</span>';
+const gmChainHTML = g => { const m = gmMult(g.run), step = g.run >= 10 ? 5 : g.run % 5; return '<span class="gmcombo x' + m + '" role="img" aria-label="x' + m + '">' + (m > 1 ? I.flame : '') + '<b>x' + m + '</b><span class="gmdots">' + [0, 1, 2, 3, 4].map(i => '<i class="' + (i < step ? 'on' : '') + '"></i>').join('') + '</span></span>'; };
+function gmLine(q) { // xatolar ro'yxatidagi qator
+  if (q.k === 'g') return ckLine(q.c);
+  if (q.k === 'v') return '<b lang="es">' + pPer(q.t, q.p) + ' ' + esc(q.es) + '</b><br><span class="mut sm"><span lang="es">' + esc(q.v) + ', ' + PT[q.t][0].toLowerCase() + '</span> · ' + esc(q.tr) + '</span>';
+  return '<b lang="es">' + esc(q.k === 'c' ? q.full : q.es) + '</b><br><span class="mut sm">' + (q.k === 'c' ? '<span lang="es">' + esc(q.es) + '</span>: ' : '') + esc(q.tr) + '</span>';
+}
+function gmDone() {
+  const g = GM, boss = g.m === 'boss', nx = boss && CUNITS[CUNITS.indexOf(g.u) + 1], miss = g.miss.filter((q, i, a) => a.findIndex(x => (x.es || x) === (q.es || q)) === i).slice(0, 12);
+  const big = boss ? '' : '<div class="score">' + g.st.val + '</div><p class="mut" style="margin:4px 0 0">' + esc(g.st.head1) + '</p>';
+  return '<section class="wrap band gsess gmp" lang="' + S.glang + '"><div class="card gcard gmend">' + (boss ? gmBull(GMBC[g.u.lv], g.win) : '') + '<h1>' + (boss ? gml(g.win ? 'win' : 'lose') : esc(g.st.title)) + '</h1>' + (boss ? '<p class="mut">' + gml(g.win ? 'winT' : 'loseT') + '</p>' : '') + gmStatHTML(g.st, big)
+    + '<div class="row gmnav">' + (boss ? (g.win ? (S.lu && LV[S.lu.t] === g.u.lv ? '<a class="btn gold" href="#home">' + gml('lvNew') + ': ' + g.u.lv + '</a>' : '') + (nx ? '<a class="btn" href="' + cuHref(nx) + '">' + gml('nextU') + '</a>' : '') : '<button class="btn" data-a="cuCheck" data-x="' + g.u.id + '">' + gml('again') + '</button>') + '<button class="btn ghost" data-a="gmExit">' + gml('toUnit') + '</button>'
+      : '<button class="btn" data-a="gmGo" data-x="' + g.m + '">' + gml('again') + '</button><button class="btn ghost" data-a="gmExit">' + gml('back') + '</button>') + '</div></div>'
+    + (miss.length ? '<h2>' + gml('miss') + '</h2><ul class="cumiss">' + miss.map(q => '<li>' + gmLine(q) + '</li>').join('') + '</ul>' : '') + '</section>';
+}
+function gmView() {
+  const g = GM; if (g.done) return gmDone();
+  const q = g.q[g.i], fb = g.fb, boss = g.m === 'boss', quick = g.m === 'blitz', m = gmMult(g.run), n = g.q.length;
+  const opts = lines => '<div class="opts">' + q.o.map((o, j) => '<button class="opt' + (!fb ? '' : o.ok ? ' right' : fb.given === j ? ' wrong' : '') + '" data-a="gmPick" data-x="' + j + '"' + (fb ? ' disabled' : '') + '><span class="key">' + (j + 1) + '</span><span' + (o.es ? ' lang="es"' : '') + '>' + (o.g !== undefined ? ckText(o.g) : esc(o.h)) + '</span></button>').join('') + '</div>';
+  const typed = () => '<form id="gm-form" autocomplete="off"><input type="text" id="gm-in" class="gin wide' + (fb ? fb.ok ? ' ok' : ' no' : '') + '" lang="es" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" enterkeyhint="' + (fb ? 'next' : 'done') + '" aria-label="' + gml('ph') + '" placeholder="' + gml('ph') + '" value="' + esc(fb ? fb.given : g.val) + '"' + (fb ? ' readonly' : '') + '>' + (fb ? '' : '<div class="acc" role="group" aria-label="' + gml('letters') + '">' + ['á', 'é', 'í', 'ó', 'ú', 'ü', 'ñ'].map(c => '<button type="button" data-a="gmAcc" data-x="' + c + '" lang="es">' + c + '</button>').join('') + '</div><button class="btn gmgo" type="submit">' + gml('check') + '</button>') + '</form>';
+  let h = '';
+  if (q.k === 'w') h = '<p class="mut gi">' + gml(q.rev ? 'qtr' : 'qes') + '</p><p class="gq"' + (q.rev ? '' : ' lang="es"') + '>' + esc(q.rev ? q.tr : q.es) + '</p>' + opts();
+  if (q.k === 'v') h = '<p class="mut gi">' + gml('qv') + '</p><p class="prv" style="margin:0"><b lang="es">' + esc(q.v) + '</b> <span class="mut">' + esc(q.tr) + '</span></p><p class="gq" lang="es"><span class="tag gold">' + PT[q.t][0] + '</span> ' + pPer(q.t, q.p) + ' <b>___</b></p>' + opts();
+  if (q.k === 'c') h = '<p class="mut gi">' + gml('qc') + '</p><p class="gq" lang="es">' + esc(q.s[0]) + '<span class="prgap' + (fb ? ' on' : '') + '">' + (fb ? esc(q.es) : '&nbsp;') + '</span>' + esc(q.s[1]) + '</p><p class="prgl"><b>' + esc(q.tr) + '</b>' + wExTr(q.ext, 'mut sm') + '</p>' + opts();
+  if (q.k === 'g') h = '<p class="mut gi">' + (q.c.q.i ? esc(tri(q.c.q.i)) : gml(q.o ? 'qg' : 'ph')) + '</p><p class="gq">' + ckGapped(q.c.q) + (q.c.q.h ? ' <span class="mut sm">(' + esc(tri(q.c.q.h)) + ')</span>' : '') + '</p>' + (q.o ? opts() : typed());
+  if (q.k === 'd') h = '<p class="mut gi">' + gml('qd') + '</p><div class="row gmplay"><button class="btn gold" data-a="gmSay" data-x="1">' + I.speak.replace('<svg', '<svg width="22" height="22"') + ' ' + gml('play') + '</button><button class="btn ghost" data-a="gmSay" data-x="0.6">' + gml('slow') + '</button></div>' + typed() + (fb ? '' : '<button class="gmskip" data-a="gmSkip">' + gml('noSound') + '</button>');
+  if (q.k === 'o') h = '<p class="mut gi">' + gml('qo') + '</p><p class="gq">' + esc(q.tr) + '</p><div class="gmslot' + (fb ? fb.ok ? ' ok' : ' no' : '') + '" role="group" aria-label="' + gml('yours') + '">' + q.p.map((j, i) => '<button class="gmt" lang="es" data-a="gmOff" data-x="' + i + '"' + (fb ? ' disabled' : '') + '>' + esc(q.a[j]) + '</button>').join('') + '</div>'
+    + (fb ? '' : '<div class="gmbank" role="group" aria-label="' + gml('bank') + '">' + q.o.map(j => '<button class="gmt" lang="es" data-a="gmOn" data-x="' + j + '"' + (q.p.includes(j) ? ' disabled' : '') + '>' + esc(q.a[j]) + '</button>').join('') + '</div><button class="btn gmgo" data-a="gmOk"' + (q.p.length < q.a.length ? ' disabled' : '') + '>' + gml('check') + '</button>');
+  const last = boss ? g.ok >= 10 || g.hearts < 1 || g.i + 1 >= n : g.m === 'lives' ? g.hearts < 1 : g.i + 1 >= n;
+  if (fb && !quick && !(g.m === 'lives' && fb.ok)) h += '<div class="gfb ' + (fb.ok ? 'ok' : 'no') + '" role="status"><b>' + gml(fb.note === 'late' ? 'late' : fb.ok ? 'right' : 'wrong') + (fb.pts ? ' +' + fb.pts : '') + '</b>' + (fb.note === 'acc' ? ' <span>' + (g.m === 'dict' ? gml('acc') : cul('acc')) + '</span>' : '')
+    + (q.k === 'g' ? (fb.ok && !fb.note ? '' : '<p>' + gml('ans') + ': <b>' + ckText(q.o ? q.c.q.o[0] : q.c.q.a[0]) + '</b></p>') + (fb.ok ? '<p>' + cuE(q.c.q.e) + '</p>' : hzRule(false, q.o ? q.o[fb.given].g : fb.given, q.o ? (isEs(q.c.q.o[0]) ? [q.c.q.o[0]] : null) : q.c.q.a, cuE(q.c.q.e), q.c.q.q))
+      : '<p class="cuans">' + gSpk(q.k === 'c' ? q.full : q.es) + '<span class="ldict"><b lang="es">' + (q.k === 'd' ? gmDiff(q.es, fb.given) : esc(q.k === 'c' ? q.full : q.k === 'v' ? pPer(q.t, q.p) + ' ' + q.es : q.es)) + '</b><br><span class="mut">' + esc(q.tr) + '</span></span></p>') + '</div><button class="btn gmgo" id="gm-next" data-a="gmNext">' + gml(last ? 'end' : 'next') + '</button>';
+  const clock = '<span class="gmclock">' + GMI.clock + '<b id="gm-clock" class="' + (g.left < 10000 ? 'low' : '') + '">' + gmTime(Math.max(0, g.left) + 499) + '</b>' + (quick && fb ? '<em class="' + (fb.ok ? 'up' : 'dn') + '">' + (fb.ok ? '+2' : '−3') + '</em>' : '') + '</span>';
+  const hud = '<div class="gmhud">' + (g.m === 'lives' || boss ? gmHearts(g.hearts) : '') + (quick || boss ? clock : '') + (g.m === 'dict' || g.m === 'order' ? '<span class="gmn">' + (g.i + 1) + ' / ' + n + '</span>' : '') + (g.m === 'lives' ? '<span class="tag">' + GLV[g.lv] + '</span>' : '') + (boss ? '' : '<span class="gmsc"><b>' + (quick || g.m === 'lives' ? g.ok : g.score) + '</b> ' + gml(quick || g.m === 'lives' ? 'found' : 'pts') + '</span>') + gmChainHTML(g) + '</div>'
+    + (boss ? '<div class="gmboss' + (fb && fb.ok ? ' hit' : fb ? ' atk' : '') + '">' + gmBull(GMBC[g.u.lv]) + '<div><b>El Toro ' + g.u.lv + '</b><div class="gmhp" role="img" aria-label="' + Math.max(0, 10 - g.ok) + ' / 10">' + Array.from({ length: 10 }, (_, i) => '<i class="' + (i < 10 - g.ok ? 'on' : '') + '"></i>').join('') + '</div></div></div>' : '')
+    + (g.m === 'dict' ? '<div class="prog"><i id="gm-bar" style="width:' + Math.max(0, g.left / g.max * 100) + '%;transition:width .1s linear"></i></div>' : g.m === 'order' ? '<div class="prog"><i style="width:' + Math.round(g.i / n * 100) + '%"></i></div>' : '');
+  post = () => {
+    const b = $('#gm-next'), i = $('#gm-in');
+    if (fb && b) { if (!(i && document.activeElement === i)) b.focus({ preventScroll: true }); const r = b.getBoundingClientRect(), lim = window.innerHeight - 96; if (r.bottom > lim) window.scrollBy({ top: Math.min(r.bottom - lim, 420), behavior: 'auto' }); return; }
+    if (i && !fb && (g.i > 0 || (window.matchMedia && matchMedia('(pointer:fine)').matches))) i.focus({ preventScroll: true });
+  };
+  return (m > 1 ? '<div class="gmfire x' + m + '" aria-hidden="true">' + I.flame + I.flame + '</div>' : '') + '<section class="wrap band gsess gmp" lang="' + S.glang + '"><div class="row" style="justify-content:space-between"><button class="btn sm ghost" data-a="gmExit">← ' + gml('exit') + '</button><h1 class="tag cutt">' + (boss ? g.u.lv + ' · ' + esc(cuN(g.u)) : gml(g.m)) + '</h1></div>' + hud + '<div class="card gcard gmq' + (fb ? fb.ok ? ' yes' : ' nay' : '') + '">' + h + '</div></section>';
+}
+const gmBox = bad => '<div class="empty" role="status">' + (bad ? gml('err') + '<div style="margin-top:12px"><button class="btn sm" data-a="prRetry">' + gml('retry') + '</button></div>' : gml('load')) + '</div>';
+const gmCrumb = s => '<div class="crumb"><a href="#learn">' + gml('learn') + '</a><span aria-hidden="true">/</span>' + (s ? '<a href="#games">' + gml('games') + '</a><span aria-hidden="true">/</span><span>' + s + '</span>' : '<span>' + gml('games') + '</span>') + '</div>';
+const gmBest = (...ks) => { const a = ks.map(k => [k, gms().r[k]]).filter(x => x[1]); return a.length ? gml('best') + ': ' + a.map(([k, r]) => (ks.length > 1 ? tri(GML[GMR[k][0]]).toLowerCase() + ' ' + r.v : esc(gmVal(k, r.v)))).join(' · ') : gml('noBest'); };
+const gmIcon = { dict: GMI.ear, order: GMI.tiles, blitz: GMI.clock, lives: GMI.heart, talk: GMI.talk };
+function vGames() {
+  const a = routeArg(); if (GM && GM.m === a) return gmView();
+  if (!GMMODES.includes(a)) {
+    const u = cuNow(), card = (href, ic, k, foot) => '<a class="deck hub gmcard" href="' + href + '"><span class="gmic">' + ic + '</span><h2>' + gml(k) + '</h2><span class="mut sm">' + gml(k + 'D') + '</span><span class="sm gmft">' + foot + '</span></a>', sn = Object.keys(CUSC).length, m = Object.values(S.pr.sc).filter(x => x.n).length;
+    return pSec(gmCrumb('') + '<div class="gh"><div><h1 style="margin-top:0">' + gml('games') + '</h1><p class="mut" style="max-width:65ch">' + gml('lead') + '</p></div>' + gLangSw() + '</div><div class="grid g3 gmgrid">'
+      + card('#games/blitz', gmIcon.blitz, 'blitz', gmBest('blitz.w', 'blitz.v')) + card('#games/lives', gmIcon.lives, 'lives', gmBest('lives')) + card('#games/dict', gmIcon.dict, 'dict', gmBest('dict')) + card('#games/order', gmIcon.order, 'order', gmBest('order')) + card('#scenes', gmIcon.talk, 'talk', m + ' / ' + sn)
+      + (u ? card(cuHref(u), gmBull(GMBC[u.lv]), 'boss', esc(u.lv + ' · ' + tri(u.t.slice(1)))) : '') + '</div><p style="margin-top:20px"><a class="btn ghost" href="#yutuqlar">' + gml('allB') + '</a></p>');
+  }
+  const lv = gmLv(), needV = a === 'lives' || (a === 'blitz' && gms().bm === 'v'), needW = !(a === 'blitz' && needV); if (needV) pEnsure(); if (needW) wEnsure(lv);
+  const ready = (!needV || H.VERBS) && (!needW || wRows(lv)), mute = a === 'dict' && !canSpeak();
+  return pSec(gmCrumb(gml(a)) + '<div class="gh"><div><span class="gmic">' + gmIcon[a] + '</span><h1 style="margin-top:10px">' + gml(a) + '</h1><p class="mut" style="max-width:65ch">' + gml(a + 'D') + '</p><p class="sm">' + (a === 'blitz' ? gmBest('blitz.w', 'blitz.v') : gmBest(a)) + '</p></div>' + gLangSw() + '</div><div class="card prset">'
+    + (a === 'blitz' ? '<h2>' + gml('what') + '</h2><div class="tabs">' + ['w', 'v'].map(x => '<button data-a="gmBm" data-x="' + x + '" aria-pressed="' + (gms().bm === x) + '">' + gml(x === 'w' ? 'words' : 'verbs') + '</button>').join('') + '</div>' : '')
+    + (needW ? '<h2>' + gml('level') + '</h2><div class="tabs">' + WLV.map(l => '<button data-a="gmLv" data-x="' + l + '" aria-pressed="' + (l === lv) + '">' + GLV[l] + '</button>').join('') + '</div>' : '')
+    + (mute ? '<p>' + gml('noTts') + '</p>' : ready ? '<div class="row" style="margin-top:18px"><button class="btn gold prgo" data-a="gmGo" data-x="' + a + '">' + gml('start') + '</button></div>' : gmBox((needV && PLOAD.v === 'err') || WLOAD[lv] === 'err')) + '</div>');
+}
+/* kurs sahifasidagi qulf */
+function gmLockView(u, crumb) {
+  const g = cuGate(u); return pSec(crumb + '<div class="card gmlock">' + gmBull(GMBC[g.lv]) + '<h1>' + gml('lockT') + '</h1><p>' + gml('lockD') + ' <b>' + g.lv + ', ' + esc(cuN(g).toLowerCase()) + ' (' + esc(tri(g.t.slice(1))) + ')</b></p><p class="mut sm">' + gml('lockA') + '</p><a class="btn" href="' + cuHref(g) + '">' + gml('toBoss') + '</a></div>');
+}
+
+/* ---------- faollik kalendari ---------- */
+const GMMON = [['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avg', 'sen', 'okt', 'noy', 'dek'], ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'], ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']];
+const gmHeatLv = x => { const g = goalXP(); return !x ? 0 : x < g * 0.5 ? 1 : x < g ? 2 : x < g * 1.5 ? 3 : 4; };
+function gmHeat(weeks, title) {
+  const t = today(), end = addD(t, 6 - wday(t)), from = addD(end, 1 - weeks * 7), mon = GMMON[gli()], day = d => parse(d).getDate() + ' ' + mon[parse(d).getMonth()]; let cells = '', heads = '', act = 0, lastM = -1, lastW = -9;
+  for (let w = 0; w < weeks; w++) {
+    const a = addD(from, w * 7), mm = parse(a).getMonth(); if (mm !== lastM) { if (w - lastW > 2 && w < weeks - 1) { heads += '<span style="grid-column:' + (w + 1) + '">' + mon[mm] + '</span>'; lastW = w; } lastM = mm; }
+    for (let i = 0; i < 7; i++) { const d = addD(a, i), x = S.days[d] || 0; if (d > t) { cells += '<i class="fut"></i>'; continue; } if (x) act++; cells += '<i class="h' + gmHeatLv(x) + (d === t ? ' now' : '') + '" data-a="gmCell" data-x="' + d + '" title="' + day(d) + ': ' + (x ? x + ' XP' : gml('none')) + '"></i>'; }
+  }
+  post = (p => () => { if (p) p(); document.querySelectorAll('.gmheat').forEach(e => { e.scrollLeft = e.scrollWidth; }); })(post);
+  return '<div class="card gmhc"><div class="row" style="justify-content:space-between"><h2 style="margin:0">' + gml('heat') + '</h2>' + (title || '') + '</div><p class="mut sm">' + gml('heatD') + '</p><div class="gmheat" tabindex="0" role="img" aria-label="' + gml('heat') + ': ' + act + ' ' + gml('actD') + '"><div class="gmmon" style="grid-template-columns:repeat(' + weeks + ',14px)">' + heads + '</div><div class="gmgr">' + cells + '</div></div>'
+    + '<div class="row gmleg"><span class="sm" id="gm-cell" role="status">' + (todayXP() ? act + ' ' + gml('actD') : gml('todayE')) + '</span><span class="sm mut">' + gml('less') + ' ' + [0, 1, 2, 3, 4].map(i => '<i class="h' + i + '"></i>').join('') + ' ' + gml('more') + '</span></div></div>';
+}
+/* bosh sahifa va O'rganish markazi faqat o'zbekcha */
+const gmUz = f => () => { const g = S.glang; S.glang = 'uz'; try { return f(); } finally { S.glang = g; } };
+const gmHome = gmUz(() => '<section class="wrap" style="padding-bottom:20px">' + gmHeat(53, '<a class="sm" href="#yutuqlar">' + gml('allB') + '</a>') + '</section>');
+const gmDeck = gmUz(() => '<a class="deck" href="#games" style="text-decoration:none"><span class="tag red">' + gml('games') + '</span><h3>' + gml('blitz') + ', ' + gml('lives').toLowerCase() + ', ' + gml('dict').toLowerCase() + '</h3><span class="mut sm">' + gmBest('blitz.w', 'blitz.v') + '</span></a>');
+const gmHub = gmUz(() => '<a class="deck hub" href="#games"><span class="tag red">6</span><h3>' + gml('games') + '</h3><span class="mut sm">' + gml('blitz') + ', ' + gml('lives').toLowerCase() + ', ' + gml('dict').toLowerCase() + ', ' + gml('order').toLowerCase() + '. ' + gml('blitzD') + '</span><span class="sm">' + gml('bad') + ': ' + Object.keys(gms().b).length + ' / ' + Object.keys(GMB).length + '</span></a>');
+function vBadges() {
+  const b = gms().b, r = gms().r, ks = ['blitz.w', 'blitz.v', 'lives', 'dict', 'order', 'boss'].filter(k => r[k]);
+  return pSec('<div class="gh"><div><h1 style="margin-top:0">' + gml('bad') + ': ' + Object.keys(b).filter(k => GMB[k]).length + ' / ' + Object.keys(GMB).length + '</h1><p class="mut" style="max-width:65ch">' + gml('badL') + '</p></div>' + gLangSw() + '</div><ul class="gmbad">'
+    + Object.entries(GMB).sort((x, y) => (b[y[0]] ? 1 : 0) - (b[x[0]] ? 1 : 0)).map(([k, x]) => b[k] ? '<li class="on"><span class="gmem" aria-hidden="true">' + x[0] + '</span><b>' + esc(tri(x[1])) + '</b><span class="sm">' + esc(tri(x[2])) + '</span></li>' : '<li><span class="gmem" aria-hidden="true">' + GMI.lock + '</span><b>' + gml('hid') + '</b><span class="mut sm">' + esc(tri(x[3])) + '</span></li>').join('') + '</ul>'
+    + '<div style="margin-top:26px">' + gmHeat(53) + '</div><h2 style="margin-top:26px">' + gml('recs') + '</h2>' + (ks.length ? '<div class="gmcells gmrs">' + ks.map(k => '<div><b>' + esc(k === 'boss' ? gmTime(r[k].v) : r[k].v) + '</b><span>' + (k === 'boss' ? gml('fast') : (k.startsWith('blitz') ? gml('blitz') + ': ' : '') + gml(GMR[k][0])) + '</span></div>').join('') + '</div>' : '<p class="mut">' + gml('noBest') + '</p>') + '<p style="margin-top:18px"><a class="btn" href="#games">' + gml('games') + '</a></p>');
+}
+
+Object.assign(A, {
+  gmGo: m => { if (!GMMODES.includes(m)) return; if (m === 'dict' && !canSpeak()) return; const x = m === 'blitz' ? gms().bm : ''; if (x === 'v' || m === 'lives' ? !H.VERBS : false) return; if (x !== 'v' && !wRows(gmLv())) return; gmStart(m, { x }); },
+  gmLv: x => { if (WLV.includes(x)) { gms().lv = x; save(); render(); } },
+  gmBm: x => { gms().bm = x === 'v' ? 'v' : 'w'; save(); render(); },
+  cuCheck: x => { const u = cuBy(x); if (!u || !cuOpen(u)) return; const q = gmBossQ(u); if (q.length < 11) { toast(tri(GML.load)); return; } gmStart('boss', { u, q, lv: u.lv, spare: q.spare }); },
+  gmPick: x => { const q = GM && GM.q[GM.i], j = Number(x); if (!q || !q.o || q.k === 'o' || !q.o[j]) return; gmAnswer(!!q.o[j].ok, j); },
+  gmOn: x => { const q = GM && GM.q[GM.i], j = Number(x); if (!q || q.k !== 'o' || GM.fb || q.p.includes(j) || !q.a[j]) return; q.p.push(j); render(); },
+  gmOff: x => { const q = GM && GM.q[GM.i]; if (!q || q.k !== 'o' || GM.fb) return; q.p.splice(Number(x), 1); render(); },
+  gmOk: () => { const q = GM && GM.q[GM.i]; if (!q || q.k !== 'o' || q.p.length < q.a.length) return; const s = q.p.map(j => q.a[j]).join(' '); gmAnswer(s === q.es, s); },
+  gmSay: x => { const r = Number(x); gmTalk(r < 1 ? r : 0); const i = $('#gm-in'); if (i && !i.readOnly) i.focus({ preventScroll: true }); },
+  gmSkip: () => { const g = GM, q = g && g.q[g.i]; if (!q || q.k !== 'd' || g.fb) return; sayStop(); if (g.m === 'boss' && g.spare.length) { g.q[g.i] = g.spare.shift(); gmShow(); render(); } else { GM = null; render(); toast(tri(GML.noTts)); } },
+  gmNext: () => gmNext(),
+  gmExit: () => { GM = null; sayStop(); render(); window.scrollTo(0, 0); },
+  gmAcc: x => { const i = $('#gm-in'); if (!i || i.readOnly) return; const s = i.selectionStart == null ? i.value.length : i.selectionStart, e = i.selectionEnd == null ? s : i.selectionEnd; i.value = i.value.slice(0, s) + x + i.value.slice(e); if (GM) GM.val = i.value; i.focus({ preventScroll: true }); try { i.setSelectionRange(s + 1, s + 1); } catch (er) { /* jim */ } },
+  gmCell: x => { const e = $('#gm-cell'), v = S.days[x] || 0, f = () => parse(x).getDate() + ' ' + GMMON[gli()][parse(x).getMonth()] + ': ' + (v ? v + ' XP' : tri(GML.none)); if (e) e.textContent = route() === 'home' ? gmUz(f)() : f(); },
+  gmCopy: async () => { if (!GMST) return; const t = gmText(GMST) + '\n' + (H.APP_URL || SITE_URL); try { await navigator.clipboard.writeText(t); toast(tri(GML.copied)); } catch (e) { toast(t); } },
+  gmShClose: () => { const d = $('#gm-sh'); if (d) d.close(); },
+  gmShare: async () => {
+    if (!GMST) return; let b; try { b = await gmImage(GMST); } catch (e) { toast(tri(GML.shFail)); return; }
+    try { const f = new File([b], 'espanify.png', { type: 'image/png' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], text: gmText(GMST) + '\n' + (H.APP_URL || SITE_URL) }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    gmShareBox(b);
+  }
+});
+document.addEventListener('submit', e => { if (e.target.id === 'gm-form') { e.preventDefault(); if (GM && GM.fb) gmNext(); else gmType($('#gm-in').value); } });
+document.addEventListener('input', e => { if (e.target.id === 'gm-in' && GM) GM.val = e.target.value; });
+document.addEventListener('keydown', e => {
+  if (!GM || GM.done || GM.fb || e.repeat || e.ctrlKey || e.metaKey || e.altKey || (e.target.matches && e.target.matches('input,textarea,select'))) return;
+  const q = GM.q[GM.i], n = Number(e.key); if (q && q.k !== 'o' && q.o && n >= 1 && n <= q.o.length) { e.preventDefault(); A.gmPick(n - 1); }
+  if (q && q.k === 'o' && e.key === 'Backspace' && q.p.length) { e.preventDefault(); A.gmOff(q.p.length - 1); }
+});
+window.addEventListener('hashchange', () => { if (GM && !(GM.m === 'boss' ? route() === 'course' && cuBy(routeArg()) === GM.u : route() === 'games' && routeArg() === GM.m)) { GM = null; clearInterval(GMT); } });
+/* /GM-ENGINE */
+
 /* APP-ENGINE */
 /* ---------- Ilova sahifasi: o'rnatish, versiya, progressni ko'chirish ---------- */
 const APP = window.TILMIRA_APP || null; // faqat alohida ilova yig'masida bor (app/shell.js)
@@ -5638,7 +6053,7 @@ Object.assign(A, {
 });
 if (APP) {
   // mashq, mock, audio yoki yozish paytida sahifa o'zidan-o'zi qayta yuklanmaydi
-  APP.busy = () => !!(S.run || VS || HF || GS || QZ || LP || MPL || SPM || !S.placed || HZ || AUD || auClash || document.querySelector('textarea,#view input[type=text]'));
+  APP.busy = () => !!(S.run || VS || HF || GS || QZ || LP || MPL || SPM || GM || !S.placed || HZ || AUD || auClash || document.querySelector('textarea,#view input[type=text]'));
   APP.beforeReload = () => save();
   APP.onChange = () => { if (route() === 'app' && S.placed && document.activeElement !== $('#ap-in')) render(); apBanner(); };
   window.addEventListener('hashchange', apBanner);
@@ -5687,7 +6102,7 @@ async function auPut() {
 /* oxirgi sinxronlangan nusxa (asos): kim nimani o'zgartirgani shunga solishtirib bilinadi */
 function auBase(text) { try { if (text) localStorage.setItem(AUBKEY, text); else localStorage.removeItem(AUBKEY); } catch (e) { try { localStorage.removeItem(AUBKEY); } catch (e2) { /* jim */ } } }
 async function auBaseGet() { try { return await auUnpack(localStorage.getItem(AUBKEY)); } catch (e) { return null; } }
-const AUIDS = { tasks: t => t.id, mocks: m => JSON.stringify(m), mu: x => x.t, rb: x => x, rw: x => x.w, sh: x => x.id, sdr: x => x.e, 'pr.e': x => x.k + '|' + x.m, 'hz.w': x => x[4] };
+const AUIDS = { tasks: t => t.id, mocks: m => JSON.stringify(m), mu: x => x.t, rb: x => x, rw: x => x.w, sh: x => x.id, sdr: x => x.e, 'pr.e': x => x.k + '|' + x.m, 'hz.w': x => x[4], 'pr.gm.op': x => x };
 /* uch tomonlama birlashtirish: faqat bir qurilmada o'zgargani o'sha qurilmadan olinadi, ikkalasida o'zgargani qoida bilan qo'shiladi. Asos bo'lmasa (birinchi kirish) yutuqlar qo'shiladi, hech narsa o'chmaydi */
 function auMerge(a, b, base) {
   const [n0, o0] = ((a.upd || 0) >= (b.upd || 0) ? [a, b] : [b, a]).map(x => JSON.parse(JSON.stringify(x))), num = x => Number(x) || 0, eq = (x, y) => JSON.stringify(x) === JSON.stringify(y), obj = x => x && typeof x === 'object' && !Array.isArray(x);
@@ -5701,6 +6116,9 @@ function auMerge(a, b, base) {
     if (path === 'xp' || path === 'wk.xp' || top === 'days' && p.length === 2) return base ? Math.max(num(n), num(o), num(n) + num(o) - num(z)) : Math.max(num(n), num(o));
     if (top === 'cards' && p.length === 2) return num(o.b) > num(n.b) ? o : n;
     if (top === 'best' && p.length === 2 && typeof n === 'number') return Math.max(n, num(o));
+    if (path === 'pr.gm.op' && !(n && o)) return n || o;
+    if (top === 'pr' && p[1] === 'cu' && p[3] === 'p') return Math.max(num(n), num(o)); // yengilgan boss boshqa qurilmada yo'qolmaydi
+    if (top === 'pr' && p[1] === 'gm' && p[2] === 'r' && p.length === 4 && obj(n) && obj(o)) { const w = p[3] === 'boss' ? num(o.v) < num(n.v) : num(o.v) > num(n.v); return Object.assign({}, w ? o : n, { n: Math.max(num(n.n), num(o.n)) }); }
     if (AUIDS[path] && Array.isArray(n) && Array.isArray(o)) {
       const id = AUIDS[path], was = new Map((base && Array.isArray(z) ? z : []).map(x => [id(x), x])), om = new Map(o.map(x => [id(x), x])), nh = new Set(n.map(id));
       // avtomatik vazifalar har qurilmada alohida tuziladi: bir kunda ikki to'plam bo'lib qolmasin
@@ -5714,7 +6132,7 @@ function auMerge(a, b, base) {
   const r = m3(base || {}, n0, o0, []); r.upd = Math.max(Date.now(), num(n0.upd) + 1); return fix(r);
 }
 // mashq o'rtasida holat almashtirilmaydi
-const auBusy = () => S.placed && !!(S.run || VS || HF || GS || QZ || LP || MPL || SPM || CK || SC || HZ || document.querySelector('#view textarea:not(.apcode),#view input[type=text]:focus') || ($('#ap-in') || {}).value);
+const auBusy = () => S.placed && !!(S.run || VS || HF || GS || QZ || LP || MPL || SPM || GM || SC || HZ || document.querySelector('#view textarea:not(.apcode),#view input[type=text]:focus') || ($('#ap-in') || {}).value);
 function auTake(s, r, same) { const ut = r.ut; auBase(r.text); s.run = null; S = s; if (same) { AU.ut = ut; AU.up = S.upd; auKeep(); } else { AU.ut = ut; auKeep(); } saveLocal(); render(); }
 function auSoon(ms) { if (!AU || !auOn()) return; auDirty = true; if (ms) clearTimeout(auT); else if (auT) return; auT = setTimeout(auSync, ms || 45000); }
 function auSync() { clearTimeout(auT); auT = 0; if (!auWait) auWait = auSync1().finally(() => { auWait = null; }); return auWait; }
@@ -5929,7 +6347,7 @@ function vtInit() {
 
 /* ---------- Egasi uchun sahifa ---------- */
 let VT = { days: 0, st: '', n: null, all: 0, docs: null, day: 0, cut: false };
-const VTLIM = 3000, VTSEC = { salom: 'Kirish sahifasi', home: 'Bosh sahifa', learn: 'O\'rganish', grammar: 'Grammatika', reading: 'O\'qish', listening: 'Tinglash', writing: 'Yozish', speaking: 'Gapirish', vocab: 'Lug\'at', dict: 'Lug\'at qidiruvi', plan: 'Reja', mock: 'Mocklar', tracker: 'Treker', board: 'Natijam', app: 'Ilova va progress', verbs: 'Fe\'l mashqi', cloze: 'Gapda so\'z', errors: 'Xatolar daftari', daily: 'Kunlik savollar', audio: 'Audio darslar', course: 'Kurs yo\'li', scenes: 'Vaziyatlar', imtihon: 'Imtihon' };
+const VTLIM = 3000, VTSEC = { salom: 'Kirish sahifasi', home: 'Bosh sahifa', learn: 'O\'rganish', grammar: 'Grammatika', reading: 'O\'qish', listening: 'Tinglash', writing: 'Yozish', speaking: 'Gapirish', vocab: 'Lug\'at', dict: 'Lug\'at qidiruvi', plan: 'Reja', mock: 'Mocklar', tracker: 'Treker', board: 'Natijam', app: 'Ilova va progress', verbs: 'Fe\'l mashqi', cloze: 'Gapda so\'z', errors: 'Xatolar daftari', daily: 'Kunlik savollar', audio: 'Audio darslar', course: 'Kurs yo\'li', scenes: 'Vaziyatlar', imtihon: 'Imtihon', games: 'O\'yinlar', yutuqlar: 'Yutuqlar' };
 const VTTZ = { 'Asia/Tashkent': 'O\'zbekiston', 'Asia/Samarkand': 'O\'zbekiston', 'Europe/Madrid': 'Ispaniya', 'Atlantic/Canary': 'Ispaniya', 'Africa/Ceuta': 'Ispaniya', 'Europe/Moscow': 'Rossiya', 'Europe/Samara': 'Rossiya', 'Asia/Yekaterinburg': 'Rossiya', 'Asia/Novosibirsk': 'Rossiya', 'Asia/Omsk': 'Rossiya', 'Asia/Krasnoyarsk': 'Rossiya', 'Asia/Irkutsk': 'Rossiya', 'Asia/Vladivostok': 'Rossiya', 'Asia/Almaty': 'Qozog\'iston', 'Asia/Qyzylorda': 'Qozog\'iston', 'Asia/Aqtobe': 'Qozog\'iston', 'Asia/Aqtau': 'Qozog\'iston', 'Asia/Bishkek': 'Qirg\'iziston', 'Asia/Dushanbe': 'Tojikiston', 'Asia/Ashgabat': 'Turkmaniston', 'Europe/Istanbul': 'Turkiya', 'Asia/Istanbul': 'Turkiya', 'Asia/Seoul': 'Janubiy Koreya', 'Asia/Dubai': 'BAA', 'Asia/Riyadh': 'Saudiya Arabistoni', 'Europe/Berlin': 'Germaniya', 'Europe/London': 'Buyuk Britaniya', 'Europe/Paris': 'Fransiya', 'Europe/Rome': 'Italiya', 'Europe/Warsaw': 'Polsha', 'Europe/Kiev': 'Ukraina', 'Europe/Kyiv': 'Ukraina', 'Asia/Tokyo': 'Yaponiya', 'Asia/Baku': 'Ozarbayjon', 'America/New_York': 'AQSH', 'America/Chicago': 'AQSH', 'America/Denver': 'AQSH', 'America/Los_Angeles': 'AQSH' };
 const vtPlace = z => VTTZ[z] || (z ? z.split('/').pop().replace(/_/g, ' ') : 'Noma\'lum'), vtFrm = s => s === 'telegram' || /(^|\.)(t\.me|telegram\.org)$/.test(s) ? 'Telegram' : s || 'To\'g\'ridan-to\'g\'ri yoki noma\'lum';
 async function vtLoadAll(days) {
