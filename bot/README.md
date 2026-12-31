@@ -1,7 +1,7 @@
 # Espanify eslatma boti
 Har kuni tanlangan vaqtda Telegram'da darsni eslatadi. Progressni ko'rmaydi: eslatma uchun faqat chat raqami va vaqt saqlanadi, /stop ikkalasini ham o'chiradi.
 
-Tariflar: saytdagi tugma `?start=plus_<hisob kodi>` bilan ochiladi. So'rov (ism, chat raqami, hisob kodi) va chek sayt egasiga boradi, u «yoqish»ni bosadi, ilova `/plan?u=` orqali biladi. Egasi bir marta `?start=admin` havolasini ochadi, keyin `/tolov` (to'lov matni) va `/tariflar` buyruqlari ishlaydi.
+Tariflar: saytdagi tugma `?start=plus_<hisob kodi>` bilan ochiladi. So'rov (ism, chat raqami, hisob kodi) va chek sayt egasiga boradi, u «yoqish»ni bosadi, ilova `/plan?u=` orqali biladi. Egasi bir marta `?start=admin` havolasini ochadi, keyin `/tolov` (to'lov matni; undagi har bir 16 xonali karta raqamiga nusxalash tugmasi o'zi qo'shiladi, kartalar alohida qatorga ajraladi, ism qalin chiqadi) va `/tariflar` buyruqlari ishlaydi.
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/bigsardor/espanify/tree/main/bot)
 
@@ -10,3 +10,7 @@ Tariflar: saytdagi tugma `?start=plus_<hisob kodi>` bilan ochiladi. So'rov (ism,
 3. O'rnatilgach, Worker manzilini (`…workers.dev`) brauzerda bir marta oching: «Tayyor» chiqsa, bot ishlaydi.
 
 Sig'imi: 5 daqiqada 40 ta xabar (bepul tarif: bir ishga tushishda 50 tashqi so'rov). Bitta soatni ko'p odam tanlasa, eslatma bir necha daqiqa kechikadi. Test: `node test.mjs`
+
+Menyu: hammaga `/tolov` (tariflar va to'lash yo'li), `/sayt`, `/vaqt`, `/stop`; egasiga `/tolov` (to'lov matni), `/tariflar`, `/narx`. Menyu bosh sahifa (`/`) ochilganda yangilanadi.
+
+AI-suhbat va AI-repetitor (`ai.js`, manzil `/ai`): Cloudflare'da Settings, Variables and Secrets bo'limiga `ANTHROPIC_API_KEY` (Secret) qo'shilsa, o'zi yoqiladi, olib tashlansa o'chadi. Ilova kirgan odamning Firebase tokenini yuboradi, tarif D1 dan tekshiriladi. Model va kunlik chegaralar `ai.js` boshida (`KIND`, `QUOTA`). Hamma o'quvchi uchun kunlik xarajat chegarasi $3, `AI_DAILY_USD` o'zgaruvchisi bilan o'zgaradi. Suhbat matni saqlanmaydi, faqat kunlik son va umumiy xarajat. Test: `npm install`, keyin `npm test`.
