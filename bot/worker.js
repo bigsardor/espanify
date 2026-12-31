@@ -4,6 +4,8 @@
 const APP_URL = 'https://bigsardor.github.io/espanify/', TZ = 5 * 3600e3, DAY = 864e5; // Toshkent, yozgi vaqt yo'q
 const TIMES = ['07:00', '08:00', '12:00', '18:00', '19:00', '20:00', '21:00', '22:00'];
 const REG_END = '2027-03-24', EXAM = '10–30-aprel'; // hablify-dev/exam/engine.js dagi XM bilan bir xil bo'lsin
+const OWNER = 'bigsardor'; // sayt egasining Telegram nomi: birinchi /start admin dan keyin raqami saqlanadi va faqat o'sha raqam admin bo'ladi
+const PLANS = { plus: ['Plus', 49000], pro: ['Pro', 149000] }, MON = 30 * DAY; // narxlar hablify-dev/plans/engine.js dagi PLP bilan bir xil bo'lsin
 const BATCH = 40; // bepul tarifda bitta ishga tushishda 50 tagacha tashqi so'rov
 
 const cleanTime = s => { const m = /^([01]?\d|2[0-3]):?([0-5]\d)$/.exec(String(s || '').trim()); return m ? m[1].padStart(2, '0') + ':' + m[2] : ''; };
@@ -101,8 +103,11 @@ export async function hookSecret(env) {
 const say = (env, chat_id, text, reply_markup) => tg(env, 'sendMessage', { chat_id, text, reply_markup });
 const pic = (env, chat_id, photo, caption, reply_markup) => tg(env, 'sendPhoto', { chat_id, photo, caption, reply_markup });
 
-/* faqat chat raqami va tanlangan vaqt saqlanadi: ism, telefon yoki progress yo'q */
-const SCHEMA = ['CREATE TABLE IF NOT EXISTS subs (chat INTEGER PRIMARY KEY, at TEXT NOT NULL, next_at INTEGER NOT NULL)', 'CREATE INDEX IF NOT EXISTS subs_next ON subs (next_at)'];
+/* subs: faqat chat raqami va vaqt. req: tarif so'rovlari (chat, ism, hisob kodi). plans: yoqilgan tariflar, ilova /plan orqali o'qiydi.
+   cfg: admin raqami va to'lov matni. amsg: adminga borgan xabar qaysi so'rovniki (javob shu orqali o'quvchiga qaytadi) */
+const SCHEMA = ['CREATE TABLE IF NOT EXISTS subs (chat INTEGER PRIMARY KEY, at TEXT NOT NULL, next_at INTEGER NOT NULL)', 'CREATE INDEX IF NOT EXISTS subs_next ON subs (next_at)',
+  'CREATE TABLE IF NOT EXISTS req (id INTEGER PRIMARY KEY AUTOINCREMENT, chat INTEGER NOT NULL, uid TEXT NOT NULL, p TEXT NOT NULL, name TEXT NOT NULL, st TEXT NOT NULL, t INTEGER NOT NULL, n INTEGER NOT NULL DEFAULT 0, prev TEXT)', 'CREATE INDEX IF NOT EXISTS req_chat ON req (chat, id)',
+  'CREATE TABLE IF NOT EXISTS plans (uid TEXT PRIMARY KEY, p TEXT NOT NULL, x INTEGER NOT NULL, name TEXT NOT NULL)', 'CREATE TABLE IF NOT EXISTS cfg (k TEXT PRIMARY KEY, v TEXT NOT NULL)', 'CREATE TABLE IF NOT EXISTS amsg (mid INTEGER PRIMARY KEY, req INTEGER NOT NULL)'];
 async function setup(env, origin) {
   if (!env.BOT_TOKEN) return 'BOT_TOKEN kiritilmagan. Cloudflare\'da: Settings, Variables and Secrets.';
   for (const q of SCHEMA) await env.DB.prepare(q).run();
@@ -121,7 +126,69 @@ async function setTime(env, chat, at, now) {
   await env.DB.prepare('INSERT INTO subs (chat, at, next_at) VALUES (?1, ?2, ?3) ON CONFLICT (chat) DO UPDATE SET at = ?2, next_at = ?3').bind(chat, at, nextAt(at, now)).run();
   await say(env, chat, 'Tayyor: har kuni soat ' + at + ' da eslatamiz (Toshkent vaqti).\n\nVaqtni almashtirish: /vaqt\nTo\'xtatish: /stop', openKb);
 }
+/* ---------- tariflar: so'rov -> to'lov cheki -> admin «Yoqish»ni bosadi -> ilovada ochiladi ---------- */
+const all = async (env, q, ...a) => (await env.DB.prepare(q).bind(...a).all()).results, one = async (env, q, ...a) => (await all(env, q, ...a))[0] || null;
+const cfg = async (env, k) => ((await one(env, 'SELECT v FROM cfg WHERE k = ?1', k)) || {}).v || '';
+const sum = n => String(n).replace(/\B(?=(\d{3})+$)/g, ' ') + ' so\'m', day = x => { const [y, m, d] = new Date(x + TZ).toISOString().slice(0, 10).split('-'); return d + '.' + m + '.' + y; };
+const who = f => ([f.first_name, f.last_name].filter(Boolean).join(' ').slice(0, 60) || 'Ismsiz') + (f.username ? ' (@' + f.username + ')' : '');
+const head = r => 'So\'rov №' + r.id + ' · ' + PLANS[r.p][0] + ', ' + sum(PLANS[r.p][1]) + '\n' + r.name;
+const reqKb = r => ({ inline_keyboard: [[{ text: '✅ ' + PLANS[r.p][0] + ' yoqish, 30 kun', callback_data: 'y:' + r.id }], [{ text: 'Rad etish', callback_data: 'n:' + r.id }]] });
+async function tell(env, method, body, req) { // adminga xabar: raqami eslab qolinadi
+  const r = await fetch('https://api.telegram.org/bot' + env.BOT_TOKEN + '/' + method, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }), j = await r.json().catch(() => ({}));
+  const mid = j && j.ok && j.result && j.result.message_id; if (mid) await env.DB.prepare('INSERT OR REPLACE INTO amsg (mid, req) VALUES (?1, ?2)').bind(mid, req).run();
+  return !!mid;
+}
+async function ask(env, m, p, uid, now) { // t.me/<bot>?start=plus_<hisob kodi>
+  const adm = Number(await cfg(env, 'admin')); if (!adm) return void await say(env, m.chat.id, 'Tariflar hozircha ulanmagan. Birozdan keyin qayta urinib ko\'ring.');
+  if ((await one(env, 'SELECT COUNT(*) AS c FROM req WHERE chat = ?1 AND t > ?2', m.chat.id, now - DAY)).c >= 10) return void await say(env, m.chat.id, 'Bugun juda ko\'p so\'rov yubordingiz. Ertaga qayta urinib ko\'ring.');
+  await env.DB.prepare("UPDATE req SET st = 'old' WHERE chat = ?1 AND st IN ('new', 'no')").bind(m.chat.id).run();
+  const r = await one(env, "INSERT INTO req (chat, uid, p, name, st, t) VALUES (?1, ?2, ?3, ?4, 'new', ?5) RETURNING *", m.chat.id, uid, p, who(m.from || {}), now), pay = await cfg(env, 'pay');
+  await say(env, m.chat.id, 'Espanify ' + PLANS[p][0] + ': 30 kun, ' + sum(PLANS[p][1]) + '.\n\n' + (pay ? 'To\'lov uchun:\n' + pay + '\n\nTo\'lagach, chekni (rasm yoki fayl) shu yerga yuboring. Sardor tekshirib, tarifni yoqadi.' : 'So\'rovingiz Sardorga yuborildi. U to\'lov yo\'lini shu yerga yozadi. To\'lagach, chekni ham shu yerga yuborasiz.') + '\n\nIsmingiz va shu yerga yozganlaringiz Sardorga ko\'rinadi.');
+  await tell(env, 'sendMessage', { chat_id: adm, text: 'Yangi tarif so\'rovi.\n' + head(r) + (pay ? '\n\nChek kelishini kuting.' : '\n\nTo\'lov yo\'lini yozish uchun shu xabarga javob (Reply) qiling. Har safar o\'zi borishi uchun: /tolov va karta ma\'lumoti.'), reply_markup: reqKb(r) }, r.id);
+}
+async function pass(env, m, now) { // o'quvchining cheki yoki savoli adminga
+  const r = await one(env, "SELECT * FROM req WHERE chat = ?1 AND st IN ('new', 'no') AND t > ?2 ORDER BY id DESC LIMIT 1", m.chat.id, now - 7 * DAY); if (!r) return false;
+  const adm = Number(await cfg(env, 'admin')); if (r.n >= 20) { await say(env, m.chat.id, 'Xabarlar ko\'payib ketdi. Sardor javobini kuting.'); return true; }
+  await env.DB.prepare('UPDATE req SET n = n + 1 WHERE id = ?1').bind(r.id).run();
+  const ok = await tell(env, 'copyMessage', { chat_id: adm, from_chat_id: m.chat.id, message_id: m.message_id }, r.id) && await tell(env, 'sendMessage', { chat_id: adm, text: '⬆️ ' + head(r), reply_markup: reqKb(r) }, r.id);
+  await say(env, m.chat.id, ok ? 'Sardorga yuborildi. Javobi shu yerga keladi.' : 'Yuborib bo\'lmadi. Birozdan keyin qayta yuboring.'); return true;
+}
+async function decide(env, q, now) { // admin tugmalari: y yoqish, n rad etish, u yoqishni bekor qilish
+  const [k, id] = q.data.split(':'), chat = q.message.chat.id, mark = (text, kb) => tg(env, 'editMessageText', { chat_id: chat, message_id: q.message.message_id, text, reply_markup: kb || { inline_keyboard: [] } });
+  // holat bitta so'rovda almashadi: tugma ikki marta bosilsa ham bir marta yoqiladi
+  const r = await one(env, k === 'y' ? "UPDATE req SET st = 'ok' WHERE id = ?1 AND st <> 'ok' RETURNING *" : k === 'n' ? "UPDATE req SET st = 'no' WHERE id = ?1 AND st IN ('new', 'old') RETURNING *" : "UPDATE req SET st = 'new' WHERE id = ?1 AND st = 'ok' RETURNING *", Number(id));
+  if (!r) return void await say(env, chat, 'Bu so\'rov bo\'yicha qaror allaqachon berilgan.');
+  if (k === 'n') { await mark(head(r) + '\n\nRad etildi.', { inline_keyboard: [[{ text: 'Baribir yoqish', callback_data: 'y:' + r.id }]] }); return void await say(env, r.chat, 'Sardor to\'lovni tasdiqlamadi. Savolingiz bo\'lsa yoki boshqa chek yubormoqchi bo\'lsangiz, shu yerga yozing.'); }
+  if (k === 'u') {
+    const p = JSON.parse(r.prev || 'null');
+    if (p) await env.DB.prepare('UPDATE plans SET p = ?2, x = ?3 WHERE uid = ?1').bind(r.uid, p.p, p.x).run(); else await env.DB.prepare('DELETE FROM plans WHERE uid = ?1').bind(r.uid).run();
+    await mark(head(r) + '\n\nYoqish bekor qilindi.', reqKb(r)); return void await say(env, r.chat, PLANS[r.p][0] + ' tarifi bekor qilindi. Savolingiz bo\'lsa, shu yerga yozing.');
+  }
+  const c = await one(env, 'SELECT p, x FROM plans WHERE uid = ?1', r.uid), x = (c && c.p === r.p && c.x > now ? c.x : now) + MON; // o'sha tarif tugamagan bo'lsa, kunlar qo'shiladi
+  await env.DB.prepare('UPDATE req SET prev = ?2 WHERE id = ?1').bind(r.id, JSON.stringify(c)).run();
+  await env.DB.prepare('INSERT INTO plans (uid, p, x, name) VALUES (?1, ?2, ?3, ?4) ON CONFLICT (uid) DO UPDATE SET p = ?2, x = ?3, name = ?4').bind(r.uid, r.p, x, r.name).run();
+  await mark(head(r) + '\n\n✅ Yoqildi, ' + day(x) + ' gacha.', { inline_keyboard: [[{ text: 'Yoqishni bekor qilish', callback_data: 'u:' + r.id }]] });
+  await say(env, r.chat, PLANS[r.p][0] + ' tarifi yoqildi, ' + day(x) + ' gacha ishlaydi. Espanify\'ni oching: hamma mavzu ochiq.', { inline_keyboard: [[{ text: 'Espanify\'ni ochish', url: APP_URL + '#tariflar' }]] });
+}
+async function admin(env, m, cmd, text, now) { // true: xabar shu yerda hal bo'ldi
+  const chat = m.chat.id;
+  if (cmd === '/tolov') {
+    const v = text.slice(6).trim().slice(0, 500); if (v) await env.DB.prepare("INSERT INTO cfg (k, v) VALUES ('pay', ?1) ON CONFLICT (k) DO UPDATE SET v = ?1").bind(v).run();
+    const p = await cfg(env, 'pay'); await say(env, chat, v ? 'Saqlandi. O\'quvchiga shunday boradi:\n\n' + p : (p ? 'Hozirgi to\'lov matni:\n\n' + p + '\n\n' : '') + 'O\'zgartirish uchun bitta xabarda yozing:\n/tolov karta raqami, egasining ismi'); return true;
+  }
+  if (cmd === '/tariflar') {
+    const a = await all(env, 'SELECT * FROM plans WHERE x > ?1 ORDER BY x LIMIT 50', now); await say(env, chat, a.length ? 'Yoqilgan tariflar:\n\n' + a.map(r => r.name + ': ' + PLANS[r.p][0] + ', ' + day(r.x) + ' gacha').join('\n') : 'Hozir yoqilgan tarif yo\'q.'); return true;
+  }
+  const to = m.reply_to_message && await one(env, 'SELECT r.chat, r.id FROM amsg a JOIN req r ON r.id = a.req WHERE a.mid = ?1', m.reply_to_message.message_id);
+  if (to) { const st = await tg(env, 'copyMessage', { chat_id: to.chat, from_chat_id: chat, message_id: m.message_id }); await say(env, chat, st === 200 ? 'O\'quvchiga yuborildi (№' + to.id + ').' : 'Yetib bormadi: o\'quvchi botni to\'xtatgan bo\'lishi mumkin.'); return true; }
+  return false;
+}
 async function update(env, u, now) {
+  if (u.callback_query && /^[ynu]:\d+$/.test(u.callback_query.data || '')) {
+    const q = u.callback_query; await tg(env, 'answerCallbackQuery', { callback_query_id: q.id });
+    if (q.message && q.from && q.from.id === Number(await cfg(env, 'admin'))) await decide(env, q, now);
+    return;
+  }
   if (u.callback_query) {
     const q = u.callback_query, at = cleanTime(String(q.data || '').replace(/^t:/, '')), chat = q.message && q.message.chat;
     await tg(env, 'answerCallbackQuery', { callback_query_id: q.id });
@@ -132,10 +199,18 @@ async function update(env, u, now) {
   const text = String(m.text || '').trim(), [cmd, arg] = text.split(/\s+/);
   if (cmd === '/stop') {
     await env.DB.prepare('DELETE FROM subs WHERE chat = ?1').bind(m.chat.id).run();
-    return void await say(env, m.chat.id, 'Eslatma to\'xtatildi, ma\'lumotingiz o\'chirildi. Qayta yoqish: /vaqt');
+    return void await say(env, m.chat.id, 'Eslatma to\'xtatildi, tanlagan vaqtingiz o\'chirildi. Qayta yoqish: /vaqt');
   }
+  const from = m.from || {}, adm = Number(await cfg(env, 'admin'));
+  if (cmd === '/start' && arg === 'admin' && !adm && String(from.username || '').toLowerCase() === OWNER) {
+    await env.DB.prepare("INSERT OR IGNORE INTO cfg (k, v) VALUES ('admin', ?1)").bind(String(from.id)).run();
+    return void await say(env, m.chat.id, 'Tayyor, Sardor! Tarif so\'rovlari endi shu yerga keladi, bitta tugma bilan yoqasiz.\n\nTo\'lov ma\'lumotini bir marta yozib qo\'ying, o\'quvchilarga o\'zi boradi:\n/tolov karta raqami, egasining ismi\n\nYoqilgan tariflar ro\'yxati: /tariflar');
+  }
+  if (adm && from.id === adm && await admin(env, m, cmd, text, now)) return;
+  const want = cmd === '/start' && /^(plus|pro)_([A-Za-z0-9]{20,40})$/.exec(arg || ''); if (want) return void await ask(env, m, want[1], want[2], now);
   const at = cleanTime(cmd === '/start' ? arg : text); // havola: t.me/<bot>?start=1900
   if (at) return void await setTime(env, m.chat.id, at, now);
+  if (!text.startsWith('/') && await pass(env, m, now)) return;
   await say(env, m.chat.id, 'Salom! Men Abdullajonman. Lola ikkimiz har kuni ispan tili darsini eslatamiz va bitta yangi so\'z yuboramiz. Vaqtni tanlang yoki o\'zingiz yozing, masalan 18:30.', timeKb);
 }
 async function remind(env, now) {
@@ -159,6 +234,11 @@ export default {
     if (req.method === 'GET' && u0.pathname === '/') {
       let t; try { t = await setup(env, u0.origin); } catch (e) { console.error('setup', e && e.message); t = 'Sozlashda xato. Birozdan keyin sahifani yangilang.'; }
       return new Response(t, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });
+    }
+    if (req.method === 'GET' && u0.pathname === '/plan') { // ilova: hisob kodi bo'yicha tarif. Ism va chat raqami berilmaydi
+      const uid = u0.searchParams.get('u') || '', hd = { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'no-store' };
+      if (!/^[A-Za-z0-9]{20,40}$/.test(uid)) return new Response('{}', { status: 400, headers: hd });
+      try { return new Response(JSON.stringify(await one(env, 'SELECT p, x FROM plans WHERE uid = ?1', uid) || {}), { headers: hd }); } catch (e) { console.error('plan', e && e.message); return new Response('{}', { status: 500, headers: hd }); }
     }
     if (req.method !== 'POST' || u0.pathname !== '/hook') return new Response('Not found', { status: 404 });
     if (!env.BOT_TOKEN || req.headers.get('x-telegram-bot-api-secret-token') !== await hookSecret(env)) return new Response('Forbidden', { status: 403 });

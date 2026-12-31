@@ -1,5 +1,7 @@
 # Espanify eslatma boti
-Har kuni tanlangan vaqtda Telegram'da darsni eslatadi. Progressni ko'rmaydi: faqat chat raqami va vaqt saqlanadi, /stop ikkalasini ham o'chiradi.
+Har kuni tanlangan vaqtda Telegram'da darsni eslatadi. Progressni ko'rmaydi: eslatma uchun faqat chat raqami va vaqt saqlanadi, /stop ikkalasini ham o'chiradi.
+
+Tariflar: saytdagi tugma `?start=plus_<hisob kodi>` bilan ochiladi. So'rov (ism, chat raqami, hisob kodi) va chek sayt egasiga boradi, u «yoqish»ni bosadi, ilova `/plan?u=` orqali biladi. Egasi bir marta `?start=admin` havolasini ochadi, keyin `/tolov` (to'lov matni) va `/tariflar` buyruqlari ishlaydi.
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/bigsardor/espanify/tree/main/bot)
 

@@ -6566,7 +6566,8 @@ document.addEventListener('keydown', e => {
 /* /LN-ENGINE */
 
 /* PL-ENGINE */
-/* ---------- Tariflar: Bepul, Plus, Pro (#tariflar). To'lov Telegram orqali, tarifni sayt egasi yoqadi ---------- */
+/* ---------- Tariflar: Bepul, Plus, Pro (#tariflar). To'lov va yoqish Telegram bot orqali ---------- */
+// Bot (H.PL.bot): ?start=plus_<uid> so'rov ochadi, sayt egasi botda yoqadi, ilova H.PL.api?u=<uid> dan { p, x } o'qiydi. Zaxira: egasi shu sahifada qo'lda yoqadi:
 // plans/<uid> { p: 'plus' | 'pro', x: tugash vaqti (ms), n: egasining eslatmasi, t: yozilgan vaqt }. Yozish faqat sayt egasiga (auth/firestore.rules).
 // H.PL.lock = true (data.js) bo'lsa bepul tarifda 3 ta grammatika mavzusi va kuniga 10 ta yangi so'z. Bu brauzerdagi chegara, darslar ochiq faylda.
 // S.pl: { g: [o'quvchi tanlab ochgan mavzular], o: [tariflardan oldin mashq qilinganlar], w: { d: kun, n: shu kungi yangi so'zlar } }
@@ -6585,10 +6586,16 @@ async function plLoad(force) {
   if (!auOn() || !AU || mqOwner()) return false;
   const who = AU, now = Date.now(); if (!force && plWho === who.uid && now - plAt < 6e5) return false;
   plWho = who.uid; plAt = now; const was = plNow(); let ok = true;
-  try {
-    const t = await auToken(), d = await auFetch('https://firestore.googleapis.com/v1/' + auName() + '/plans/' + encodeURIComponent(who.uid), { headers: { Authorization: 'Bearer ' + t } });
-    if (AU !== who) return false; PLN = { uid: who.uid, p: d.fields.p.stringValue, x: Number(d.fields.x.integerValue) }; if (!PLP[PLN.p]) PLN = null;
-  } catch (e) { if (AU !== who) return false; if (e.http === 404) PLN = null; else ok = false; } // aloqa yo'q: oxirgi ma'lum tarif qoladi
+  const got = await Promise.allSettled([
+    auToken().then(t => auFetch('https://firestore.googleapis.com/v1/' + auName() + '/plans/' + encodeURIComponent(who.uid), { headers: { Authorization: 'Bearer ' + t } })).then(d => ({ p: d.fields.p.stringValue, x: Number(d.fields.x.integerValue) }), e => { if (e.http === 404) return null; throw e; }),
+    H.PL && H.PL.api ? auFetch(H.PL.api + '?u=' + encodeURIComponent(who.uid)) : null
+  ]);
+  if (AU !== who) return false;
+  ok = got.every(r => r.status === 'fulfilled');
+  const cand = got.map(r => r.value).filter(d => d && PLP[d.p] && Number.isFinite(d.x)).map(d => ({ uid: who.uid, p: d.p, x: d.x }));
+  if (!ok && PLN && PLN.uid === who.uid) cand.push(PLN); // aloqa yo'q: oxirgi ma'lum tarif qoladi
+  // ishlayotgan tariflardan yuqorisi, teng bo'lsa uzoqrog'i
+  PLN = cand.sort((a, b) => (b.x > now) - (a.x > now) || (b.p === 'pro') - (a.p === 'pro') || b.x - a.x)[0] || null;
   try { if (PLN) localStorage.setItem(PLKEY, JSON.stringify(PLN)); else localStorage.removeItem(PLKEY); } catch (e) { /* jim */ }
   if (was !== plNow() && !auBusy()) render();
   return ok;
@@ -6615,7 +6622,7 @@ function plWords() { // oyna: kunlik so'zlar tugadi
   d.addEventListener('close', () => d.remove()); document.body.appendChild(d); d.showModal();
 }
 /* sahifa */
-const plTg = k => 'https://t.me/bigsardor?text=' + encodeURIComponent('Salom! Espanify ' + PLP[k][0] + ' tarifini olmoqchiman (oyiga ' + plSum(PLP[k][1]) + ').\nHisob: ' + AU.email + '\nKod: ' + AU.uid);
+const plTg = k => 'https://t.me/' + (H.PL && H.PL.bot || 'espanify_bot') + '?start=' + k + '_' + AU.uid;
 function plBtn(k, cls) {
   const cur = plNow(); if (mqOwner()) return '';
   if (!auOn()) return H.APP_URL ? '<a class="btn ' + cls + '" href="' + esc(H.APP_URL) + '#tariflar" target="_blank" rel="noopener">Ilovada olish</a>' : '';
@@ -6633,14 +6640,14 @@ function vPlans() {
     + col('free', 'Bepul', '0 so\'m', 'Tanishib ko\'rish uchun', (lk ? ['O\'zingiz tanlagan ' + PLG + ' ta grammatika mavzusi', 'Kuniga ' + PLW + ' ta yangi so\'z, takrorlash cheklanmagan'] : ['Hamma grammatika mavzulari', 'Lug\'at va kartalar']).concat(['Kurs yo\'li, o\'qish, tinglash, yozish va gapirish', 'Hisob bilan haftada 1 ta mock']), '', '')
     + col('plus', 'Plus', plSum(PLP.plus[1]), 'Mustaqil o\'rganuvchilar uchun', (lk ? ['A0 dan C2 gacha hamma grammatika mavzusi', 'Cheksiz yangi so\'z'] : ['Bepul tarifdagi hamma narsa']).concat(['Har bir grammatika mavzusini PDF konspekt qilib saqlash']), 'Kunlik AI-suhbat tayyorlanmoqda, hozircha tarifga kirmaydi.', plBtn('plus', ''))
     + col('pro', 'Pro', plSum(PLP.pro[1]), 'Ustoz nazorati kerak bo\'lganlar uchun', ['Plusdagi hamma narsa', 'Oyiga 2 ta jonli yoki video dars-tahlil, xatolaringiz bo\'yicha', 'Yopiq Telegram chat'], 'AI-repetitor tayyorlanmoqda, hozircha tarifga kirmaydi.', plBtn('pro', 'ghost'))
-    + '</div><div class="grid g2" style="margin-top:18px"><div class="card"><h2>Qanday to\'lanadi</h2><ol class="pl-s"><li>Hisob oching. Tarif shu hisobga ulanadi va hamma qurilmangizda ishlaydi.</li><li>Tarif tugmasini bosing: Telegramda Sardorga tayyor xabar ochiladi.</li><li>To\'lov yo\'lini Sardor yozadi. To\'lov tasdiqlangach, tarif 30 kunga yoqiladi.</li></ol><p class="mut sm">Pul avtomatik yechilmaydi. Muddat tugasa, hisob bepul tarifga qaytadi, natijalaringiz saqlanib qoladi.</p>'
+    + '</div><div class="grid g2" style="margin-top:18px"><div class="card"><h2>Qanday to\'lanadi</h2><ol class="pl-s"><li>Hisob oching. Tarif shu hisobga ulanadi va hamma qurilmangizda ishlaydi.</li><li>Tarif tugmasini bosing: Telegramda @espanify_bot ochiladi. «Start»ni bosing.</li><li>To\'lovni qilib, chekni botga yuboring. Sardor tasdiqlagach, tarif 30 kunga yoqiladi va bot xabar beradi.</li></ol><p class="mut sm">Pul avtomatik yechilmaydi. Muddat tugasa, hisob bepul tarifga qaytadi, natijalaringiz saqlanib qoladi.</p>'
     + (AU && cur !== 'own' ? '<div class="row"><button class="btn sm ghost" data-a="plChk"' + (plSt === 'load' ? ' disabled' : '') + '>' + (plSt === 'load' ? 'Tekshirilmoqda…' : 'To\'ladim, tarifni tekshirish') + '</button></div>' : '') + '</div>'
     + '<div class="card"><h2>Bir martalik to\'plamlar</h2><p>PDF lug\'atlar, mashqlar to\'plami va DELE A1 tayyorgarlik paketi. Obunasiz, 29 000 so\'mdan 79 000 so\'mgacha.</p><p class="mut sm">Tayyorlanmoqda, hali sotuvda yo\'q.</p></div></div>' + plOwner() + '</section>';
 }
 /* egasi: tarif yoqish */
 function plOwner() {
   if (!vtOwner()) return ''; const f = PLO.f; if (!PLO.st) setTimeout(plList, 0);
-  return '<div class="card" style="margin-top:18px"><h2>Tarif yoqish (faqat sizga ko\'rinadi)</h2><p class="mut sm">O\'quvchi Telegramda yuborgan xabardagi kodni shu yerga qo\'ying. Muddati tugamagan bo\'lsa, yangi muddat qolgan kunlarga qo\'shiladi.</p><form id="f-pl" class="pl-f" novalidate><label class="f" for="pl-u">Kod<input type="text" id="pl-u" autocomplete="off" autocapitalize="none" spellcheck="false" value="' + esc(f.u) + '"></label><label class="f" for="pl-p">Tarif<select id="pl-p">' + Object.keys(PLP).map(k => '<option value="' + k + '"' + (k === f.p ? ' selected' : '') + '>' + PLP[k][0] + '</option>').join('') + '</select></label><label class="f" for="pl-m">Muddat<select id="pl-m">' + ['1', '3', '6', '12'].map(m => '<option value="' + m + '"' + (m === f.m ? ' selected' : '') + '>' + m * 30 + ' kun</option>').join('') + '</select></label><label class="f" for="pl-n">Ism yoki eslatma<input type="text" id="pl-n" maxlength="80" autocomplete="off" value="' + esc(f.n) + '"></label><button class="btn" type="submit"' + (PLO.st === 'save' ? ' disabled' : '') + '>Yoqish</button></form>'
+  return '<div class="card" style="margin-top:18px"><h2>Tarif yoqish (faqat sizga ko\'rinadi)</h2><p>So\'rovlar @espanify_bot da keladi, o\'sha yerda bitta tugma bilan yoqasiz.</p><p class="mut sm">Bot ishlamay qolsa, o\'quvchining hisob kodini shu yerga qo\'yib yoqish mumkin. Botda yoqilganlar bu ro\'yxatda ko\'rinmaydi, ular botda: /tariflar</p><form id="f-pl" class="pl-f" novalidate><label class="f" for="pl-u">Kod<input type="text" id="pl-u" autocomplete="off" autocapitalize="none" spellcheck="false" value="' + esc(f.u) + '"></label><label class="f" for="pl-p">Tarif<select id="pl-p">' + Object.keys(PLP).map(k => '<option value="' + k + '"' + (k === f.p ? ' selected' : '') + '>' + PLP[k][0] + '</option>').join('') + '</select></label><label class="f" for="pl-m">Muddat<select id="pl-m">' + ['1', '3', '6', '12'].map(m => '<option value="' + m + '"' + (m === f.m ? ' selected' : '') + '>' + m * 30 + ' kun</option>').join('') + '</select></label><label class="f" for="pl-n">Ism yoki eslatma<input type="text" id="pl-n" maxlength="80" autocomplete="off" value="' + esc(f.n) + '"></label><button class="btn" type="submit"' + (PLO.st === 'save' ? ' disabled' : '') + '>Yoqish</button></form>'
     + (PLO.msg ? '<p class="' + (PLO.bad ? 'au-err' : 'okc') + '" role="' + (PLO.bad ? 'alert' : 'status') + '">' + esc(PLO.msg) + '</p>' : '')
     + (PLO.rows.length ? '<h3>Yoqilgan tariflar</h3><ul class="pl-r">' + PLO.rows.map(r => '<li><span><b>' + esc(r.n || r.u) + '</b><br><span class="mut sm">' + PLP[r.p][0] + ' · ' + (r.x > Date.now() ? plDate(r.x) + ' gacha' : 'tugagan: ' + plDate(r.x)) + '</span></span>' + (r.x > Date.now() ? '<button class="btn sm ghost" data-a="plOff" data-x="' + esc(r.u) + '">To\'xtatish</button>' : '') + '</li>').join('') + '</ul>' : PLO.st === 'ok' ? '<p class="mut">Hali tarif yoqilmagan.</p>' : '') + '</div>';
 }
@@ -6655,7 +6662,7 @@ async function plList() {
 async function plPut(u, p, x, n) { await auFetch(plUrl(u), { method: 'PATCH', headers: { Authorization: 'Bearer ' + await auToken(), 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { p: { stringValue: p }, x: { integerValue: String(x) }, n: { stringValue: n }, t: { integerValue: String(Date.now()) } } }) }); }
 async function plSave() {
   plRead(); const f = PLO.f; if (PLO.st === 'save' || !vtOwner()) return;
-  if (!/^[A-Za-z0-9]{20,40}$/.test(f.u)) { PLO.bad = true; PLO.msg = 'Kod noto\'g\'ri. Xabardagi «Kod:» dan keyingi harf va raqamlarni to\'liq ko\'chiring.'; plPaint(); auFocus('#pl-u'); return; }
+  if (!/^[A-Za-z0-9]{20,40}$/.test(f.u)) { PLO.bad = true; PLO.msg = 'Kod noto\'g\'ri. Harf va raqamlarni to\'liq ko\'chiring.'; plPaint(); auFocus('#pl-u'); return; }
   PLO.st = 'save'; PLO.msg = ''; plPaint(); const now = Date.now();
   try {
     let c = null; try { c = plRow(await auFetch(plUrl(f.u), { headers: { Authorization: 'Bearer ' + await auToken() } })); } catch (e) { if (e.http !== 404) throw e; }
@@ -6666,6 +6673,8 @@ async function plSave() {
 }
 const plLine = () => mqOwner() ? '' : '<p>Tarif: <b>' + (plNow() ? PLP[plNow()][0] + '</b>, ' + plDate(PLN.x) + ' gacha' : 'Bepul</b>') + ' · <a href="#tariflar">Tariflar</a></p>';
 const plHub = () => mqOwner() || plNow() ? '' : '<a class="deck hub" href="#tariflar"><span class="tag gold">Plus va Pro</span><h3>Tariflar</h3><span class="mut sm">Hamma grammatika mavzulari, cheksiz yangi so\'z va PDF konspekt. Oyiga ' + plSum(PLP.plus[1]) + 'dan.</span></a>';
+// botdan qaytganda tarif darhol tekshiriladi
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && route() === 'tariflar' && AU) plLoad(true); });
 Object.assign(A, {
   plOpen: id => { if (!plLeft() || !plShut(id)) return; S.pl.g.push(id); save(); render(); window.scrollTo(0, 0); },
   plPdf: () => { const o = [...document.querySelectorAll('.gmain details:not([open])')]; o.forEach(e => { e.open = true; }); window.addEventListener('afterprint', () => o.forEach(e => { e.open = false; }), { once: true }); window.print(); },
