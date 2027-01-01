@@ -2,7 +2,7 @@
    Yagona sir: BOT_TOKEN (kodga yozilmaydi). Bog'lanish: DB (D1).
    Worker manzili brauzerda bir marta ochilsa, jadval va Telegram webhook o'zi sozlanadi. */
 import { ai, AI_SCHEMA, QUOTA } from './ai.js';
-const APP_URL = 'https://bigsardor.github.io/espanify/', TZ = 5 * 3600e3, DAY = 864e5; // Toshkent, yozgi vaqt yo'q
+const APP_URL = 'https://espanify.uz/', TZ = 5 * 3600e3, DAY = 864e5; // Toshkent, yozgi vaqt yo'q
 const TIMES = ['07:00', '08:00', '12:00', '18:00', '19:00', '20:00', '21:00', '22:00'];
 const REG_END = '2027-03-24', EXAM = '10–30-aprel'; // hablify-dev/exam/engine.js dagi XM bilan bir xil bo'lsin
 const OWNER = 'bigsardor'; // sayt egasining Telegram nomi: birinchi /start admin dan keyin raqami saqlanadi va faqat o'sha raqam admin bo'ladi
