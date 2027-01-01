@@ -6812,9 +6812,32 @@ document.addEventListener('submit', e => { if (e.target.id === 'f-tt') { e.preve
 document.addEventListener('input', e => { if (e.target.id === 'tt-in') TT.d = e.target.value; });
 /* /AI-ENGINE */
 
+/* MOVE-ENGINE */
+/* ---------- Eski manzildan (bigsardor.github.io) ko'chish: #kochir=<progress kodi>&h=<sahifa>&a=1 (a: eski manzilda hisobga kirilgan edi) ---------- */
+const MVKEY = 'espanify.mv'; // oxirgi qabul qilingan nusxaning upd vaqti: eski havola qayta ochilsa, eski holat qayta qo'shilmaydi
+const MVQ = (() => {
+  const m = /^#kochir=([A-Za-z0-9:+/=]*)(?:&h=([a-z0-9%/_-]*))?(&a=1)?$/i.exec(location.hash); if (!m) return null;
+  let h = 'home'; try { h = decodeURIComponent(m[2] || '') || 'home'; } catch (e) { /* buzuq */ }
+  history.replaceState(null, '', location.pathname + '#' + h); // kod manzil qatorida va tarixda qolmaydi
+  return { code: m[1], a: !!m[3] };
+})();
+async function mvInit() {
+  if (!MVQ || !MVQ.code || !APP) return;
+  try {
+    const s = await progressUnpack(MVQ.code), k = String(Number(s.upd) || 0); let was = ''; try { was = localStorage.getItem(MVKEY) || ''; } catch (e) { /* jim */ }
+    if (was === k && S.placed) return;
+    const old = S, had = S.placed;
+    S = had ? auMerge(S, s) : s; saveLocal(); try { localStorage.setItem(MVKEY, k); } catch (e) { /* jim */ }
+    render(); if (AU) auSoon();
+    toast(MVQ.a && !AU ? 'Natijalaringiz ko\'chdi. Endi hisobingizga qayta kiring.' : 'Natijalaringiz yangi manzilga ko\'chdi', had ? () => { S = old; save(); render(); } : null);
+    if (MVQ.a && !AU && auOn()) A.auOpen('in');
+  } catch (e) { toast('Natijalarni ko\'chirib bo\'lmadi. Eski manzilni qayta oching.'); }
+}
+/* /MOVE-ENGINE */
+
 if (S.start) { obPrefill(); if (!S.placed) OB.i = 1; }
 render();
 initCloud();
 auInit();
-vtInit();
+mvInit().then(vtInit);
 }
