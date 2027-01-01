@@ -6282,7 +6282,7 @@ async function auSubmit() {
 const auB64 = u => btoa(String.fromCharCode.apply(null, u)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const auHere = () => location.origin + location.pathname.replace(/index\.html$/, '');
 async function auGoogle() {
-  const rnd = () => auB64(crypto.getRandomValues(new Uint8Array(24))), g = { state: rnd(), raw: rnd(), t: Date.now() };
+  const rnd = () => auB64(crypto.getRandomValues(new Uint8Array(24))), g = { state: (window.EspanifyNative ? 'app.' : '') + rnd(), raw: rnd(), t: Date.now() };
   g.nonce = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(g.raw)))].map(x => x.toString(16).padStart(2, '0')).join('');
   localStorage.setItem(AUGKEY, JSON.stringify(g)); if (S.placed) saveLocal();
   location.assign('https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: H.FB.google, redirect_uri: auHere(), response_type: 'id_token', scope: 'openid email profile', state: g.state, nonce: g.nonce, prompt: 'select_account' }));
@@ -6342,6 +6342,11 @@ document.addEventListener('submit', e => { if (e.target.id === 'f-au') auSubmit(
 function auInit() {
   if (!auOn()) return;
   const h = location.hash.slice(1);
+  // kirish telefon ilovasidan boshlangan: javobni ilovaga qaytaramiz (bu sahifa brauzer oynasida ochilgan)
+  if (!window.EspanifyNative && /(^|&)(id_token|error)=/.test(h) && /(^|&)state=app\./.test(h)) {
+    const u = 'intent://kirish#Intent;scheme=espanify;package=uz.espanify.app;S.h=' + encodeURIComponent(h) + ';end';
+    history.replaceState(null, '', location.pathname); document.body.innerHTML = '<main class="wrap band" style="text-align:center"><h1>Deyarli tayyor</h1><p>Kirishni yakunlash uchun ilovaga qayting.</p><a class="btn" href="' + esc(u) + '">Ilovaga qaytish</a></main>'; location.href = u; return;
+  }
   if (/(^|&)(id_token|error)=/.test(h) && /(^|&)state=/.test(h)) { const q = new URLSearchParams(h); history.replaceState(null, '', location.pathname + '#home'); render(); auBack(q); } else if (h === 'kirish') { history.replaceState(null, '', location.pathname + '#home'); render(); if (!AU) A.auOpen('in'); }
   if (AU) auSync();
   document.addEventListener('visibilitychange', () => { if (!AU) return; if (document.visibilityState === 'visible' || auDirty) auSync(); });
