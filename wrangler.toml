@@ -1,0 +1,7 @@
+# espanify.uz: shu repodagi tayyor fayllarni Cloudflare Workers (static assets) tarqatadi
+name = "espanify"
+compatibility_date = "2026-12-01"
+preview_urls = false
+
+[assets]
+directory = "."

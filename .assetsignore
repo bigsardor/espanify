@@ -1,0 +1,9 @@
+.git
+.github
+.nojekyll
+.assetsignore
+.wrangler
+wrangler.toml
+README.md
+bot
+node_modules
