@@ -1,7 +1,7 @@
 // Espanify service worker. FILES: yo'l -> sha256. Fayllar xesh bo'yicha saqlanadi, yangilanishda faqat o'zgarganlari yuklanadi.
-const VERSION = '2027-01-01-df2f69';
+const VERSION = '2027-01-01-ffc896';
 const FILES = {
- "app.js": "sha256-FuhEhdQSIW7qA1He/1fgEfDFckJl8h5ALjZM+FfOId8=",
+ "app.js": "sha256-4oQ2D8em+k3ehD+78RWLLZ5SA3P7xBPBzbwFg4CCnuw=",
  "data.js": "sha256-2baBDIex2SOAzEtPM734aV8zAmDR8wftWYqRnw647vg=",
  "dele/a1.js": "sha256-LKWHvZD9Vs0FJwTk689UQfRpIGg5L92D6HRIv+ARpDA=",
  "dele/a2.js": "sha256-xTCULpLjdJVbWivhUuCXw0Aae07gMEyikTiOSeSGhxg=",
@@ -31,7 +31,7 @@ const FILES = {
  "icons/icon-192.png": "sha256-YnQ6egxyX1OqOywGI7O+eNNGMxUdLTxQu4p8SOUjGV0=",
  "icons/icon-512.png": "sha256-N5Xfy9IEykyYL3iosDtvBVOZ6lDS0JdOSSe16jxVVpc=",
  "icons/maskable-512.png": "sha256-0C55aPCs6jcOpBOIEuzIumT+B2T6o4YTaO70NDHESzU=",
- "": "sha256-3VTPgsOTs2ohlQqG/ADNrOlP3OFOo3G7HT+9hT7WeVg=",
+ "": "sha256-k+gN4rY/Apkgpt4KtFZwICY1CLWmufbt+7rtxTGEiLo=",
  "listening/a1.js": "sha256-EEd0IQi7foOu0H6XsaK58trVPKz4zyi4eikOO3NTFpo=",
  "listening/a2.js": "sha256-xnlXPFzTbtQGRDQll1vwHkJh0YbmR2Yzwdh+XXn3A4s=",
  "listening/b1.js": "sha256-kHMYH4fl9WwC3TJrGjXgvptiQuUSCktORhOMGImKdd0=",
@@ -46,7 +46,7 @@ const FILES = {
  "reading/c1.js": "sha256-ZudxQQcsTPejys55EPRWBbxco4P9/SH8FO5qNHRz+tw=",
  "reading/c2.js": "sha256-RWt8bI+3yihb8/HeNkj5aNV0jDF08S6hwc8Myj7L11c=",
  "scenes.js": "sha256-YA8WXtbloKt9FsRAySCVUVUvVq+JHMo9p2JwsQN7fUY=",
- "shell.js": "sha256-Ezzg+d08yi0cbotwPgVIroRefp7NovBcKYDW3JthXgM=",
+ "shell.js": "sha256-U42qy3kTVfYRBWQ3b50YWkh1R1AjGty6LP+yzYCT9ac=",
  "speaking/a1.js": "sha256-x3qxndnEKV+JmDM0fZXbWQanD9MYDZauRSxEznaHDwQ=",
  "speaking/a2.js": "sha256-i0NAWr7lGVbG8XX88ESaEdxVSlPETNCJ0ApdecE9Q/8=",
  "speaking/b1.js": "sha256-X/YOQUjORHajGme3PZ9xjEccaH5EJippJE2w2vhBbAY=",
@@ -93,6 +93,7 @@ self.addEventListener('fetch', e => {
   const r = e.request; if (r.method !== 'GET' || !r.url.startsWith(BASE)) return;
   let p = decodeURIComponent(new URL(r.url).pathname.slice(new URL(BASE).pathname.length));
   if (p === 'index.html') p = '';
+  if (/^(grammatika|lugat|fellar|matnlar|imtihon)\/|^(daraja-testi|ispan-tili-organish)/.test(p)) return; // ochiq statik sahifalar (seo/) tarmoqdan ochiladi
   if (r.mode === 'navigate' && !(p in FILES)) p = '';
   if (!(p in FILES)) return;
   e.respondWith(caches.open(CACHE).then(c => c.match(key(p))).then(x => x || fetch(r)));

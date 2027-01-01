@@ -338,7 +338,7 @@ function render() {
     document.body.classList.add('onb');
     $('#nav-top').innerHTML = ''; $('#nav-bot').innerHTML = ''; v.innerHTML = vStart(); chips();
     const k = OB.phase + OB.i + '-' + OB.lv + '-' + OB.qi; if (k !== lastOb) { window.scrollTo(0, 0); lastOb = k; }
-    lastRoute = ''; document.title = 'Espanify'; focusBack(fk); if (post) post(); return;
+    lastRoute = ''; document.title = "Ispan tilini noldan o'rganish: darslar, lug'at, mock | Espanify"; focusBack(fk); if (post) post(); return;
   }
   document.body.classList.remove('onb');
   lvUp(); gmGrand(); genToday(); plLoad(); aiSync();
@@ -351,7 +351,7 @@ function render() {
     lastRoute = rk;
   } else focusBack(fk);
   const h1 = r === 'home' ? null : v.querySelector('h1'), tt = h1 ? h1.textContent.trim() : '';
-  document.title = tt && tt !== 'Espanify' ? tt + ' · Espanify' : 'Espanify';
+  document.title = tt && tt !== 'Espanify' ? tt + ' · Espanify' : "Ispan tilini noldan o'rganish: darslar, lug'at, mock | Espanify";
   if (post) post();
   if (SAY) sayPaint();
   if (HZ) hzPlace(false);
@@ -6524,7 +6524,7 @@ function vLanding() {
     + '<section class="ln-app"><div class="wrap"><div><h2>Metroda ham, tog\'da ham dars davom etadi</h2><p>Espanify telefonga ilova bo\'lib o\'rnatiladi va internetsiz ishlaydi. Yangi darslar o\'zi qo\'shilib boradi.</p><div id="ln-inst">' + lnApp() + '</div></div>'
     + '<div class="ln-ph" aria-hidden="true"><div class="ln-scr"><div class="ln-off">Internet yo\'q</div><div class="ln-card"><b>el tren</b><span>poyezd</span><i>El tren sale a las ocho.</i><span>Poyezd soat sakkizda jo\'naydi.</span></div><div class="ln-pb"><span>Qiyin</span><span>Bilaman</span></div></div></div><div class="ln-lola" aria-hidden="true">' + hzArt('lola', 'tushuntirish', { side: 'l' }) + '</div></div></section>'
     + '<section class="ln-end">' + lnStrip() + '<div class="wrap"><div class="ln-fin"><h2 lang="es">¿Empezamos?</h2><p>Boshlaymizmi? Bir daqiqalik savolnoma va qisqa daraja testidan keyin shaxsiy rejangiz tayyor bo\'ladi.</p>' + lnGo('gold ln-big') + '</div>'
-    + '<div class="ln-foot"><div><h3>Espanify</h3><button data-a="lnTo" data-x=".ln-lvl">Darajalar</button><button data-a="lnTo" data-x=".ln-ex">Imtihonlar</button><button data-a="lnTo" data-x=".ln-app">Ilova</button><a href="#tariflar">Tariflar</a></div>'
+    + '<div class="ln-foot"><nav class="seo-l" aria-label="Ochiq darslar"><a href="/ispan-tili-organish">Noldan boshlash</a><a href="/grammatika/">Grammatika</a><a href="/lugat/">Lug\'at</a><a href="/fellar/">Fe\'llar</a><a href="/matnlar/">Matnlar</a><a href="/daraja-testi">Daraja testi</a><a href="/imtihon/multilevel">Multilevel</a><a href="/imtihon/dele">DELE</a><a href="/imtihon/siele">SIELE</a></nav><div><h3>Espanify</h3><button data-a="lnTo" data-x=".ln-lvl">Darajalar</button><button data-a="lnTo" data-x=".ln-ex">Imtihonlar</button><button data-a="lnTo" data-x=".ln-app">Ilova</button><a href="#tariflar">Tariflar</a></div>'
     + '<div><h3>Yordam</h3>' + (S.placed ? '<a href="#app">Progressni ko\'chirish</a>' : '<button data-a="lnMove">Progressni ko\'chirish</button>') + '<a href="https://t.me/espanify_bot" target="_blank" rel="noopener">Telegram bot</a></div>'
     + '<div><h3>Bog\'lanish</h3><span>Sayt egasi: Sardor</span><a href="https://t.me/bigsardor" target="_blank" rel="noopener">Telegram: @bigsardor</a></div>'
     + '<p>Mock natijalari taxminiy. Espanify DELE, SIELE va Multilevel tashkilotchilari bilan bog\'liq emas.</p></div></div></section></div>';
