@@ -93,7 +93,7 @@ self.addEventListener('fetch', e => {
   const r = e.request; if (r.method !== 'GET' || !r.url.startsWith(BASE)) return;
   let p = decodeURIComponent(new URL(r.url).pathname.slice(new URL(BASE).pathname.length));
   if (p === 'index.html') p = '';
-  if (/^(grammatika|lugat|fellar|matnlar|imtihon)\/|^(daraja-testi|ispan-tili-organish)/.test(p)) return; // ochiq statik sahifalar (seo/) tarmoqdan ochiladi
+  if (/^(grammatika|lugat|fellar|matnlar|imtihon|\.well-known)\/|^(daraja-testi|ispan-tili-organish|espanify\.apk)/.test(p)) return; // ochiq statik sahifalar (seo/) tarmoqdan ochiladi
   if (r.mode === 'navigate' && !(p in FILES)) p = '';
   if (!(p in FILES)) return;
   e.respondWith(caches.open(CACHE).then(c => c.match(key(p))).then(x => x || fetch(r)));
