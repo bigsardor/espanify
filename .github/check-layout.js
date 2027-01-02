@@ -89,7 +89,7 @@ const day = new Date(Date.now() + 18e6).toISOString().slice(0, 10), LVS = ['A0',
 const st = o => Object.assign({ v: 1, placed: true, goal: 'multilevel', lvl: 2, target: 4, nick: 'Sardor', daily: 30, start: '2026-12-01', glang: 'uz', xp: 340, hz: { on: 1, t: day } }, o);
 const big = st({ nick: 'Muhammadabdurahmon Xo\'jaqulov', lvl: 5, target: 6, goal: 'siele', xp: 131400, days: { [day]: 1250 }, st: { cur: 365, best: 365, last: day }, daily: 180, exam: '2027-12-30' });
 const P = { SITE: [320, 360, 390, 600, 768, 900, 1024, 1280], APP: [320, 360, 412, 600] };
-const R = ['home', 'learn', 'plan', 'mock', 'tracker', 'board', 'grammar', 'reading', 'listening', 'writing', 'speaking', 'vocab', 'dict', 'dict/casa', 'verbs', 'cloze', 'errors', 'daily', 'audio', 'course', 'qiziqish', 'qiziqish/futbol', 'qiziqish/musiqa-1', 'hikoya', 'scenes', 'games', 'bellashuv', 'bellashuv/AQMOCg8cDBYCRxBNdWhhbW1hZGFiZHVyYWhtcg', 'yutuqlar', 'imtihon', 'app', 'tariflar', 'repetitor', 'tashriflar', 'birinchi-dars', 'speaking/ai', 'speaking/drills'];
+const R = ['home', 'learn', 'plan', 'mock', 'tracker', 'board', 'grammar', 'reading', 'listening', 'writing', 'speaking', 'vocab', 'dict', 'dict/casa', 'verbs', 'cloze', 'errors', 'daily', 'audio', 'course', 'qiziqish', 'qiziqish/futbol', 'qiziqish/musiqa-1', 'xatolar', 'hikoya', 'scenes', 'games', 'bellashuv', 'bellashuv/AQMOCg8cDBYCRxBNdWhhbW1hZGFiZHVyYWhtcg', 'yutuqlar', 'imtihon', 'app', 'tariflar', 'repetitor', 'tashriflar', 'birinchi-dars', 'speaking/ai', 'speaking/drills'];
 const jobs = [], xmD = n => new Date(Date.now() + 18e6 + n * 864e5).toISOString().slice(0, 10);
 for (const [pre, url, ws] of [['', '/', P.SITE], ['app-', '/app/index.html', P.APP]]) {
   const RR = pre ? R.concat('mashq', 'profil') : R;
@@ -101,6 +101,9 @@ for (const [pre, url, ws] of [['', '/', P.SITE], ['app-', '/app/index.html', P.A
   jobs.push({ n: pre + 'katta-sonlar', url, ws, s: big, rs: RR });
   jobs.push({ n: pre + 'bepul', url, ws, s: st({ lvl: 1 }), rs: RR });
   jobs.push({ n: pre + 'bellashuv-natija', url, ws, s: st({ lvl: 1 }), ls: { 'espanify.duel': "{\"n\": \"Muhammadabdurahm\", \"t\": 0, \"g\": [[\"3.14.10.15.28.12.22.583\", 22, 583, 1], [\"2.0.20.12.27.19.22.583\", 9, 612, 0]]}" }, rs: ['bellashuv/AQMOCg8cDBYCRxBNdWhhbW1hZGFiZHVyYWhtcg', 'bellashuv/AQIAFAwbExYCRxBNdWhhbW1hZGFiZHVyYWhttQ', 'bellashuv/AgMOCg8cDBYCRxBNdWhhbW1hZGFiZHVyYWhtDQJZEFh1c2hudWRhYmVnaW14b27e'] }); // chaqiruv yuborish, do'st yutgani, yakuniy natija
+  const xkM = Object.assign(Object.fromEntries(['casa', 'mesa', 'libro', 'agua', 'padre', 'ventana', 'comer'].map(w => ['w|' + w, [1, '2026-12-01', '2026-12-01']])), { 'v|tener|2|0': [2, '2026-12-01', '2026-12-01'], 'v|ser|0|3': [1, '2026-12-01', '2026-12-01'], 'g|articulos|p1': [1, '2026-12-01', '2026-12-01'], 'g|articulos|t2': [1, '2026-12-01', '2026-12-01'] });
+  jobs.push({ n: pre + 'xatolar-oyin', url, ws, s: st({ lvl: 2, pr: { xk: { m: xkM } } }), rs: ['home', 'xatolar'], click: true }); // ochiq o'yin va bosh sahifadagi karta
+  jobs.push({ n: pre + 'xatolar-natija', url, ws, s: st({ lvl: 2, pr: { xk: { m: {}, d: day, s: day, ok: 9, n: 12, c: 3 } } }), rs: ['xatolar'] });
   for (const r of RR) jobs.push({ n: pre + r.replace('/', '-'), url, ws, s: st({ lvl: 3 }), rs: [r], own: true, click: true, links: true });
 }
 const pages = fs.existsSync(path.join(root, 'sitemap.xml')) ? [...fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8').matchAll(/<loc>https:\/\/[^/]+(\/[^<]+)<\/loc>/g)].map(m => m[1]) : [];

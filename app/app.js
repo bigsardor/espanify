@@ -335,11 +335,11 @@ function genToday() {
 
 /* ---------- navigatsiya ---------- */
 const NAV = [['home', 'Bosh sahifa'], ['learn', 'O\'rganish'], ['plan', 'Reja'], ['mock', 'Mocklar'], ['tracker', 'Treker'], ['board', window.TILMIRA_APP ? 'Natijam' : 'Reyting']];
-const ROUTES = { home: vHome, learn: vLearn, grammar: vGrammar, reading: vReading, listening: vListening, writing: vWriting, speaking: vSpeaking, vocab: vVocab, dict: vDict, plan: vPlan, mock: vMock, tracker: vTracker, board: vBoard, app: vApp, verbs: vVerbs, cloze: vCloze, errors: vErrors, daily: vDaily, audio: vAudio, qiziqish: vInterest, hikoya: vHikoya, course: vCourse, scenes: vScenes, games: vGames, yutuqlar: vBadges, bellashuv: vDuel, imtihon: vExam, salom: lnView, tashriflar: vtView, admin: adView, tariflar: vPlans, repetitor: vTutor, 'birinchi-dars': vFirst };
+const ROUTES = { home: vHome, learn: vLearn, grammar: vGrammar, reading: vReading, listening: vListening, writing: vWriting, speaking: vSpeaking, vocab: vVocab, dict: vDict, plan: vPlan, mock: vMock, tracker: vTracker, board: vBoard, app: vApp, verbs: vVerbs, cloze: vCloze, errors: vErrors, daily: vDaily, audio: vAudio, qiziqish: vInterest, hikoya: vHikoya, course: vCourse, scenes: vScenes, games: vGames, xatolar: vXato, yutuqlar: vBadges, bellashuv: vDuel, imtihon: vExam, salom: lnView, tashriflar: vtView, admin: adView, tariflar: vPlans, repetitor: vTutor, 'birinchi-dars': vFirst };
 function route() { const h = location.hash.slice(1).split('/')[0]; return ROUTES[h] ? h : 'home'; }
 function routeArg() { const p = location.hash.slice(1).split('/'); if (!ROUTES[p[0]]) return ''; try { return decodeURIComponent(p[1] || ''); } catch (e) { return ''; } }
 function navs(r) {
-  const cur = ['verbs', 'cloze', 'errors', 'daily', 'audio', 'course', 'qiziqish', 'hikoya', 'scenes', 'games', 'bellashuv', 'yutuqlar', 'repetitor'].includes(r) || r === 'vocab' || r === 'dict' || r === 'grammar' || r === 'reading' || r === 'listening' || r === 'writing' || r === 'speaking' ? 'learn' : r === 'imtihon' ? 'mock' : r;
+  const cur = ['verbs', 'cloze', 'errors', 'daily', 'audio', 'course', 'qiziqish', 'xatolar', 'hikoya', 'scenes', 'games', 'bellashuv', 'yutuqlar', 'repetitor'].includes(r) || r === 'vocab' || r === 'dict' || r === 'grammar' || r === 'reading' || r === 'listening' || r === 'writing' || r === 'speaking' ? 'learn' : r === 'imtihon' ? 'mock' : r;
   const a = (cls) => NAV.map(([k, l]) => '<a href="#' + k + '"' + (k === cur ? ' aria-current="page"' : '') + '>' + (cls ? I[k] : '') + '<span>' + (cls && k === 'home' ? 'Asosiy' : l) + '</span></a>').join('');
   $('#nav-top').innerHTML = a(false); $('#nav-bot').innerHTML = a(true);
 }
@@ -362,7 +362,7 @@ function focusBack(f) {
 }
 /* Mehmon (S.gs): savolnomadan o'tmagan odam Google yoki ulashilgan havola orqali lug'at, matn, mock va h.k. ni darhol ochadi.
    Bosh sahifa, reja, kurs kabi shaxsiy sahifalarda unga kirish sahifasi chiqadi. Savolnoma tugagach S.gs o'chadi */
-const GSR = ['learn', 'grammar', 'reading', 'listening', 'writing', 'speaking', 'vocab', 'dict', 'mock', 'verbs', 'cloze', 'audio', 'qiziqish', 'hikoya', 'scenes', 'games', 'bellashuv', 'imtihon', 'errors'];
+const GSR = ['learn', 'grammar', 'reading', 'listening', 'writing', 'speaking', 'vocab', 'dict', 'mock', 'verbs', 'cloze', 'audio', 'qiziqish', 'xatolar', 'hikoya', 'scenes', 'games', 'bellashuv', 'imtihon', 'errors'];
 function gsSync() {
   if (S.start || (S.placed && !S.gs)) return;
   S.placed = GSR.includes(route()); if (S.placed) S.gs = 1;
@@ -721,7 +721,7 @@ function vHome() {
     + '<div class="stats"><div class="st"><b>' + curStreak() + '</b><span>kunlik streak</span></div><div class="st"><b>' + S.xp + '</b><span>jami XP</span></div><div class="st"><b>' + todayXP() + '/' + goalXP() + '</b><span>bugungi XP</span></div></div>'
     + '<div class="row" style="margin-top:18px"><a class="btn gold" href="#' + esc(ns[0]) + '">' + esc(ns[1]) + '</a><a class="btn ghost" style="color:#fff;border-color:rgba(255,255,255,.5)" href="#plan">Rejani ko\'rish</a></div><p class="sm" style="margin:10px 0 0">' + esc(ns[2]) + '</p>'
     + '</div><div class="path">' + pathSVG() + '</div></div></section>'
-    + hzHome() + '<section class="wrap band">' + lvCard() + '<div class="grid g2">'
+    + hzHome() + xkHome() + '<section class="wrap band">' + lvCard() + '<div class="grid g2">'
     + tdHome()
     + '<div class="card"><h2>Kunlik maqsad</h2>' + ring(todayXP(), goalXP(), 'Kunlik maqsad bajarilishi') + '<div><b>' + todayXP() + ' / ' + goalXP() + ' XP</b><p class="mut sm" style="margin:4px 0 0">Kartalar, testlar, mocklar va vazifalar XP beradi. Eng uzun streak: ' + S.st.best + ' kun.</p></div></div>'
     + '<div class="days" aria-label="So\'nggi 7 kun faolligi">' + wdays.join('') + '</div></div>'
@@ -1807,7 +1807,7 @@ function gAnswer(ok, why, given) {
   g.res[g.i] = ok; g.giv[g.i] = g.fb.given; gmHit(ok);
   if (ok) g.ok++;
   const r = gRec(c.id), e = r.w[c.key];
-  if (!ok) r.w[c.key] = [(Array.isArray(e) ? e[0] : 0) + 1, 1];
+  if (!ok) { r.w[c.key] = [(Array.isArray(e) ? e[0] : 0) + 1, 1]; xkMiss('g|' + c.id + '|' + c.key); }
   else if (Array.isArray(e) && e[1]) e[1] = 0;
   if (ok && g.kind !== 'test') addXP(1);
   if (!ok && hzRetry(g, c.it)) { g.hz = { given: g.fb.given, why: g.fb.why, pick: g.pick, sel: g.sel, val: g.val }; g.fb = null; g.pick = null; if (g.hz.why === 'wrongWord') g.sel = null; }
@@ -1819,7 +1819,7 @@ function gCountOk(note) {
   g.fb.ok = true; g.res[g.i] = true; g.ok++;
   if (note === 'self') g.fb.self = true;
   const r = gRec(c.id), e = r.w[c.key];
-  if (Array.isArray(e)) { e[0] = Math.max(0, e[0] - 1); e[1] = 0; if (!e[0]) delete r.w[c.key]; }
+  if (Array.isArray(e)) { e[0] = Math.max(0, e[0] - 1); e[1] = 0; if (!e[0]) delete r.w[c.key]; } delete xks().m['g|' + c.id + '|' + c.key];
   if (g.kind !== 'test') addXP(1);
   saveSoon();
 }
@@ -3964,7 +3964,7 @@ function pLoaded() {
   const r = route(); if (!S.placed) return;
   if (r === 'dict') { if (routeArg()) render(); else wRefresh(); return; }
   if (r === 'reading') { if (RP) render(); return; }
-  if ((r === 'course' || r === 'games') && !GM) { render(); return; }
+  if ((r === 'course' || r === 'games' || r === 'xatolar') && !GM) { render(); return; }
   if (['verbs', 'cloze', 'errors', 'daily'].includes(r) && !QZ) render();
 }
 const pLoadBox = bad => '<div class="empty" role="status">' + (bad ? pl('err') + '<div style="margin-top:12px"><button class="btn sm" data-a="prRetry">' + pl('retry') + '</button></div>' : pl('load')) + '</div>';
@@ -3994,7 +3994,7 @@ function prFix(o) {
   o.ten = (Array.isArray(o.ten) ? o.ten : []).filter(t => Number.isInteger(t) && t >= 0 && t < 10);
   if (!['A1', 'A2', 'B1', 'B2'].includes(o.lv)) o.lv = '';
   o.hf = hfFix(o.hf); cuFix(o); hkFix(o); gmFix(o); qdFix(o);
-  o.mode = o.mode === 'pick' ? 'pick' : 'type'; o.cm = o.cm === 'type' ? 'type' : 'pick'; o.vos = o.vos === 0 ? 0 : 1; o.fx = Number(o.fx) || 0;
+  xkFix(o); o.mode = o.mode === 'pick' ? 'pick' : 'type'; o.cm = o.cm === 'type' ? 'type' : 'pick'; o.vos = o.vos === 0 ? 0 : 1; o.fx = Number(o.fx) || 0;
   if (!o.dq || typeof o.dq !== 'object') o.dq = { d: '', ok: 0, n: 0, c: 0 };
   return o;
 }
@@ -4114,7 +4114,7 @@ function errAdd(e, si, ans) {
     const i = prs().e.findIndex(x => x.m === e.id && x.k === k);
     if (qRight(q, a)) return;
     if (i >= 0) prs().e.splice(i, 1);
-    prs().e.unshift({ m: e.id, v: e.v, k, c: 0, d: today() });
+    prs().e.unshift({ m: e.id, v: e.v, k, c: 0, d: today() }); xkMiss(xkKey({ k: 'e', x: prs().e[0] }));
   }));
   prs().e = prs().e.slice(0, 200);
 }
@@ -4145,7 +4145,7 @@ function qzCheck(given) {
   }
   z.fb = { ok, given: String(given), note };
   if (!q.re) {
-    gmHit(ok); if (ok) z.ok++;
+    gmHit(ok); if (ok) z.ok++; else xkMiss(xkKey(q));
     if (q.k === 'v') { const k = q.v + '|' + q.t, c = prs().v[k] || [0, '']; prs().v[k] = ok ? [Math.min(5, c[0] + (c[1] && c[1] > today() ? 0 : 1)), addD(today(), INT[Math.min(5, Math.max(1, c[0] + 1))])] : [0, today()]; }
     else if (q.k === 'c' || q.k === 'w') { const c = Object.assign({ b: 0, d: '' }, S.cards[q.w]); if (!ok) { c.b = 0; c.d = today(); } else if (!c.d || c.d <= today()) { c.b = Math.min(5, c.b + 1); c.d = addD(today(), INT[c.b]); } S.cards[q.w] = c; }
     else {
@@ -4252,7 +4252,7 @@ function vErrors() {
   const all = prs().e, ms = errLoad(), wait = ms.filter(e => !mReady(e)), bad = wait.some(e => MLOAD[e.id] === 'err'), due = prDue(), gb = gBank().length, wd = wDueKeys().length;
   const st = (n, l) => '<div class="card prst"><b>' + n + '</b><span class="mut sm">' + l + '</span></div>';
   return pSec(pCrumb('errors') + pHead('errors', 'elead') + (all.length || prs().fx ? '<div class="prsts">' + st(all.length, pl('inBook')) + st(due.length, pl('today')) + st(prs().fx, pl('fixed')) + '</div>' : '')
-    + hzErrors() + (!all.length ? '<div style="margin-top:16px">' + hzEmpty(HA, pl('none'), '<a class="btn" href="#mock">' + pl('toMock') + '</a>') + '</div>'
+    + hzErrors() + '<div class="grid g2" style="margin-top:18px">' + xkHub() + '</div>' + (!all.length ? '<div style="margin-top:16px">' + hzEmpty(HA, pl('none'), '<a class="btn" href="#mock">' + pl('toMock') + '</a>') + '</div>'
       : wait.length ? pLoadBox(bad) : (due.length ? '' : '<p class="mut">' + pl('later') + '</p>') + '<button class="btn gold prgo" data-a="erGo" style="margin-top:14px">' + pl('start') + '</button><div class="card" style="margin-top:16px">' + ms.map(e => '<div class="task" style="grid-template-columns:minmax(0,1fr) auto"><b>' + esc(e.name) + '</b><span class="tag">' + all.filter(x => x.m === e.id).length + '</span></div>').join('') + '</div>')
     + (gb || wd ? '<div class="grid g2" style="margin-top:18px">' + (gb ? '<a class="deck" href="#grammar" style="min-height:0;text-decoration:none"><h3>' + pl('gerr') + '</h3><span class="mut sm">' + gb + '</span></a>' : '') + (wd ? '<a class="deck" href="#vocab" style="min-height:0;text-decoration:none"><h3>' + pl('werr') + '</h3><span class="mut sm">' + wd + '</span></a>' : '') + '</div>' : ''));
 }
@@ -5653,7 +5653,7 @@ function hzFixW(a) { return (Array.isArray(a) ? a : []).filter(x => Array.isArra
 const hzHard = () => S.hz.w.filter(x => x[3] >= 2).sort((a, b) => b[3] - a[3]);
 /* to'plamdagi so'zda xato: soni ortadi; to'g'ri topilsa kamayadi va nolda ro'yxatdan chiqadi */
 function hzWMiss(d, i) {
-  const w = d.w[i], k = ck(d, i), o = S.hz.w.find(x => x[4] === k);
+  const w = d.w[i], k = ck(d, i), o = S.hz.w.find(x => x[4] === k); xkMiss(xkW(k, w[0]));
   if (o) o[3] = Math.min(9, o[3] + 1);
   else {
     S.hz.w.unshift([w[0], String(w[1]), w[2] || '', 1, k, Array.isArray(w[3]) ? w[3] : 0]);
@@ -5952,7 +5952,7 @@ function gmVerb() {
   const td = prTen(), vs = prVerbs(), v = rnd(prNew() ? vs.slice(0, 40) : vs), t = rnd(prNew() ? [0] : td), q = qVerb(v, t, 'pick');
   return { k: 'v', id: q.v + q.t + q.p, v: q.v, tr: tri([v[2], v[3], v[4]]), t, p: q.p, es: q.a, o: q.o.map(x => ({ h: x, es: 1, ok: x === q.a })) };
 }
-const gmCloze = lv => mkCloze(4, lv, 'pick').map(q => ({ k: 'c', id: q.w, key: q.w, s: q.s, es: q.a, full: q.full, tr: tri(q.g), ext: q.tr, o: q.o.map(x => ({ h: x, es: 1, ok: x === q.a })) }));
+const gmClz = q => ({ k: 'c', id: q.w, key: q.w, s: q.s, es: q.a, full: q.full, tr: tri(q.g), ext: q.tr, o: q.o.map(x => ({ h: x, es: 1, ok: x === q.a })) }), gmCloze = lv => mkCloze(4, lv, 'pick').map(gmClz);
 /* cheksiz o'yinlar navbati */
 function gmFill() {
   const g = GM; if (g.q.length > g.i + 2) return; const lv = g.lv, add = [];
@@ -6006,20 +6006,21 @@ function gmAnswer(ok, given, note) {
     if (g.m === 'blitz') g.left += 2000; if (g.run >= 25) gmBadge('fire');
   } else {
     g.bad++; g.run = 0; g.miss.push(q); if (g.m === 'blitz') g.left -= 3000; if (g.m === 'lives' || g.m === 'boss') g.hearts--;
-    if (q.key && (g.m === 'boss' || S.cards[q.key])) S.cards[q.key] = { b: g.m === 'boss' ? 0 : (S.cards[q.key].b || 0), d: today() }; saveSoon();
+    if (q.key && g.m !== 'xato' && (g.m === 'boss' || S.cards[q.key])) S.cards[q.key] = { b: g.m === 'boss' ? 0 : (S.cards[q.key].b || 0), d: today() }; saveSoon();
   }
+  if (g.m === 'xato') xkAns(q, ok); else if (!ok) xkMiss(xkKey(q));
   const me = g, at = g.i, fast = g.m === 'blitz' || (g.m === 'lives' && ok); sayStop(); render();
   if (fast) setTimeout(() => { if (GM === me && me.i === at && me.fb) gmNext(); }, ok ? (g.m === 'blitz' ? 160 : 420) : 1100);
 }
 function gmNext() {
-  const g = GM; if (!g || !g.fb || g.done) return; g.i++; const top = g.m === 'dict' || g.m === 'order' || g.m === 'boss';
+  const g = GM; if (!g || !g.fb || g.done) return; g.i++; const top = g.m === 'dict' || g.m === 'order' || g.m === 'boss' || g.m === 'xato';
   if (g.m === 'lives' && g.fb.ok && g.ok % 10 === 0) { const n = WLV[WLV.indexOf(g.lv) + 1]; if (n) { if (wRows(n)) { g.lv = n; g.q.length = g.i; toast(tri(GML.level) + ': ' + n); } const z = WLV[WLV.indexOf(g.lv) + 1]; if (z) wEnsure(z); } }
   if ((g.m === 'boss' && g.ok >= 10) || ((g.m === 'boss' || g.m === 'lives') && g.hearts < 1) || (g.m === 'blitz' && g.left <= 0) || (top && g.i >= g.q.length)) gmEnd(); else { if (!top) gmFill(); gmShow(); }
   render(); window.scrollTo(0, 0); gmTalk();
 }
 function gmEnd() {
   const g = GM; g.done = true; g.fb = null; clearInterval(GMT); sayStop(); const n = g.ok + g.bad, base = { ok: g.ok, n, ms: g.ms, chain: g.chain };
-  if (g.m === 'boss') {
+  if (g.m === 'xato') xkFinish(g, base); else if (g.m === 'boss') {
     const win = g.ok >= 10, r = S.pr.cu[g.u.id] || (S.pr.cu[g.u.id] = { p: 0, sk: [] }), first = !(r.p >= 80), pct = win ? Math.round(g.ok / n * 100) : Math.min(79, Math.round(g.ok / 12 * 100));
     g.win = win; r.p = Math.max(r.p, pct); if (win) { if (first) { r.d = today(); addXP(30, tri(GML.win)); } else addXP(10); tAuto('k'); gmBadge('torero'); if (!g.bad) gmBadge('clean'); } else addXP(g.ok);
     g.st = gmStat('boss', Object.assign(base, { title: tri(GML.boss) + ': ' + tri(g.u.t.slice(1)), v: g.ms, low: 1, rec: win ? 1 : 0, head1: tri(GML[win ? 'win' : 'lose']), head: '🐂 ' + tri(GML[win ? 'win' : 'lose']) }));
@@ -6049,6 +6050,7 @@ function gmLine(q) { // xatolar ro'yxatidagi qator
   return '<b lang="es">' + esc(q.k === 'c' ? q.full : q.es) + '</b><br><span class="mut sm">' + (q.k === 'c' ? '<span lang="es">' + esc(q.es) + '</span>: ' : '') + esc(q.tr) + '</span>';
 }
 function gmDone() {
+  if (GM.m === 'xato') return xkDone();
   const g = GM, boss = g.m === 'boss', nx = boss && CUNITS[CUNITS.indexOf(g.u) + 1], miss = g.miss.filter((q, i, a) => a.findIndex(x => (x.es || x) === (q.es || q)) === i).slice(0, 12);
   const big = boss ? '' : '<div class="score">' + g.st.val + '</div><p class="mut" style="margin:4px 0 0">' + esc(g.st.head1) + '</p>';
   return '<section class="wrap band gsess gmp" lang="' + S.glang + '"><div class="card gcard gmend">' + (boss ? gmBull(GMBC[g.u.lv], g.win) : '') + '<h1>' + (boss ? gml(g.win ? 'win' : 'lose') : esc(g.st.title)) + '</h1>' + (boss ? '<p class="mut">' + gml(g.win ? 'winT' : 'loseT') + '</p>' : '') + gmStatHTML(g.st, big)
@@ -6058,10 +6060,11 @@ function gmDone() {
 }
 function gmView() {
   const g = GM; if (g.done) return gmDone();
-  const q = g.q[g.i], fb = g.fb, boss = g.m === 'boss', quick = g.m === 'blitz', m = gmMult(g.run), n = g.q.length;
+  const q = g.q[g.i], fb = g.fb, boss = g.m === 'boss', quick = g.m === 'blitz', m = g.m === 'xato' ? 1 : gmMult(g.run), n = g.q.length;
   const opts = lines => '<div class="opts">' + q.o.map((o, j) => '<button class="opt' + (!fb ? '' : o.ok ? ' right' : fb.given === j ? ' wrong' : '') + '" data-a="gmPick" data-x="' + j + '"' + (fb ? ' disabled' : '') + '><span class="key">' + (j + 1) + '</span><span' + (o.es ? ' lang="es"' : '') + '>' + (o.g !== undefined ? ckText(o.g) : esc(o.h)) + '</span></button>').join('') + '</div>';
   const typed = () => '<form id="gm-form" autocomplete="off"><input type="text" id="gm-in" class="gin wide' + (fb ? fb.ok ? ' ok' : ' no' : '') + '" lang="es" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" enterkeyhint="' + (fb ? 'next' : 'done') + '" aria-label="' + gml('ph') + '" placeholder="' + gml('ph') + '" value="' + esc(fb ? fb.given : g.val) + '"' + (fb ? ' readonly' : '') + '>' + (fb ? '' : '<div class="acc" role="group" aria-label="' + gml('letters') + '">' + ['á', 'é', 'í', 'ó', 'ú', 'ü', 'ñ'].map(c => '<button type="button" data-a="gmAcc" data-x="' + c + '" lang="es">' + c + '</button>').join('') + '</div><button class="btn gmgo" type="submit">' + gml('check') + '</button>') + '</form>';
   let h = '';
+  if (q.k === 'e') h = xkMock(q) + opts();
   if (q.k === 'w') h = '<p class="mut gi">' + gml(q.rev ? 'qtr' : 'qes') + '</p><p class="gq"' + (q.rev ? '' : ' lang="es"') + '>' + esc(q.rev ? q.tr : q.es) + '</p>' + opts();
   if (q.k === 'v') h = '<p class="mut gi">' + gml('qv') + '</p><p class="prv" style="margin:0"><b lang="es">' + esc(q.v) + '</b> <span class="mut">' + esc(q.tr) + '</span></p><p class="gq" lang="es"><span class="tag gold">' + PT[q.t][0] + '</span> ' + pPer(q.t, q.p) + ' <b>___</b></p>' + opts();
   if (q.k === 'c') h = '<p class="mut gi">' + gml('qc') + '</p><p class="gq" lang="es">' + esc(q.s[0]) + '<span class="prgap' + (fb ? ' on' : '') + '">' + (fb ? esc(q.es) : '&nbsp;') + '</span>' + esc(q.s[1]) + '</p><p class="prgl"><b>' + esc(q.tr) + '</b>' + wExTr(q.ext, 'mut sm') + '</p>' + opts();
@@ -6072,11 +6075,11 @@ function gmView() {
   const last = boss ? g.ok >= 10 || g.hearts < 1 || g.i + 1 >= n : g.m === 'lives' ? g.hearts < 1 : g.i + 1 >= n;
   if (fb && !quick && !(g.m === 'lives' && fb.ok)) h += '<div class="gfb ' + (fb.ok ? 'ok' : 'no') + '" role="status"><b>' + gml(fb.note === 'late' ? 'late' : fb.ok ? 'right' : 'wrong') + (fb.pts ? ' +' + fb.pts : '') + '</b>' + (fb.note === 'acc' ? ' <span>' + (g.m === 'dict' ? gml('acc') : cul('acc')) + '</span>' : '')
     + (q.k === 'g' ? (fb.ok && !fb.note ? '' : '<p>' + gml('ans') + ': <b>' + ckText(q.o ? q.c.q.o[0] : q.c.q.a[0]) + '</b></p>') + (fb.ok ? '<p>' + cuE(q.c.q.e) + '</p>' : hzRule(false, q.o ? q.o[fb.given].g : fb.given, q.o ? (isEs(q.c.q.o[0]) ? [q.c.q.o[0]] : null) : q.c.q.a, cuE(q.c.q.e), q.c.q.q))
-      : '<p class="cuans">' + gSpk(q.k === 'c' ? q.full : q.es) + '<span class="ldict"><b lang="es">' + (q.k === 'd' ? gmDiff(q.es, fb.given) : esc(q.k === 'c' ? q.full : q.k === 'v' ? pPer(q.t, q.p) + ' ' + q.es : q.es)) + '</b><br><span class="mut">' + esc(q.tr) + '</span></span></p>') + '</div><button class="btn gmgo" id="gm-next" data-a="gmNext">' + gml(last ? 'end' : 'next') + '</button>';
+      : '<p class="cuans">' + gSpk(q.k === 'c' ? q.full : q.es) + '<span class="ldict"><b lang="es">' + (q.k === 'd' ? gmDiff(q.es, fb.given) : esc(q.k === 'c' ? q.full : q.k === 'v' ? pPer(q.t, q.p) + ' ' + q.es : q.es)) + '</b><br><span class="mut">' + esc(q.tr) + '</span></span></p>') + (g.m === 'xato' && !fb.ok ? '<p class="mut sm">' + gml('xkBack') + '</p>' : '') + '</div><button class="btn gmgo" id="gm-next" data-a="gmNext">' + gml(last ? 'end' : 'next') + '</button>';
   const clock = '<span class="gmclock">' + GMI.clock + '<b id="gm-clock" class="' + (g.left < 10000 ? 'low' : '') + '">' + gmTime(Math.max(0, g.left) + 499) + '</b>' + (quick && fb ? '<em class="' + (fb.ok ? 'up' : 'dn') + '">' + (fb.ok ? '+2' : '−3') + '</em>' : '') + '</span>';
-  const hud = '<div class="gmhud">' + (g.m === 'lives' || boss ? gmHearts(g.hearts) : '') + (quick || boss ? clock : '') + (g.m === 'dict' || g.m === 'order' ? '<span class="gmn">' + (g.i + 1) + ' / ' + n + '</span>' : '') + (g.m === 'lives' ? '<span class="tag">' + GLV[g.lv] + '</span>' : '') + (boss ? '' : '<span class="gmsc"><b>' + (quick || g.m === 'lives' ? g.ok : g.score) + '</b> ' + gml(quick || g.m === 'lives' ? 'found' : 'pts') + '</span>') + gmChainHTML(g) + '</div>'
+  const hud = '<div class="gmhud">' + (g.m === 'lives' || boss ? gmHearts(g.hearts) : '') + (quick || boss || g.m === 'xato' ? clock : '') + (g.m === 'dict' || g.m === 'order' ? '<span class="gmn">' + (g.i + 1) + ' / ' + n + '</span>' : '') + (g.m === 'lives' ? '<span class="tag">' + GLV[g.lv] + '</span>' : '') + (boss || g.m === 'xato' ? '' : '<span class="gmsc"><b>' + (quick || g.m === 'lives' ? g.ok : g.score) + '</b> ' + gml(quick || g.m === 'lives' ? 'found' : 'pts') + '</span>') + (g.m === 'xato' ? xkCount(g) : gmChainHTML(g)) + '</div>'
     + (boss ? '<div class="gmboss' + (fb && fb.ok ? ' hit' : fb ? ' atk' : '') + '">' + gmBull(GMBC[g.u.lv]) + '<div><b>El Toro ' + g.u.lv + '</b><div class="gmhp" role="img" aria-label="' + Math.max(0, 10 - g.ok) + ' / 10">' + Array.from({ length: 10 }, (_, i) => '<i class="' + (i < 10 - g.ok ? 'on' : '') + '"></i>').join('') + '</div></div></div>' : '')
-    + (g.m === 'dict' ? '<div class="prog"><i id="gm-bar" style="width:' + Math.max(0, g.left / g.max * 100) + '%;transition:width .1s linear"></i></div>' : g.m === 'order' ? '<div class="prog"><i style="width:' + Math.round(g.i / n * 100) + '%"></i></div>' : '');
+    + (g.m === 'xato' ? xkBoard(g) : g.m === 'dict' ? '<div class="prog"><i id="gm-bar" style="width:' + Math.max(0, g.left / g.max * 100) + '%;transition:width .1s linear"></i></div>' : g.m === 'order' ? '<div class="prog"><i style="width:' + Math.round(g.i / n * 100) + '%"></i></div>' : '');
   post = () => {
     const b = $('#gm-next'), i = $('#gm-in');
     if (fb && b) { if (!(i && document.activeElement === i)) b.focus({ preventScroll: true }); const r = b.getBoundingClientRect(), lim = window.innerHeight - 96; if (r.bottom > lim) window.scrollBy({ top: Math.min(r.bottom - lim, 420), behavior: 'auto' }); return; }
@@ -6093,7 +6096,7 @@ function vGames() {
   if (!GMMODES.includes(a)) {
     const u = cuNow(), card = (href, ic, k, foot) => '<a class="deck hub gmcard" href="' + href + '"><span class="gmic">' + ic + '</span><h2>' + gml(k) + '</h2><span class="mut sm">' + gml(k + 'D') + '</span><span class="sm gmft">' + foot + '</span></a>', sn = Object.keys(CUSC).length, m = Object.values(S.pr.sc).filter(x => x.n).length;
     return pSec(gmCrumb('') + '<div class="gh"><div><h1 style="margin-top:0">' + gml('games') + '</h1><p class="mut" style="max-width:65ch">' + gml('lead') + '</p></div>' + gLangSw() + '</div><div class="grid g3 gmgrid">'
-      + duDeck('h2') + card('#games/blitz', gmIcon.blitz, 'blitz', gmBest('blitz.w', 'blitz.v')) + card('#games/lives', gmIcon.lives, 'lives', gmBest('lives')) + card('#games/dict', gmIcon.dict, 'dict', gmBest('dict')) + card('#games/order', gmIcon.order, 'order', gmBest('order')) + card('#scenes', gmIcon.talk, 'talk', m + ' / ' + sn)
+      + duDeck('h2') + card('#games/blitz', gmIcon.blitz, 'blitz', gmBest('blitz.w', 'blitz.v')) + xkCard() + card('#games/lives', gmIcon.lives, 'lives', gmBest('lives')) + card('#games/dict', gmIcon.dict, 'dict', gmBest('dict')) + card('#games/order', gmIcon.order, 'order', gmBest('order')) + card('#scenes', gmIcon.talk, 'talk', m + ' / ' + sn)
       + (u ? card(cuHref(u), gmBull(GMBC[u.lv]), 'boss', esc(u.lv + ' · ' + tri(u.t.slice(1)))) : '') + '</div><p style="margin-top:20px"><a class="btn ghost" href="#yutuqlar">' + gml('allB') + '</a></p>');
   }
   const lv = gmLv(), needV = a === 'lives' || (a === 'blitz' && gms().bm === 'v'), needW = !(a === 'blitz' && needV); if (needV) pEnsure(); if (needW) wEnsure(lv);
@@ -6141,7 +6144,7 @@ Object.assign(A, {
   gmPick: x => { const q = GM && GM.q[GM.i], j = Number(x); if (!q || !q.o || q.k === 'o' || !q.o[j]) return; gmAnswer(!!q.o[j].ok, j); },
   gmOn: x => { const q = GM && GM.q[GM.i], j = Number(x); if (!q || q.k !== 'o' || GM.fb || q.p.includes(j) || !q.a[j]) return; q.p.push(j); render(); },
   gmOff: x => { const q = GM && GM.q[GM.i]; if (!q || q.k !== 'o' || GM.fb) return; q.p.splice(Number(x), 1); render(); },
-  gmOk: () => { const q = GM && GM.q[GM.i]; if (!q || q.k !== 'o' || q.p.length < q.a.length) return; const s = q.p.map(j => q.a[j]).join(' '); gmAnswer(s === q.es, s); },
+  gmOk: () => { const q = GM && GM.q[GM.i]; if (!q || q.k !== 'o' || q.p.length < q.a.length) return; const s = q.p.map(j => q.a[j]).join(' '); gmAnswer(s === q.es || !!(q.any && q.any.includes(s)), s); },
   gmSay: x => { const r = Number(x); gmTalk(r < 1 ? r : 0); const i = $('#gm-in'); if (i && !i.readOnly) i.focus({ preventScroll: true }); },
   gmSkip: () => { const g = GM, q = g && g.q[g.i]; if (!q || q.k !== 'd' || g.fb) return; sayStop(); if (g.m === 'boss' && g.spare.length) { g.q[g.i] = g.spare.shift(); gmShow(); render(); } else { GM = null; render(); toast(tri(GML.noTts)); } },
   gmNext: () => gmNext(),
@@ -6163,8 +6166,165 @@ document.addEventListener('keydown', e => {
   const q = GM.q[GM.i], n = Number(e.key); if (q && q.k !== 'o' && q.o && n >= 1 && n <= q.o.length) { e.preventDefault(); A.gmPick(n - 1); }
   if (q && q.k === 'o' && e.key === 'Backspace' && q.p.length) { e.preventDefault(); A.gmOff(q.p.length - 1); }
 });
-window.addEventListener('hashchange', () => { if (GM && !(GM.m === 'boss' ? route() === 'course' && cuBy(routeArg()) === GM.u : route() === 'games' && routeArg() === GM.m)) { GM = null; clearInterval(GMT); } });
+window.addEventListener('hashchange', () => { if (GM && !(GM.m === 'boss' ? route() === 'course' && cuBy(routeArg()) === GM.u : GM.m === 'xato' ? route() === 'xatolar' : route() === 'games' && routeArg() === GM.m)) { GM = null; clearInterval(GMT); } });
 /* /GM-ENGINE */
+
+/* XK-ENGINE */
+/* ---------- Xatolar kuni (#xatolar): har yakshanba o'quvchining o'z xatolaridan 5 daqiqalik o'yin. Manba: hablify-dev/mistakes
+   Holat S.pr.xk: m (xatolar: { kalit: [necha marta, birinchi kun, oxirgi kun] }), d (oxirgi o'yin kuni), s (boshlangan hafta), ok, n (oxirgi natija), c (jami o'yinlar)
+   Kalit: w|so'z, v|fe'l|zamon|shaxs, g|mavzu|savol, e|mock|savol. O'yin dvigateli GM (games), rejimi 'xato' ---------- */
+const XKN = 12, XKMIN = 5, XKMS = 300000;
+Object.assign(GML, {
+  xato: ['Xatolar kuni', 'День ошибок', 'Mistakes day'], xkTag: ['Har yakshanba', 'Каждое воскресенье', 'Every Sunday'],
+  xkD: ['Hafta davomida adashgan so\'z, fe\'l va qoidalaringizdan 5 daqiqalik o\'yin tuziladi. Har yakshanba yangisi ochiladi.', 'Из слов, глаголов и правил, в которых вы ошиблись за неделю, собирается игра на 5 минут. Новая открывается каждое воскресенье.', 'The words, verbs and rules you missed during the week become a 5-minute game. A new one opens every Sunday.'],
+  xkGo: ['O\'yinni boshlash', 'Начать игру', 'Start the game'], xkOn: ['Davom ettirish', 'Продолжить', 'Continue'],
+  xkHow: ['Har bir ✗ sizning bitta xatongiz. To\'g\'ri javob uni ✓ ga aylantiradi. Yana adashsangiz, savol oxirida qaytadi.', 'Каждый ✗ это одна ваша ошибка. Верный ответ превращает её в ✓. Если ошибётесь снова, вопрос вернётся в конце.', 'Each ✗ is one of your mistakes. A right answer turns it into a ✓. Miss it again and the question returns at the end.'],
+  xkBack: ['Bu savol oxirida yana bir marta chiqadi.', 'Этот вопрос ещё раз появится в конце.', 'This question will come up again at the end.'],
+  xkW: ['so\'z', 'слова', 'words'], xkV: ['fe\'l shakli', 'формы глаголов', 'verb forms'], xkG: ['grammatika', 'грамматика', 'grammar'], xkE: ['mock savoli', 'из пробных экзаменов', 'mock questions'],
+  xkFix: ['tuzatildi', 'исправлено', 'fixed'], xkAll: ['Hamma xatolar tuzatildi!', 'Все ошибки исправлены!', 'Every mistake fixed!'], xkTime: ['5 daqiqa tugadi', '5 минут прошли', 'Your 5 minutes are up'], xkEnd: ['Xatolar kuni tugadi', 'День ошибок завершён', 'Mistakes day complete'],
+  xkL1: ['Tuzatildi', 'Исправлено', 'Fixed'], xkL2: ['Keyingi yakshanba yana so\'raymiz', 'Спросим снова в следующее воскресенье', 'We\'ll ask again next Sunday'],
+  xkNext: ['Keyingi o\'yin', 'Следующая игра', 'Next game'], xkLast: ['Oxirgi natija', 'Последний результат', 'Last result'], xkCol: ['Yig\'ilgan xatolar', 'Собрано ошибок', 'Mistakes collected'],
+  xkWait: ['O\'yin yakshanba kuni ochiladi', 'Игра откроется в воскресенье', 'The game opens on Sunday'], xkFew: ['O\'yin uchun kamida 5 ta xato kerak. Mashq qilishda davom eting, adashgan joylaringiz o\'zi yig\'iladi.', 'Для игры нужно минимум 5 ошибок. Продолжайте заниматься, ошибки соберутся сами.', 'The game needs at least 5 mistakes. Keep practising and they will be collected for you.'],
+  xkDaily: ['Kunlik 10 savol', '10 вопросов дня', 'Daily 10 questions'], home: ['Bosh sahifa', 'На главную', 'Home'], xkErr: ['Savollarni yuklab bo\'lmadi. Internetni tekshiring.', 'Не удалось загрузить вопросы. Проверьте интернет.', 'Couldn\'t load the questions. Check your connection.'], xkText: ['Matnni ko\'rish', 'Показать текст', 'Show the text']
+});
+GMR.xato = [0, ''];
+const xkInfo = n => [n + ' ta xatongiz yig\'ildi. Keling, ularni 5 daqiqada tuzatamiz.', 'Собралось ошибок: ' + n + '. Давайте исправим их за 5 минут.', 'You have ' + n + ' mistakes collected. Let\'s fix them in 5 minutes.'];
+function xkFix(o) {
+  const x = o.xk && typeof o.xk === 'object' && !Array.isArray(o.xk) ? o.xk : {}, D = d => /^\d{4}-\d\d-\d\d$/.test(d) ? d : '', N = v => Math.max(0, Math.min(1e6, Number(v) || 0)), m = {};
+  if (x.m && typeof x.m === 'object') for (const k in x.m) { const y = x.m[k]; if (/^[wvge]\|./.test(k) && Array.isArray(y) && D(y[1]) && D(y[2])) m[k] = [Math.max(1, N(y[0])), y[1], y[2]]; }
+  o.xk = { m, d: D(x.d), s: D(x.s), ok: N(x.ok), n: N(x.n), c: N(x.c) };
+}
+const xks = () => S.pr.xk, xkSun = t => addD(t, -((wday(t) + 1) % 7)); // shu hafta ochilgan (oxirgi) yakshanba
+/* xatoni yozish: mashq, o'yin, lug'at testi, grammatika va mockdan chaqiriladi */
+function xkMiss(k, from) {
+  if (!k) return; const m = xks().m, x = m[k], t = today(); m[k] = [Math.min(99, (x ? x[0] : 0) + 1), x ? x[1] : from || t, t];
+  const a = Object.keys(m); if (a.length > 150) a.sort((p, q) => m[p][2] < m[q][2] ? -1 : 1).slice(0, a.length - 150).forEach(y => { delete m[y]; });
+}
+const xkW = (k, es) => /^w\|/.test(k) ? k : 'w|' + String(es).toLowerCase();
+function xkKey(q) {
+  if (q.k === 'w' || q.k === 'c') return q.key || q.w || ''; if (q.k === 'v') return 'v|' + q.v + '|' + q.t + '|' + q.p; if (q.k === 'e') return xkEok(q.x) ? 'e|' + q.x.m + '|' + q.x.k : '';
+  if (q.k === 'g' && q.c) { const t = gTopic(q.c.id); if (t) { let i = t.p.indexOf(q.c.q); if (i >= 0) return 'g|' + q.c.id + '|p' + i; i = t.test.indexOf(q.c.q); if (i >= 0) return 'g|' + q.c.id + '|t' + i; } }
+  return '';
+}
+/* mockdagi savol o'yinga mosmi: audio, rasm va uzun matnlilar xatolar daftarida qoladi */
+function xkEok(x) { const g = eGet(x); if (!g) { const e = exById(x.m); return !!e && !mReady(e); } return !(g.p.audio || g.p.a || g.p.svg) && String(g.p.t || g.p.text || '').length < 900 && (g.p.k && g.q.o.length === 1 ? g.p.k.o.length : g.q.g ? g.p.qs.length : g.q.o.length) < 6; }
+/* P kunigacha qilingan xatolar; yozuv paydo bo'lguncha qilinganlari daftar, fe'l, grammatika va qiyin so'zlar ro'yxatidan olinadi */
+function xkPool(P) {
+  const m = xks().m, out = [], has = new Set(Object.keys(m)), vt = new Set([...has].filter(k => k[0] === 'v').map(k => k.split('|').slice(1, 3).join('|')));
+  for (const k in m) if (m[k][1] <= P) out.push({ k, n: m[k][0], d: m[k][2] });
+  const old = (k, n, d) => { if (has.has(k) || d > P) return; has.add(k); out.push({ k, n, d }); };
+  prs().e.forEach(x => { if (!x.c && xkEok(x)) old('e|' + x.m + '|' + x.k, 1, x.d); });
+  Object.keys(prs().v).forEach(k => { if (prs().v[k][0] === 0 && !vt.has(k)) old('v|' + k + '|', 1, prs().v[k][1]); });
+  gBank().forEach(b => old('g|' + b.id + '|' + b.key, 1, '')); S.hz.w.forEach(x => old(xkW(x[4], x[0]), x[3], ''));
+  return out.sort((a, b) => b.n - a.n || (a.d < b.d ? 1 : a.d > b.d ? -1 : 0));
+}
+function xkState() {
+  const t = today(), own = mqOwner(), P = own ? t : xkSun(t), L = xkPool(P), done = !own && xks().d >= P, on = xks().s === P && !done;
+  return { P, L, done, on, all: own ? L.length : xkPool(t).length, open: !done && L.length >= (on ? 1 : XKMIN), next: addD(xkSun(t), 7) };
+}
+
+/* ---- kerakli fayllar va savollar ---- */
+const XKIX = {};
+function xkRow(k) { for (const l of WLV) { const R = wRows(l); if (!R) continue; const ix = XKIX[l] || (XKIX[l] = new Map(R.map(r => [wKey(r), r]))); if (ix.has(k)) return [ix.get(k), l]; } return null; }
+function xkWait(L) {
+  let wait = false; const need = (ok, st, go) => { if (ok || st === 'err') return; go(); wait = true; }, me = clamp(S.lvl, 1, 6) - 1, lvs = WLV.map((l, i) => [Math.abs(i - me), l]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  L.forEach(({ k }) => {
+    const a = k.split('|');
+    if (a[0] === 'v') need(H.VERBS, PLOAD.v, pEnsure);
+    if (a[0] === 'g') { const m = gMeta(a[1]); if (m && gReady(m.lv)) need(gTopics(m.lv), GLOAD[m.lv], () => gEnsure(m.lv)); }
+    if (a[0] === 'e') { const e = exById(a[1]); if (e) need(mReady(e), MLOAD[e.id], () => mEnsure(e)); }
+    if (a[0] === 'w' && !xkRow(k)) { const l = lvs.find(x => !wRows(x) && WLOAD[x] !== 'err'); if (l) need(false, WLOAD[l], () => wEnsure(l)); }
+  });
+  return wait;
+}
+const xkBad = () => PLOAD.v === 'err' || [WLOAD, GLOAD, MLOAD].some(o => Object.values(o).includes('err'));
+function xkItem(k, n) {
+  const a = k.split('|'), q = a[0] === 'w' ? xkQw(k, n) : a[0] === 'v' ? xkQv(a[1], Number(a[2]), a[3]) : a[0] === 'g' ? xkQg(a[1], a[2]) : xkQe(a[1], a[2]);
+  if (q) q.xk = k; return q;
+}
+function xkQw(k, n) { // bir so'z har safar boshqacha so'raladi: tarjima, teskari tarjima, gap ichida
+  const f = xkRow(k); if (!f) return null; const [r, l] = f, rows = wRows(l);
+  if (n % 3 === 2 && (l !== 'A1' || clEasy(r))) { const c = clItem(r, l, rows, 'pick'); if (c) return gmClz(c); }
+  const q = gmWord(r, shuffle(rows.filter(x => x[5] !== 6 && !wRude(x))).slice(0, 200), n % 2); return q.o.length > 1 ? q : null;
+}
+function xkQv(inf, t, p) {
+  const v = pVerb(inf); if (!v || !v[7][t]) return null; const ps = prPersons(v, t); if (!ps.length) return null; p = p !== '' && p != null && v[7][t][p] ? Number(p) : rnd(ps);
+  const q = qVerb(v, t, 'pick', p); return { k: 'v', v: inf, tr: tri([v[2], v[3], v[4]]), t, p, es: q.a, o: q.o.map(x => ({ h: x, es: 1, ok: x === q.a })) };
+}
+function xkQg(id, key) {
+  let it = gItem(id, key); if (!it) return null;
+  if (it.k === 'tr' || it.k === 'trn') { const n = it.a[0].split(' ').length; if (n < 3 || n > 11) return null; return Object.assign(gmTiles({ es: it.a[0], tr: it.k === 'trn' ? tri(it.q) : gInstr(it) + ' «' + it.q + '»' }), { any: it.a }); }
+  if (it.k === 'fix') { const w = it.q.split(' '), bad = w[it.w], p = /^([¿¡«"(]*)(.*?)([.,;:!?»")]*)$/.exec(bad); w[it.w] = p[1] + '___' + p[3]; it = { k: 'fill', q: w.join(' '), a: it.a, h: ['«' + p[2] + '» xato', '«' + p[2] + '» здесь неверно', '«' + p[2] + '» is wrong here'], e: it.e }; }
+  return { k: 'g', c: { k: 'g', q: it, id }, o: it.k === 'mc' ? shuffle(it.o.map((_, j) => j)).map(j => ({ g: it.o[j], ok: j === 0 })) : null };
+}
+function xkQe(m, k) {
+  const x = prs().e.find(y => y.m === m && y.k === k); if (!x || !xkEok(x)) return null; const q = qErr(x), g = q && eGet(x); if (!g) return null;
+  const f = y => g.p.k && g.q.o.length === 1 ? optOf(g.p, y) : y; return { k: 'e', x, es: f(q.a), tr: '', o: q.o.map(y => ({ h: f(y), es: 1, ok: y === q.a })) };
+}
+/* 12 tagacha savol: bir turdagilar o'yinni egallab olmasin, joy qolsa to'ldiriladi */
+function xkBuild(L) {
+  const max = { e: 3, g: 5, v: 4, w: 8 }, n = {}, q = [], rest = [], put = x => { const y = xkItem(x.k, Math.floor(Math.random() * 3)); if (y) q.push(y); else if (!xkBad() && x.k[0] !== 'g') delete xks().m[x.k]; return !!y; };
+  for (const x of L) { if (q.length >= XKN) break; const t = x.k[0]; if ((n[t] || 0) >= max[t]) rest.push(x); else if (put(x)) n[t] = (n[t] || 0) + 1; }
+  for (const x of rest) { if (q.length >= XKN) break; put(x); } return shuffle(q);
+}
+
+/* ---- o'yin ---- */
+function xkMark(k, ok) { // natija takrorlash jadvallariga ham yoziladi
+  const a = k.split('|'), t = today(), up = c => Math.min(5, Math.max(1, c + 1)); if (ok) delete xks().m[k]; else xkMiss(k, GM.P);
+  if (a[0] === 'w') { const c = Object.assign({ b: 0, d: '' }, S.cards[k]); if (!ok) { c.b = 0; c.d = t; } else if (!c.d || c.d <= t) { c.b = up(c.b); c.d = addD(t, INT[c.b]); } S.cards[k] = c; if (ok) S.hz.w = S.hz.w.filter(x => xkW(x[4], x[0]) !== k); }
+  if (a[0] === 'v') { const i = a[1] + '|' + a[2], c = prs().v[i] || [0, '']; prs().v[i] = ok ? [c[1] > t ? c[0] : up(c[0]), c[1] > t ? c[1] : addD(t, INT[up(c[0])])] : [0, t]; }
+  if (a[0] === 'g') { const r = gRec(a[1]), e = r.w[a[2]]; if (!ok) r.w[a[2]] = [(Array.isArray(e) ? e[0] : 0) + 1, 1]; else if (Array.isArray(e)) e[1] = 0; }
+  if (a[0] === 'e') { const i = prs().e.findIndex(x => x.m === a[1] && x.k === a[2]), x = prs().e[i]; if (x) { if (!ok) { x.c = 0; x.d = t; } else if (x.c && x.d <= t) { prs().e.splice(i, 1); prs().fx++; } else if (!x.c) { x.c = 1; x.d = addD(t, 2); } } }
+}
+/* cell: 1 birinchi urinishda tuzatildi, 2 yana xato, 3 qaytganda topildi */
+function xkAns(q, ok) {
+  const g = GM, k = q.xk, c = g.cell[k]; if (!c) xkMark(k, ok); g.cell[k] = ok ? c ? 3 : 1 : 2;
+  if (!ok) { const y = xkItem(k, g.i) || Object.assign({}, q, q.p ? { p: [] } : null); g.q.push(y); } saveSoon();
+}
+function xkStart() {
+  const s = xkState(); if (!s.open || xkWait(s.L.slice(0, 40))) return; const q = xkBuild(s.L); if (!q.length) { toast(tri(GML[xkBad() ? 'xkErr' : 'xkFew'])); render(); return; }
+  xks().s = s.P; gmStart('xato', { q, P: s.P, left: XKMS, base: q.slice(), cell: {} }); saveSoon();
+}
+function xkFinish(g, base) {
+  const fix = g.base.filter(q => g.cell[q.xk] === 1).length, n = g.base.length, x = xks(), first = x.d < xkSun(today()); g.fix = fix;
+  Object.assign(x, { d: today(), ok: fix, n, c: x.c + 1 }); addXP(fix * 2 + (first ? 20 : 0), 'xatolar kuni');
+  g.st = gmStat('xato', Object.assign(base, { ok: fix, n, rec: 0, title: tri(GML.xato), head: '🎯 ' + fix + ' / ' + n + ' ' + tri(GML.xkFix), head0: fix + '/' + n, head1: tri(GML.xkFix) }));
+}
+const xkOk = g => g.base.filter(q => g.cell[q.xk] % 2).length, xkCount = g => '<span class="gmcombo"><b>' + xkOk(g) + ' / ' + g.base.length + '</b> ' + gml('xkFix') + '</span>';
+const xkBoard = g => { const d = xkOk(g), now = (g.q[g.i] || {}).xk; return '<div class="xkb" role="img" aria-label="' + d + ' / ' + g.base.length + ' ' + gml('xkFix') + '">' + g.base.map(q => { const c = g.cell[q.xk] || 0; return '<i class="c' + c + (q.xk === now ? ' now' : '') + '">' + (c === 1 || c === 3 ? '✓' : '✗') + '</i>'; }).join('') + '</div>'; };
+function xkMock(q) {
+  const g = eGet(q.x); if (!g) return ''; const tx = g.p.t || g.p.text || '';
+  return '<p class="mut gi">' + esc(g.e.name) + '</p>' + (tx ? tx.length < 420 ? '<div class="text" lang="es">' + esc(tx) + '</div>' : '<details class="prtx"><summary>' + gml('xkText') + '</summary><div class="text" lang="es">' + esc(tx) + '</div></details>' : '') + '<p class="gq" lang="es" style="margin-top:14px">' + esc(g.q.q) + '</p>';
+}
+function xkDone() {
+  const g = GM, n = g.base.length, L = c => g.base.filter(q => (g.cell[q.xk] === 1) === c), ul = (l, h) => l.length ? '<h2>' + gml(h) + ': ' + l.length + '</h2><ul class="cumiss">' + l.map(q => '<li>' + gmLine(q) + '</li>').join('') + '</ul>' : '';
+  return '<section class="wrap band gsess gmp" lang="' + S.glang + '"><div class="card gcard gmend">' + (hzOn() ? '<div class="xk-art">' + hzArt(HL, g.fix * 2 >= n ? 'bayram' : 'salom', { bust: true }) + '</div>' : '') + '<h1>' + gml(g.fix === n ? 'xkAll' : g.late ? 'xkTime' : 'xkEnd') + '</h1>'
+    + gmStatHTML(g.st, '<div class="score">' + g.fix + ' / ' + n + '</div><p class="mut" style="margin:4px 0 0">' + gml('xkFix') + '</p>') + '<div class="row gmnav"><a class="btn" href="#home">' + gml('home') + '</a><button class="btn ghost" data-a="gmExit">' + gml('xato') + '</button></div></div>' + ul(L(false), 'xkL2') + ul(L(true), 'xkL1') + '</section>';
+}
+
+/* ---- sahifa va kartalar ---- */
+const xkDay = d => S.glang === 'uz' ? fmtD(d) + ', yakshanba' : parse(d).getDate() + ' ' + GMMON[gli()][parse(d).getMonth()];
+function vXato() {
+  if (GM && GM.m === 'xato') return gmView();
+  const s = xkState(), x = xks(), c = {}; s.L.forEach(y => { c[y.k[0]] = (c[y.k[0]] || 0) + 1; }); let b;
+  if (s.open) {
+    const wait = xkWait(s.L.slice(0, 40));
+    b = '<div class="xk-go">' + hzCoach(HL, 'salom', esc(tri(xkInfo(s.L.length)))) + '<p class="row xk-k">' + [['w', 'xkW'], ['v', 'xkV'], ['g', 'xkG'], ['e', 'xkE']].filter(y => c[y[0]]).map(y => '<span class="tag">' + gml(y[1]) + ': ' + c[y[0]] + '</span>').join('') + '</p><p>' + gml('xkHow') + '</p>'
+      + (wait ? gmBox(false) : '<button class="btn gold prgo" data-a="xkGo">' + gml(s.on ? 'xkOn' : 'xkGo') + '</button>') + '</div>';
+  } else {
+    const few = s.all < XKMIN, n = Math.min(s.all, XKMIN);
+    b = '<div class="card xk-w">' + (x.c && x.n ? '<p class="xk-r"><span>' + gml('xkLast') + '</span><b>' + x.ok + ' / ' + x.n + ' ' + gml('xkFix') + '</b></p>' : '') + '<p class="xk-r"><span>' + gml('xkCol') + '</span><b>' + s.all + '</b></p><p class="xk-r"><span>' + gml('xkNext') + '</span><b>' + esc(xkDay(s.next)) + '</b></p>'
+      + (few ? '<div class="bar g" style="margin:12px 0"><i style="width:' + n / XKMIN * 100 + '%"></i></div><p class="mut">' + gml('xkFew') + '</p>' : '') + '<a class="btn" href="#daily">' + gml('xkDaily') + '</a></div>';
+  }
+  return pSec(gmCrumb(gml('xato')) + '<div class="gh"><div><span class="tag gold">' + gml('xkTag') + '</span><h1 style="margin-top:10px">' + gml('xato') + '</h1><p class="mut" style="max-width:65ch">' + gml('xkD') + '</p></div>' + gLangSw() + '</div>' + b);
+}
+const xkFoot = s => s.open ? s.L.length + ' ta xato kutmoqda' : s.all < XKMIN ? s.all + ' / ' + XKMIN + ' xato yig\'ildi' : 'Keyingi o\'yin: ' + xkDay(s.next);
+const xkHome = gmUz(() => { const s = xkState(); return s.open ? '<section class="wrap xk-hs"><a class="xk-h" href="#xatolar">' + (hzOn() ? hzArt(HL, 'salom', { bust: true }) : '') + '<span><b>Xatolar kuni</b><span>' + s.L.length + ' ta xatongizdan 5 daqiqalik o\'yin tayyor</span></span><i class="btn sm gold">' + (s.on ? 'Davom ettirish' : 'O\'ynash') + '</i></a></section>' : ''; });
+const xkHub = gmUz(() => '<a class="deck hub" href="#xatolar"><span class="tag gold">' + gml('xkTag') + '</span><h3>' + gml('xato') + '</h3><span class="mut sm">' + gml('xkD') + '</span><span class="sm">' + esc(xkFoot(xkState())) + '</span></a>');
+const xkCard = () => '<a class="deck hub gmcard" href="#xatolar"><span class="gmic">' + XKI + '</span><h2>' + gml('xato') + '</h2><span class="mut sm">' + gml('xkD') + '</span><span class="sm gmft">' + (S.glang === 'uz' ? esc(xkFoot(xkState())) : gml('xkTag')) + '</span></a>';
+const XKI = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5l6 6M10 5l-6 6M12 16l3 3 6-7"/></svg>';
+Object.assign(A, { xkGo: () => xkStart() });
+/* /XK-ENGINE */
 
 /* HK-ENGINE */
 /* ---------- Davomli hikoya (#hikoya): Lola va Abdullajon Ispaniyada. Kuniga bitta qism. Manba: hablify-dev/story
@@ -6929,7 +7089,7 @@ function vtInit() {
 
 /* ---------- Egasi uchun sahifa ---------- */
 let VT = { days: 0, st: '', n: null, all: 0, docs: null, day: 0, cut: false };
-const VTLIM = 3000, VTSEC = { salom: 'Kirish sahifasi', home: 'Bosh sahifa', learn: 'O\'rganish', grammar: 'Grammatika', reading: 'O\'qish', listening: 'Tinglash', writing: 'Yozish', speaking: 'Gapirish', vocab: 'Lug\'at', dict: 'Lug\'at qidiruvi', plan: 'Reja', mock: 'Mocklar', tracker: 'Treker', board: 'Natijam', app: 'Ilova va progress', verbs: 'Fe\'l mashqi', cloze: 'Gapda so\'z', errors: 'Xatolar daftari', daily: 'Kunlik savollar', audio: 'Audio darslar', course: 'Kurs yo\'li', scenes: 'Vaziyatlar', imtihon: 'Imtihon', tariflar: 'Tariflar', repetitor: 'AI-repetitor', qiziqish: 'Qiziqish darslari', hikoya: 'Hikoya', games: 'O\'yinlar', yutuqlar: 'Yutuqlar' };
+const VTLIM = 3000, VTSEC = { salom: 'Kirish sahifasi', home: 'Bosh sahifa', learn: 'O\'rganish', grammar: 'Grammatika', reading: 'O\'qish', listening: 'Tinglash', writing: 'Yozish', speaking: 'Gapirish', vocab: 'Lug\'at', dict: 'Lug\'at qidiruvi', plan: 'Reja', mock: 'Mocklar', tracker: 'Treker', board: 'Natijam', app: 'Ilova va progress', verbs: 'Fe\'l mashqi', cloze: 'Gapda so\'z', errors: 'Xatolar daftari', daily: 'Kunlik savollar', audio: 'Audio darslar', course: 'Kurs yo\'li', scenes: 'Vaziyatlar', imtihon: 'Imtihon', tariflar: 'Tariflar', repetitor: 'AI-repetitor', qiziqish: 'Qiziqish darslari', xatolar: 'Xatolar kuni', hikoya: 'Hikoya', games: 'O\'yinlar', yutuqlar: 'Yutuqlar' };
 const VTTZ = { 'Asia/Tashkent': 'O\'zbekiston', 'Asia/Samarkand': 'O\'zbekiston', 'Europe/Madrid': 'Ispaniya', 'Atlantic/Canary': 'Ispaniya', 'Africa/Ceuta': 'Ispaniya', 'Europe/Moscow': 'Rossiya', 'Europe/Samara': 'Rossiya', 'Asia/Yekaterinburg': 'Rossiya', 'Asia/Novosibirsk': 'Rossiya', 'Asia/Omsk': 'Rossiya', 'Asia/Krasnoyarsk': 'Rossiya', 'Asia/Irkutsk': 'Rossiya', 'Asia/Vladivostok': 'Rossiya', 'Asia/Almaty': 'Qozog\'iston', 'Asia/Qyzylorda': 'Qozog\'iston', 'Asia/Aqtobe': 'Qozog\'iston', 'Asia/Aqtau': 'Qozog\'iston', 'Asia/Bishkek': 'Qirg\'iziston', 'Asia/Dushanbe': 'Tojikiston', 'Asia/Ashgabat': 'Turkmaniston', 'Europe/Istanbul': 'Turkiya', 'Asia/Istanbul': 'Turkiya', 'Asia/Seoul': 'Janubiy Koreya', 'Asia/Dubai': 'BAA', 'Asia/Riyadh': 'Saudiya Arabistoni', 'Europe/Berlin': 'Germaniya', 'Europe/London': 'Buyuk Britaniya', 'Europe/Paris': 'Fransiya', 'Europe/Rome': 'Italiya', 'Europe/Warsaw': 'Polsha', 'Europe/Kiev': 'Ukraina', 'Europe/Kyiv': 'Ukraina', 'Asia/Tokyo': 'Yaponiya', 'Asia/Baku': 'Ozarbayjon', 'America/New_York': 'AQSH', 'America/Chicago': 'AQSH', 'America/Denver': 'AQSH', 'America/Los_Angeles': 'AQSH' };
 const vtPlace = z => VTTZ[z] || (z ? z.split('/').pop().replace(/_/g, ' ') : 'Noma\'lum'), vtFrm = s => s === 'telegram' || /(^|\.)(t\.me|telegram\.org)$/.test(s) ? 'Telegram' : s || 'To\'g\'ridan-to\'g\'ri yoki noma\'lum';
 async function vtLoadAll(days) {
@@ -8130,8 +8290,8 @@ const MI = {
   acc: mI('<path d="M7 18a4.500 4.500 0 0 1-.5-9A6 6 0 0 1 18 10a4 4 0 0 1-.5 8z"/>'), list: mI('<path d="M9 6h11M9 12h11M9 18h11M4.500 6h.1M4.500 12h.1M4.500 18h.1"/>'), code: mI('<path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/>'), chart: mI('<path d="M5 20v-7M12 20V5M19 20v-10"/>'), info: mI('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.500v.1"/>')
 };
 const MTABS = [['home', 'Dars', MI.dars], ['mashq', 'Mashq', MI.mashq], ['vocab', 'So\'zlar', MI.soz], ['mock', 'Imtihon', MI.mock], ['profil', 'Profil', MI.profil]];
-const MPAR = { learn: 'mashq', grammar: 'mashq', reading: 'mashq', listening: 'mashq', writing: 'mashq', speaking: 'mashq', verbs: 'mashq', cloze: 'mashq', errors: 'mashq', daily: 'home', audio: 'mashq', course: 'home', scenes: 'mashq', qiziqish: 'mashq', hikoya: 'home', games: 'mashq', bellashuv: 'mashq', repetitor: 'mashq', dict: 'vocab', imtihon: 'mock' };
-const MTT = { grammar: 'Grammatika', listening: 'Tinglash', reading: 'O\'qish', writing: 'Yozish', speaking: 'Gapirish', plan: 'Rejam', tracker: 'Vazifalar', board: 'Natijalarim', qiziqish: 'Qiziqish darslari', hikoya: 'Hikoya', games: 'O\'yinlar', bellashuv: 'Bellashuv', dict: 'Lug\'at', imtihon: 'Imtihon' };
+const MPAR = { learn: 'mashq', grammar: 'mashq', reading: 'mashq', listening: 'mashq', writing: 'mashq', speaking: 'mashq', verbs: 'mashq', cloze: 'mashq', errors: 'mashq', daily: 'home', audio: 'mashq', course: 'home', scenes: 'mashq', qiziqish: 'mashq', xatolar: 'mashq', hikoya: 'home', games: 'mashq', bellashuv: 'mashq', repetitor: 'mashq', dict: 'vocab', imtihon: 'mock' };
+const MTT = { grammar: 'Grammatika', listening: 'Tinglash', reading: 'O\'qish', writing: 'Yozish', speaking: 'Gapirish', plan: 'Rejam', tracker: 'Vazifalar', board: 'Natijalarim', qiziqish: 'Qiziqish darslari', xatolar: 'Xatolar kuni', hikoya: 'Hikoya', games: 'O\'yinlar', bellashuv: 'Bellashuv', dict: 'Lug\'at', imtihon: 'Imtihon' };
 const mBuzz = k => { if (MN) MN.buzz(k || 'tap'); };
 const mSess = () => !!(S.run || VS || GM || GS || QZ || duIn() || (SC && !SC.done && route() === 'scenes') || (HF && route() === 'audio') || fsOn());
 const mTab = () => MTABS.some(t => t[0] === route()) && !routeArg();
@@ -8199,7 +8359,7 @@ function mHome() {
       + (hzOn() && !lock ? '<div class="m-pal ' + (MZ[(z + 78) % 8] + MZ[(z + 77) % 8] + MZ[(z + 79) % 8] > 0 ? 'lt' : 'rt') + '">' + hzArt(ui % 2 ? HL : HA, cuDone(u) ? 'bayram' : 'salom') + '</div>' : '') + '</div></section>';
   }).join('');
   post = (p => () => { if (p) p(); if (!mHome.at) { mHome.at = 1; const e = $('#m-now .m-nd.cur'); if (e && e.getBoundingClientRect().top > innerHeight - 190) e.scrollIntoView({ block: 'center' }); } })(post);
-  return '<div class="m-home">' + lvCard() + hero + xrLine() + path + '</div>';
+  return '<div class="m-home">' + lvCard() + hero + xkHome() + xrLine() + path + '</div>';
 }
 function mAct(u, x) {
   if (x.k === 'w') return '<button class="btn big" data-a="mWords" data-x="' + u.id + '|cards">Kartalar</button><button class="btn ghost big" data-a="mWords" data-x="' + u.id + '|quiz">Test</button>';
@@ -8215,7 +8375,7 @@ function mMashq() {
   const row = (h, ic, t, s, b) => '<a class="m-row" href="#' + h + '"><span class="m-ic">' + ic + '</span><span><b>' + t + '</b><small>' + s + '</small></span>' + (b ? '<em>' + b + '</em>' : MI.go) + '</a>';
   const er = prDue().length, dq = S.pr.dq.d === today();
   return '<div class="m-pg"><h2>Ko\'nikmalar</h2><div class="m-tiles">' + sk.map(([h, t, i, c, n]) => '<a class="m-tile ' + c + '" href="#' + h + '">' + i + '<b>' + t + '</b><small>' + (n ? n[0] + ' / ' + n[1] : 'Zamon va shaxslar') + '</small>' + (n ? '<span class="m-pb"><i style="width:' + Math.round(n[0] / n[1] * 100) + '%"></i></span>' : '') + '</a>').join('') + '</div>'
-    + '<h2>O\'yinlar</h2><div class="m-hs">' + gm.map(([h, k, i]) => '<a class="m-game" href="#' + h + '"><span>' + i + '</span><b>' + gmUz(() => gml(k))() + '</b></a>').join('') + '</div><div class="m-list">' + row('bellashuv', gmIcon.talk, 'Do\'st bilan bellashuv', '5 savolni yeching, do\'stingizni chaqiring', 'Yangi') + '</div>'
+    + '<h2>O\'yinlar</h2><div class="m-hs">' + gm.map(([h, k, i]) => '<a class="m-game" href="#' + h + '"><span>' + i + '</span><b>' + gmUz(() => gml(k))() + '</b></a>').join('') + '</div><div class="m-list">' + row('xatolar', XKI, 'Xatolar kuni', gmUz(() => esc(xkFoot(xkState())))()) + row('bellashuv', gmIcon.talk, 'Do\'st bilan bellashuv', '5 savolni yeching, do\'stingizni chaqiring', 'Yangi') + '</div>'
     + '<h2>Suhbat va takrorlash</h2><div class="m-list">' + row('qiziqish', MI.star, 'Qiziqish darslari', 'Futbol, musiqa va sayohat, 5 daqiqadan', qdAll.some(x => S.pr.qd[x[0]]) ? '' : 'Yangi') + row('hikoya', MI.r, 'Davomli hikoya', 'Lola va Abdullajon Ispaniyada') + row('scenes', MI.c, 'Vaziyatlar', 'Qahvaxona, shifokor, ish suhbati')
     + row('repetitor', MI.ai, 'AI-repetitor', 'Savol bering, xatoni tushuntiradi') + row('audio', MI.play, 'Qo\'lsiz audio dars', 'Yo\'lda eshiting va takrorlang')
     + row('daily', MI.ten, 'Kunlik 10 savol', dq ? 'Bugun: ' + S.pr.dq.ok + ' / ' + S.pr.dq.n : '5 daqiqa', dq ? '' : 'Yangi') + row('cloze', MI.cloze, 'Gapda so\'z', 'Bo\'sh joyni to\'ldiring') + row('errors', MI.err, 'Xatolarim', S.pr.e.length ? S.pr.e.length + ' ta savol saqlangan' : 'Hozircha xato yo\'q', er || '') + '</div></div>';

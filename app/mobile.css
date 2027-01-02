@@ -89,3 +89,6 @@
 /* hk */
 .m-home .hk-hs{padding:0 0 14px}.m-home .hk-h{grid-template-columns:104px minmax(0,1fr)}.m-home .hk-hp{height:auto;min-height:96px}.m-home .hk-hp .hz-c{width:62px;height:62px}.m-home .hk-hp{gap:0}.m-home .hk-hp .hz-c+.hz-c{margin-left:-14px}.m-home .hk-ht{padding:12px 14px;gap:3px;justify-content:center}.m-home .hk-ht b{font-size:18px}.m-home .hk-ht>span,.m-home .hk-ht i{display:none}
 /* /hk */
+/* xk */
+.m-home .xk-hs{padding:0 0 14px}
+/* /xk */
