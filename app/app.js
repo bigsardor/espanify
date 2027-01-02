@@ -288,9 +288,13 @@ function weights() {
 }
 const DAYPLAN = [['v', 'g', 'l'], ['v', 'r', 'w'], ['v', 'g', 's'], ['v', 'l', 'r'], ['v', 'g', 'w'], ['m'], ['rev']];
 function dayBlocks(i) {
-  const q = mqSt(), p = DAYPLAN[i][0] === 'm' && (!S.lvl || !q.ok && (q.who === 'guest' || i === wday(today()))) ? ['v', 'g', 'l'] : DAYPLAN[i], w = weights(); // A0 da mock hali erta; mock chegarasi tugagan bo'lsa ham oddiy dars
+  const q = mqSt(), p = DAYPLAN[i][0] === 'm' && (!S.lvl || !q.ok && (q.who === 'guest' || i === wday(today()))) ? ['v', 'g', 'l'] : DAYPLAN[i]; // A0 da mock hali erta; mock chegarasi tugagan bo'lsa ham oddiy dars
   if (p[0] === 'm') return [['m', S.daily]];
   if (p[0] === 'rev') return [['v', round5(S.daily * 0.6)], ['x', round5(S.daily * 0.4)]];
+  return blkMin(p);
+}
+function blkMin(p) { // kunlik vaqtni ko'nikmalarga bo'ladi
+  const w = weights(); w.x = 20;
   const extra = S.worry === 'speak' && !p.includes('s') ? 5 : 0;
   const sum = p.reduce((a, k) => a + w[k], 0);
   const b = p.map(k => [k, round5((S.daily - extra) * w[k] / sum)]);
@@ -319,9 +323,9 @@ function taskLabel(k, n) {
 function genToday() {
   const t = today(); if (!S.placed || S.gs) return; if (S.gen[t]) lkTasks(t); if (S.gen[t]) return;
   const n = S.start ? diffD(S.start, t) : 0;
-  const plain = k => taskLabel(k, n), bl = dayBlocks(wday(t));
+  const bl = xrBlocks(t) || dayBlocks(wday(t)), xm = bl[0][2], plain = k => xm && k === 'm' ? [xrMT(xm), 'mock'] : taskLabel(k, n);
   for (const x of cuLesson(bl, plain) || bl.map(([k, min]) => ({ c: k, min, t: plain(k)[0], link: plain(k)[1] })))
-    S.tasks.push({ id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: x.t, c: x.c, min: x.min, d: t, done: false, auto: 1, link: x.link });
+    S.tasks.push({ id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: x.t, c: x.c, min: x.min, d: t, done: false, auto: 1, link: x.link, ...(xm && x.c === 'm' ? { mp: xm.p } : {}) });
   S.gen[t] = 1;
   for (const k of Object.keys(S.gen)) if (diffD(k, t) > 60) delete S.gen[k];
   save();
@@ -752,8 +756,8 @@ function vPlan() {
   return '<section class="wrap band"><span class="tag red">' + esc(GOALS[S.goal]) + '</span><h1 style="margin-top:10px">' + LV[S.lvl] + ' → ' + LV[S.target] + ': ' + (a.weeks ? '≈ ' + a.weeks + ' hafta' : 'maqsadga yetgansiz') + '</h1>'
     + (S.target > S.lvl + 1 ? '<p><b>Birinchi bosqich: ' + LV[S.lvl + 1] + ', ≈ ' + analysis(S.lvl, S.lvl + 1, S.daily).weeks + ' hafta.</b></p>' : '')
     + '<p class="mut" style="max-width:70ch">Taxminan ' + a.hrs + ' soat mashg\'ulot kerak (CEFR bo\'yicha o\'rtacha o\'quv soatlari asosida). Kuniga ' + S.daily + ' daqiqa — haftasiga ' + String(Math.round(S.daily * 7 / 60 * 10) / 10).replace('.', ',') + ' soat.'
-    + (a.need != null ? (a.approx ? ' Tanlangan muddatgacha taxminan ' : ' Imtihongacha ') + a.days + ' kun: kuniga <b>' + a.need + ' daqiqa</b> kerak' + (a.need > S.daily ? ', ya\'ni hozirgi vaqtingiz yetmaydi.' : ' — reja bunga sig\'adi.') : (pd.date && a.days != null && a.days <= 0 ? (pd.approx ? ' Tanlangan muddat' : ' Imtihon sanasi') + ' o\'tib ketgan — yangilang.' : '')) + '</p>'
-    + '<div class="grid g2" style="margin-top:18px"><div class="card"><h2>Tahlil</h2>' + Object.keys(SK).map(k => skillRow(SK[k], S.sk[k])).join('')
+    + (xrOn() ? '' : a.need != null ? (a.approx ? ' Tanlangan muddatgacha taxminan ' : ' Imtihongacha ') + a.days + ' kun: kuniga <b>' + a.need + ' daqiqa</b> kerak' + (a.need > S.daily ? ', ya\'ni hozirgi vaqtingiz yetmaydi.' : ' — reja bunga sig\'adi.') : (pd.date && a.days != null && a.days <= 0 ? (pd.approx ? ' Tanlangan muddat' : ' Imtihon sanasi') + ' o\'tib ketgan — yangilang.' : '')) + '</p>'
+    + xrCard() + '<div class="grid g2" style="margin-top:18px"><div class="card"><h2>Tahlil</h2>' + Object.keys(SK).map(k => skillRow(SK[k], S.sk[k])).join('')
     + '<h3 style="margin-top:14px">Ustida ishlash kerak</h3><ul>' + (selfWeak ? '<li><b>' + SK[selfWeak] + '</b>' + (S.sk[selfWeak] != null ? ' — ' + S.sk[selfWeak] + '%' : '') + ': o\'zingiz eng qiyin deb belgilagansiz, jadvalda unga qo\'shimcha vaqt ajratildi.</li>' : '')
     + (weak.length ? weak.map(k => '<li><b>' + SK[k] + '</b> — ' + S.sk[k] + '%: rejada bu ko\'nikmaga ko\'proq vaqt ajratildi.</li>').join('') : selfWeak || !known.length ? '' : '<li>O\'lchangan ko\'nikmalar yaxshi darajada. Mustahkamlashda davom eting.</li>')
     + (WORRY[S.worry] ? '<li><b>' + WORRY[S.worry][0] + '</b> — rejada: ' + WORRY[S.worry][2].charAt(0).toLowerCase() + WORRY[S.worry][2].slice(1) + '.</li>' : '')
@@ -768,7 +772,7 @@ function vPlan() {
     + '<div class="row"><button class="btn" type="submit">Saqlash</button><button class="btn ghost" type="button" data-a="retest">Savolnoma va testni qayta topshirish</button></div></form></div></div></section>'
     + '<section class="wrap" style="padding-bottom:22px">' + rmCard() + '</section><section class="wrap" style="padding-bottom:22px">' + hzCard() + '</section>'
     + '<section class="wrap" style="padding-bottom:10px"><h2>Haftalik jadval</h2><p class="mut">Har kungi dars shu jadvaldan tuziladi, mavzusi kurs yo\'lidagi bo\'limdan olinadi. Bugun — ' + WDL[td] + '.</p><div class="week">'
-    + WDL.map((n, i) => '<div class="d"' + (i === td ? ' style="outline:3px solid var(--gold)"' : '') + '><b>' + n + '</b>' + dayBlocks(i).map(([k, m]) => '<div>' + (k === 'm' ? 'Mock imtihon' : k === 'x' ? 'Xatolar ustida ishlash' : CATS[k]) + ' · ' + m + ' daq</div>').join('') + '</div>').join('') + '</div></section>'
+    + WDL.map((n, i) => '<div class="d"' + (i === td ? ' style="outline:3px solid var(--gold)"' : '') + '><b>' + n + '</b>' + xrDay(i).map(([k, m]) => '<div>' + (k === 'm' ? 'Mock imtihon' : k === 'x' ? 'Xatolar ustida ishlash' : CATS[k]) + ' · ' + m + ' daq</div>').join('') + '</div>').join('') + '</div></section>'
     + '<section class="wrap band"><h2>Grammatika yo\'l xaritasi</h2><div class="road">' + roadH + '</div></section>';
 }
 
@@ -1047,7 +1051,7 @@ function nextSection() {
   const r = S.run, e = exById(r.ex);
   r.si++; r.stage = 'q'; r.rub = {}; r.ai = null;
   if (r.si >= e.secs.length) { finishRun(); return; }
-  r.left = e.secs[r.si].min * 60; save(); render(); window.scrollTo(0, 0);
+  r.left = e.secs[r.si].min * 60; save(); xrHalf(); render(); window.scrollTo(0, 0);
 }
 function vGrade() {
   const r = S.run, e = exById(r.ex), s = e.secs[r.si];
@@ -1951,8 +1955,8 @@ document.addEventListener('submit', e => {
     const goal = $('#p-goal').value, target = Number($('#p-target').value), daily = clamp(Math.round((Number($('#p-daily').value) || 30) / 5) * 5, 10, 180), exam = $('#p-exam').value || '';
     const changed = goal !== S.goal || daily !== S.daily || target !== S.target;
     Object.assign(S, { goal: GOALS[goal] ? goal : S.goal, target: clamp(target, 1, 6), daily });
-    if (exam !== planDate().date) { S.exam = exam; S.examApprox = ''; }
-    if (changed) { delete S.gen[today()]; S.tasks = S.tasks.filter(x => !(x.auto && x.d === today() && !x.done && !x.xpd)); }
+    const moved = exam !== planDate().date; if (moved) { S.exam = exam; S.examApprox = ''; }
+    if (changed || moved) xrRedo();
     save(); render(); toast('Reja yangilandi');
   } else if (f.id === 'f-task') {
     const title = $('#t-title').value.trim(); if (!title) return;
@@ -4715,7 +4719,7 @@ function tdHome() {
   const cs = u ? cuSteps(u) : [], k = cs.filter(x => x.done).length, own = S.tasks.filter(x => x.d === today());
   return '<div class="card" id="today"><div class="tdhead"><h2>Bugungi dars</h2><span class="mut sm">' + n + ' / ' + st.length + ' qadam</span></div>'
     + (u ? '<a class="tdcu" href="' + cuHref(u) + '"><span class="sm">Kurs yo\'li · ' + u.lv + ', ' + u.n + '-bo\'lim · ' + k + ' / ' + cs.length + '</span><b lang="es">' + esc(u.t[0]) + '</b><span class="bar g"><i style="width:' + Math.round(k / cs.length * 100) + '%"></i></span></a>' : '')
-    + own.map(x => taskRow(x, true)).join('')
+    + xrLine() + own.map(x => taskRow(x, true)).join('')
     + '<div class="task' + (dq.done ? ' done' : '') + '"><span class="chk" aria-hidden="true">' + I.check + '</span><div><div class="tt">Kunlik 10 savol</div><div class="mut sm">' + (dq.done ? 'Natija: ' + S.pr.dq.ok + ' / ' + S.pr.dq.n : 'So\'z, fe\'l va eski xatolar · 5 daqiqa') + '</div></div>' + '<div class="row">' + (dq.done ? '' : '<a class="btn sm ghost" href="#daily">Boshlash</a>') + '</div>' + '</div>' + (S.rt ? '' : '<a class="sm tdrm" href="#plan">Har kuni eslatib turaylikmi? Vaqtni tanlang</a>') + '</div>';
 }
 /* boss savollari: 5 ta qoida (qisqalari oldin), 9 tagacha so'z; jang games/engine.js da */
@@ -4898,7 +4902,7 @@ window.addEventListener('hashchange', () => { if (SC && (route() !== 'scenes' ||
 /* ---------- Multilevel imtihoni haqida: sana, to'lov, ball ----------
    Yangi sessiya e'lon qilinsa XM ni yangilang va har bir faktni rasmiy manbadan tekshiring (chk = tekshirilgan kun). */
 const XM = {
-  chk: '2026-12-27', regA: '2026-12-22', regB: '2027-03-24', pay: '2027-03-25', a: '2027-04-10', b: '2027-04-30', fee: 594000,
+  chk: '2027-01-02', regA: '2026-12-22', regB: '2027-03-24', pay: '2027-03-25', a: '2027-04-10', b: '2027-04-30', fee: 594000,
   post: 'https://t.me/BaholashUz/12555', law: 'https://lex.uz/docs/-5863626', law411: 'https://lex.uz/docs/-8362485', apply: 'https://my.gov.uz/uz/service/559', ch: 'https://t.me/BaholashUz'
 };
 const xmRange = (a, b) => parse(a).getMonth() === parse(b).getMonth() ? parse(a).getDate() + '–' + fmtD(b) : fmtD(a) + ' – ' + fmtD(b);
@@ -4947,9 +4951,121 @@ function vExam() {
 }
 Object.assign(A, {
   // aniq kun hali noma'lum: sessiyaning birinchi kuni taxminiy muddat bo'ladi
-  xmSet: () => { S.exam = ''; S.examApprox = XM.a; save(); render(); toast('Rejaga qo\'shildi: ' + fmtD(XM.a) + '. Aniq kun chiqqach, Reja sahifasida almashtiring.'); }
+  xmSet: () => { S.exam = ''; S.examApprox = XM.a; xrRedo(); save(); render(); toast('Rejaga qo\'shildi: ' + fmtD(XM.a) + '. Vazifa va mocklar shu kungacha taqsimlandi.'); }
 });
 /* /XM-ENGINE */
+
+/* XR-ENGINE */
+/* ---------- Imtihon rejasi: Multilevel sanasigacha kunlik vazifa va mocklar o'zi taqsimlanadi ----------
+   Mocklar imtihondan ORQAGA sanab qo'yiladi (XRW), shuning uchun jadval har kuni siljimaydi. Saqlanadigan yangi holat yo'q:
+   hammasi sana, S.mocks va S.run dan hisoblanadi. Sana XM dan (exam/engine.js) keladi. */
+const XRW = [0, 2, 4, 7, 11]; // oxirgi mock shanbasidan necha hafta oldin
+const XRP = [
+  ['Poydevor', 'kurs bo\'limlari: lug\'at, grammatika va hamma ko\'nikmalar', DAYPLAN],
+  ['Ko\'nikma', 'o\'qish, tinglash, yozish va gapirishga ko\'proq vaqt', [['v', 'g', 'l'], ['v', 'r', 'w'], ['v', 'g', 's'], ['v', 'l', 'w'], ['v', 'r', 's'], ['m'], ['rev']]],
+  ['Imtihon oldi', 'har kuni ikki ko\'nikma, mocklar va xatolar ustida ishlash', [['v', 'l', 'w'], ['v', 'r', 's'], ['v', 'g', 'l'], ['v', 'w', 's'], ['v', 'r', 'l'], ['m'], ['rev']]]
+];
+const xrSes = () => today() <= XM.b; // joriy sessiya hali o'tmagan
+function xrOn() { // { d: sana, n: qolgan kun, approx, win: imtihonlar ketyapti, aniq kun noma'lum }
+  if (S.goal !== 'multilevel' || !S.placed || S.gs) return null;
+  const p = planDate(), t = today(); if (!p.date) return null;
+  if (p.approx && p.date === XM.a && t >= XM.a && t <= XM.b) return { d: XM.b, n: diffD(t, XM.b), approx: true, win: true };
+  return p.date < t ? null : { d: p.date, n: diffD(t, p.date), approx: p.approx, win: false };
+}
+const xrPh = n => n <= 21 ? 2 : n <= 63 ? 1 : 0;
+const xrFull = () => H.MOCKS.filter(e => e.full), xrLeft = () => xrFull().filter(e => !S.mocks.some(m => m.ex === e.id));
+const xrRun = () => S.run && (xrFull().find(e => e.id === S.run.ex) || null);
+/* mock hafta oxirlari: [{ d: shanba, e: mock }]. O'tkazib yuborilgani eng yaqin bo'sh shanbaga ko'chadi */
+function xrSlots(x = xrOn()) {
+  if (!x || x.win || !S.lvl) return [];
+  const t = today(), sun = wday(t) === 6, from = sun ? addD(t, -1) : t; // yakshanba: kechagi mockni bugun ham boshlash mumkin
+  let last = addD(x.d, -5); last = addD(last, -((wday(last) + 2) % 7)); // imtihondan kamida 5 kun oldingi shanba
+  const run = xrRun(), left = xrLeft().filter(e => e !== run), plan = (S.lvl < 2 ? XRW.slice(0, 3) : XRW).map(w => addD(last, -7 * w));
+  const used = d => S.mocks.some(m => xrFull().some(e => e.id === m.ex) && m.at >= d && m.at <= addD(d, 1)) || (run && d >= from && d <= t); // shu hafta oxirida mock bo'lgan
+  const out = plan.filter(d => d >= from && !used(d)).sort(), began = S.start || t;
+  let miss = plan.filter(d => d < from && d >= began && diffD(d, t) <= 21 && !used(d)).length;
+  for (let d = addD(from, (5 - wday(from) + 7) % 7); miss > 0 && out.length < left.length && d <= last; d = addD(d, 7)) if (!out.includes(d) && !used(d)) { out.push(d); miss--; }
+  out.sort(); const a = out.slice(-left.length || out.length); return left.length ? a.map((d, i) => ({ d, e: left[i], fin: d === last })) : [];
+}
+const xrMin = (e, a, b) => e.secs.slice(a, b).reduce((n, s) => n + s.min, 0);
+const xrOne = s => s.fin || S.daily >= 120; // bir kunda to'liq: oxirgi mock haqiqiy imtihondek
+/* shu kunga tushadigan mock: { e, p: 0 to'liq | 1 tinglash va o'qish | 2 yozish va gapirish, min } */
+function xrMock(d, x, sl) {
+  const i = wday(d), t = today(), run = xrRun(); if (i < 5) return null;
+  if (run && d === t) return { e: run, p: S.run.si >= 2 ? 2 : 1, min: xrMin(run, Math.min(S.run.si, 3)) };
+  const s = sl.find(y => y.d === (i === 5 ? d : addD(d, -1))); if (!s) return null;
+  if (i === 5 || (d === t && i === 6)) return xrOne(s) ? { e: s.e, p: 0, min: xrMin(s.e, 0) } : { e: s.e, p: 1, min: xrMin(s.e, 0, 2) };
+  return xrOne(s) ? null : { e: s.e, p: 2, min: xrMin(s.e, 2) };
+}
+const xrMT = m => 'Mock: ' + m.e.name + (m.p === 1 ? ', tinglash va o\'qish' : m.p === 2 ? ', yozish va gapirish' : ', hamma bo\'lim');
+const xrWeak = () => { const k = ['l', 'r', 'w', 's'].sort((a, b) => (S.sk[a] == null ? 60 : S.sk[a]) - (S.sk[b] == null ? 60 : S.sk[b])); return [...new Set((k.includes(S.weak) ? [S.weak] : []).concat(k))].slice(0, 2); };
+/* kun bloklari; reja faol bo'lmasa null */
+function xrBlocks(d, x = xrOn(), sl = xrSlots(x)) {
+  if (!x || d > x.d) return null;
+  const n = diffD(d, x.d), i = wday(d), m = xrMock(d, x, sl), q = mqSt(), rev = [['v', round5(S.daily * 0.6)], ['x', round5(S.daily * 0.4)]];
+  if (!x.win && n <= 2) return rev; // oxirgi kunlar yengil
+  if (m && (d !== today() || q.ok || xrRun())) return [['m', m.min, m]];
+  if (i === 6) return rev;
+  const p = i === 5 ? ['v'].concat(xrWeak()) : XRP[x.win ? 2 : xrPh(n)][2][i].slice();
+  const sat = addD(d, -i - 2); if (i === 0 && S.mocks.some(y => y.at >= sat && y.at < d)) p[1] = 'x'; // mockdan keyingi dushanba: xatolar
+  return blkMin(p);
+}
+const xrDay = i => { const t = today(), b = xrBlocks(addD(t, i - wday(t))); return b || dayBlocks(i); }; // haftalik jadval
+/* mock ikki kunga bo'linganda birinchi yarmi tugasa, bugungi vazifa bajarilgan bo'ladi */
+function xrHalf() {
+  const x = xrOn(), t = S.tasks.find(y => y.d === today() && y.auto && y.c === 'm' && y.mp === 1 && !y.done); if (!x || !t || !xrRun() || S.run.si !== 2) return;
+  t.done = true; t.xpd = 1; save(); addXP(5 + Math.round(t.min / 5), 'mockning birinchi qismi'); toast('Bugungi qism tugadi. Ertaga «Mockni davom ettirish» tugmasidan davom etasiz, vaqt to\'xtab turadi.');
+}
+/* bugungi vazifalar yangi sana yoki maqsad bilan qayta tuziladi; bajarilganlari va o'zi yozganlari qoladi */
+function xrRedo() {
+  const t = today(); delete S.gen[t]; S.tasks = S.tasks.filter(x => !(x.auto && x.d === t && !x.done && !x.xpd));
+}
+const xrDates = s => xrOne(s) ? fmtD(s.d) : xmRange(s.d, addD(s.d, 1));
+/* bosh sahifadagi bitta qator */
+function xrLine() {
+  const x = xrOn(), a = (b, s) => '<a class="xrl" href="#plan"><b>' + b + '</b><span class="sm">' + s + '</span></a>', t = today();
+  if (!x) return S.goal === 'multilevel' && S.placed && !S.gs && !planDate().date && t < XM.a ? a('Aprel imtihoniga reja tuzish', 'Imtihonlar ' + fmtD(XM.a) + ' kuni boshlanadi: vazifa va mocklar o\'zi taqsimlanadi') : '';
+  if (x.win) return a('Imtihonlar ketmoqda', 'Aniq kuningizni Rejaga yozing, oxirgi kunlar shunga moslashadi');
+  if (!x.n) return a('Bugun imtihon', '¡Mucha suerte! Pasport yoki ID-kartaning aslini oling');
+  const r = diffD(t, XM.regB), s = xrSlots(x)[0], run = xrRun();
+  return a('Imtihongacha ' + x.n + ' kun', r >= 0 && r <= 14 && x.d >= XM.a && x.d <= XM.b ? 'Ro\'yxatdan o\'tish ' + (r ? fmtD(XM.regB) + ' kuni yopiladi' : 'bugun yopiladi') : run ? run.name + ' davom etmoqda' : s ? 'Keyingi mock: ' + xrDates(s) : XRP[xrPh(x.n)][0] + ' bosqichi');
+}
+/* hozirgi sur'atda qayerga yetadi */
+function xrPace(x) {
+  const h = l => H.HOURS[LV[l]], has = Math.round(x.n * S.daily / 60), day = l => Math.ceil((h(l) - h(S.lvl)) * 60 / Math.max(1, x.n) / 5) * 5, tg = clamp(S.target, 3, 5);
+  let r = S.lvl; while (r < 6 && h(r + 1) <= h(S.lvl) + has) r++;
+  const hd = 'Imtihongacha kuniga ' + S.daily + ' daqiqadan taxminan <b>' + has + ' soat</b> bo\'ladi. ';
+  if (S.lvl >= tg) return hd + 'Darajangiz ' + LV[tg] + ' uchun yetarli, endi asosiy ish imtihon formatiga o\'rganish.';
+  if (r >= tg) return hd + 'Bu ' + LV[tg] + ' ga yetadi.';
+  const nd = l => day(l) <= 180 ? LV[l] + ' uchun kuniga taxminan <b>' + day(l) + ' daqiqa</b> kerak.' : '';
+  if (r >= 3) return hd + (r > S.lvl ? 'Shu sur\'atda ' + LV[r] + ' ga tayyor bo\'lasiz. ' : 'Hozirgi darajangiz ' + LV[r] + ', ' + LV[r + 1] + ' ga bu vaqt kamlik qiladi. ') + nd(tg);
+  return hd + 'Sertifikat B1 dan boshlanadi, bu vaqt esa B1 ga kamlik qiladi. ' + (nd(3) || 'Bu sessiyagacha B1 ga yetish qiyin: to\'lovdan oldin mock natijangizga qarang.');
+}
+function xrCard() {
+  if (S.goal !== 'multilevel' || S.gs) return '';
+  const x = xrOn(), t = today(), set = l => '<button class="btn" data-a="xmSet">' + l + '</button>', ses = XM.a > t;
+  const wrap = (h, c) => '<div class="card xr" id="xr"><span class="tag gold">Imtihon rejasi</span><h2>' + h + '</h2>' + c + '</div>';
+  if (!x) return ses ? wrap('Aprel imtihoniga kunma-kun reja', '<p>Ispancha Multilevel imtihonlari ' + xmRange(XM.a, XM.b) + ' kunlari o\'tadi. Sanani belgilang: kunlik vazifa va mocklar imtihongacha o\'zi taqsimlanadi.</p><div class="row">' + set(fmtD(XM.a) + 'gacha reja tuzish') + '<a class="btn ghost" href="#imtihon">Imtihon haqida</a></div>') : '';
+  const out = xrSes() && (x.d < XM.a || x.d > XM.b), sl = xrSlots(x), ph = x.win ? 2 : xrPh(x.n), run = xrRun(), q = mqSt();
+  const rows = [], add = (d, a, b, c) => rows.push({ d, h: '<li' + (c ? ' class="' + c + '"' : '') + '><span class="xrd">' + a + '</span><span>' + b + '</span></li>' });
+  const full = S.mocks.filter(m => xrFull().some(e => e.id === m.ex)).slice(-5);
+  full.forEach(m => add(m.at, fmtD(m.at), '<b>' + esc(exById(m.ex).name) + '</b><span class="mut sm">' + esc(m.total) + ' · ' + esc(m.label) + '</span>', 'ok'));
+  if (run) add(t, 'Hozir', '<b>' + esc(run.name) + '</b><span class="mut sm">' + (S.run.si + 1) + '-bo\'limdasiz. <a href="#mock">Davom ettirish</a></span>', 'now');
+  sl.forEach((s, i) => add(s.d, xrDates(s), '<b>' + esc(s.e.name) + '</b><span class="mut sm">' + (s.fin ? 'Repetitsiya: haqiqiy imtihondek bir kunda, ' : xrOne(s) ? 'Bir kunda, ' : i ? 'Ikki kunda, ' : 'Shanba tinglash va o\'qish, yakshanba yozish va gapirish, ') + xrMin(s.e, 0) + ' daqiqa</span>'));
+  if (!out && !x.win) {
+    if (t <= XM.regB) add(XM.regB, fmtD(XM.regB), '<b>Ro\'yxatdan o\'tishning oxirgi kuni</b><span class="mut sm">' + xmOut(XM.apply, 'my.gov.uz da ro\'yxatdan o\'tish') + '</span>', 'key');
+    if (t <= XM.pay) add(XM.pay, fmtD(XM.pay), '<b>To\'lovning oxirgi kuni</b><span class="mut sm">' + xmSum(XM.fee) + '</span>', 'key');
+  }
+  if (!x.win) add(x.d, fmtD(x.d), '<b>' + (x.approx ? 'Imtihonlar boshlanadi' : 'Imtihon') + '</b><span class="mut sm">' + (x.approx ? 'Aniq kun imtihondan kamida 3 kun oldin e\'lon qilinadi' : 'Oxirgi ikki kun yengil takrorlash') + '</span>', 'key');
+  rows.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
+  const note = !S.lvl ? 'Mocklar A1 darajasiga yetganingizda rejaga qo\'shiladi: hozir poydevor muhimroq.' : !sl.length && !run && !xrLeft().length ? 'Hamma to\'liq mocklarni ishlab bo\'lgansiz. Endi xatolar va zaif ko\'nikmalar ustida ishlaysiz.' : q.who === 'guest' && sl.length > (q.ok ? 1 : 0) ? 'Hisobsiz faqat bitta mock ochiladi. Hisob ochsangiz, jadvaldagi hammasini topshirasiz. <a href="#app">Hisob ochish</a>' : '';
+  return wrap(x.win ? 'Imtihonlar ketmoqda' : x.n ? 'Imtihongacha ' + x.n + ' kun' : 'Bugun imtihon. ¡Mucha suerte!',
+    (x.win ? '<p>Aniq kuningizni pastdagi Sozlamalarga yozing, oxirgi kunlar shunga moslashadi.</p>' : '<p>' + xrPace(x) + '</p>')
+    + (out ? '<div class="xrw"><p>Ispancha Multilevel ' + xmRange(XM.a, XM.b) + ' kunlari o\'tadi, sizda esa ' + fmtD(x.d) + ' yozilgan.</p>' + (ses ? set(fmtD(XM.a) + 'ga o\'zgartirish') : '') + '</div>' : '')
+    + '<ol class="xrp">' + XRP.map((p, i) => '<li' + (i === ph ? ' class="on" aria-current="step"' : '') + '><b>' + p[0] + '</b><span class="sm">' + (i === 2 ? fmtD(addD(x.d, -21)) + 'dan' : i ? xmRange(addD(x.d, -63), addD(x.d, -22)) : fmtD(addD(x.d, -64)) + 'gacha') + '</span></li>').join('') + '</ol><p class="sm">Hozir: ' + XRP[ph][1] + '.</p>'
+    + '<ol class="xrt">' + rows.map(r => r.h).join('') + '</ol>' + (note ? '<p class="mut sm">' + note + '</p>' : ''));
+}
+/* /XR-ENGINE */
 
 /* RM-ENGINE */
 /* ---------- Eslatma (taqvim orqali) va matnni AI chatda tekshirish: ikkalasi ham serversiz ishlaydi ---------- */
@@ -7659,7 +7775,7 @@ function mHome() {
       + (hzOn() && !lock ? '<div class="m-pal ' + (MZ[(z + 78) % 8] + MZ[(z + 77) % 8] + MZ[(z + 79) % 8] > 0 ? 'lt' : 'rt') + '">' + hzArt(ui % 2 ? HL : HA, cuDone(u) ? 'bayram' : 'salom') + '</div>' : '') + '</div></section>';
   }).join('');
   post = (p => () => { if (p) p(); if (!mHome.at) { mHome.at = 1; const e = $('#m-now .m-nd.cur'); if (e && e.getBoundingClientRect().top > innerHeight - 190) e.scrollIntoView({ block: 'center' }); } })(post);
-  return '<div class="m-home">' + lvCard() + hero + path + '</div>';
+  return '<div class="m-home">' + lvCard() + hero + xrLine() + path + '</div>';
 }
 function mAct(u, x) {
   if (x.k === 'w') return '<button class="btn big" data-a="mWords" data-x="' + u.id + '|cards">Kartalar</button><button class="btn ghost big" data-a="mWords" data-x="' + u.id + '|quiz">Test</button>';

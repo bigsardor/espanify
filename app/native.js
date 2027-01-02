@@ -1,7 +1,7 @@
 // Espanify telefon ilovasi: telefon imkoniyatlarini sahifa kutgan shaklda beradi. data.js va app.js dan oldin yuklanadi.
 (function () {
   'use strict';
-  var N = window.EspanifyNative, ver = '2027-01-02-08a19d';
+  var N = window.EspanifyNative, ver = '2027-01-02-ff2865';
   var APP = window.TILMIRA_APP = { version: ver, standalone: true, canInstall: false, offline: true, failed: false, update: '', native: N ? N.version() : '', busy: function () { return true; }, beforeReload: function () {}, onChange: function () {}, install: function () {} };
   var changed = function () { try { APP.onChange(); } catch (e) { /* jim */ } };
   document.documentElement.classList.add('standalone', 'm-app');
