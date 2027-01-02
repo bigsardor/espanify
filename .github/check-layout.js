@@ -90,12 +90,14 @@ const st = o => Object.assign({ v: 1, placed: true, goal: 'multilevel', lvl: 2, 
 const big = st({ nick: 'Muhammadabdurahmon Xo\'jaqulov', lvl: 5, target: 6, goal: 'siele', xp: 131400, days: { [day]: 1250 }, st: { cur: 365, best: 365, last: day }, daily: 180, exam: '2027-12-30' });
 const P = { SITE: [320, 360, 390, 600, 768, 900, 1024, 1280], APP: [320, 360, 412, 600] };
 const R = ['home', 'learn', 'plan', 'mock', 'tracker', 'board', 'grammar', 'reading', 'listening', 'writing', 'speaking', 'vocab', 'dict', 'dict/casa', 'verbs', 'cloze', 'errors', 'daily', 'audio', 'course', 'scenes', 'games', 'yutuqlar', 'imtihon', 'app', 'tariflar', 'repetitor', 'tashriflar', 'birinchi-dars', 'speaking/ai', 'speaking/drills'];
-const jobs = [];
+const jobs = [], xmD = n => new Date(Date.now() + 18e6 + n * 864e5).toISOString().slice(0, 10);
 for (const [pre, url, ws] of [['', '/', P.SITE], ['app-', '/app/index.html', P.APP]]) {
   const RR = pre ? R.concat('mashq', 'profil') : R;
   jobs.push({ n: pre + 'kirish', url, ws, s: null, rs: ['home'], click: true });
   for (let l = 0; l < 7; l++) jobs.push({ n: pre + 'daraja-' + LVS[l], url, ws, s: st({ lvl: l, target: Math.min(6, l + 2) }), rs: ['home', 'plan', 'course', 'board'] });
   for (let t = 1; t < 7; t++) jobs.push({ n: pre + 'maqsad-' + LVS[t], url, ws, s: st({ lvl: t - 1, target: t }), rs: ['home'] });
+  jobs.push({ n: pre + 'imtihon-rejasi', url, ws, s: st({ lvl: 3, examApprox: xmD(70), mocks: [1, 2, 3].map(i => ({ ex: 'multilevel-' + i, at: xmD(-i * 9), total: '44/75', label: 'B1 dan past', pct: 58, parts: [] })) }), rs: ['home', 'plan'] });
+  jobs.push({ n: pre + 'imtihon-rejasi-2', url, ws, s: st({ lvl: 1, daily: 120, exam: xmD(18) }), rs: ['home', 'plan'] });
   jobs.push({ n: pre + 'katta-sonlar', url, ws, s: big, rs: RR });
   jobs.push({ n: pre + 'bepul', url, ws, s: st({ lvl: 1 }), rs: RR });
   for (const r of RR) jobs.push({ n: pre + r.replace('/', '-'), url, ws, s: st({ lvl: 3 }), rs: [r], own: true, click: true, links: true });
