@@ -14,3 +14,5 @@ Sig'imi: 5 daqiqada 40 ta xabar (bepul tarif: bir ishga tushishda 50 tashqi so'r
 Menyu: hammaga `/tolov` (tariflar va to'lash yo'li), `/sayt`, `/vaqt`, `/stop`; egasiga `/tolov` (to'lov matni), `/tariflar`, `/narx`. Menyu bosh sahifa (`/`) ochilganda yangilanadi.
 
 AI-suhbat va AI-repetitor (`ai.js`, manzil `/ai`): Cloudflare'da Settings, Variables and Secrets bo'limiga `ANTHROPIC_API_KEY` (Secret) qo'shilsa, o'zi yoqiladi, olib tashlansa o'chadi. Ilova kirgan odamning Firebase tokenini yuboradi, tarif D1 dan tekshiriladi. Model va kunlik chegaralar `ai.js` boshida (`KIND`, `QUOTA`). Hamma o'quvchi uchun kunlik xarajat chegarasi $3, `AI_DAILY_USD` o'zgaruvchisi bilan o'zgaradi. Suhbat matni saqlanmaydi, faqat kunlik son va umumiy xarajat. Test: `npm install`, keyin `npm test`.
+
+Saytdagi boshqaruv paneli (`panel.js`, manzil `/admin`): faqat sayt egasining Firebase tokeni bilan ochiladi (`ai.js` dagi `OWNER_UID`). Tarif so'rovlarini ko'rsatadi, yoqadi yoki rad etadi, tarif beradi va to'xtatadi. Test: `node test-panel.mjs`.

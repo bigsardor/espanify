@@ -2,6 +2,8 @@
 name = "espanify"
 compatibility_date = "2026-12-01"
 preview_urls = false
+# PR shoxlari "wrangler preview" bilan yig'iladi, u shu blokni talab qiladi
+previews = { }
 
 [assets]
 directory = "."

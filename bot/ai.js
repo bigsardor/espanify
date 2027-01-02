@@ -2,7 +2,8 @@
    Sir: ANTHROPIC_API_KEY (Cloudflare: Settings, Variables and Secrets). Kalit bo'lmasa AI o'chiq turadi, ilova buni o'zi ko'radi.
    Kim ekanini Firebase tokeni isbotlaydi, tarif D1 dagi plans dan (zaxira: Firestore plans/<uid>) olinadi. Suhbat matni saqlanmaydi, faqat kunlik son va xarajat. */
 import Anthropic from '@anthropic-ai/sdk';
-const PROJECT = 'espanify', OWNER_UID = 'Gb3djYZ4l1VfOstnUW4SA7BNomk1'; // hablify/data.js dagi HB.FB bilan bir xil
+export const OWNER_UID = 'Gb3djYZ4l1VfOstnUW4SA7BNomk1'; // hablify/data.js dagi HB.FB bilan bir xil
+const PROJECT = 'espanify';
 const TZ = 5 * 3600e3, DAY = 864e5;
 /* modelni almashtirish: shu yerda. $: 1 mln token narxi (kirish, chiqish) */
 const HAIKU = { id: 'claude-haiku-5-5', $: [0.1, 0.5] }, SONNET = { id: 'claude-sonnet-5-6', $: [2, 10] };
