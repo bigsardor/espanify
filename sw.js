@@ -1,7 +1,7 @@
 // Espanify service worker. FILES: yo'l -> sha256. Fayllar xesh bo'yicha saqlanadi, yangilanishda faqat o'zgarganlari yuklanadi.
-const VERSION = '2027-01-02-a93f45';
+const VERSION = '2027-01-02-b33d71';
 const FILES = {
- "app.js": "sha256-3hva6lg3hjWAKR6ZL26SORD1RI9JihZL5uorvdtvaIU=",
+ "app.js": "sha256-WSTa91ImO11X5TvXIRimJzg2OkVMDto3Y5OAegn3fW4=",
  "data.js": "sha256-oec/QDjZs4yURPMj5VwDzGEldKyAdbWK6b+lQ89jnws=",
  "dele/a1.js": "sha256-LKWHvZD9Vs0FJwTk689UQfRpIGg5L92D6HRIv+ARpDA=",
  "dele/a2.js": "sha256-xTCULpLjdJVbWivhUuCXw0Aae07gMEyikTiOSeSGhxg=",
@@ -46,7 +46,7 @@ const FILES = {
  "reading/c1.js": "sha256-ZudxQQcsTPejys55EPRWBbxco4P9/SH8FO5qNHRz+tw=",
  "reading/c2.js": "sha256-RWt8bI+3yihb8/HeNkj5aNV0jDF08S6hwc8Myj7L11c=",
  "scenes.js": "sha256-YA8WXtbloKt9FsRAySCVUVUvVq+JHMo9p2JwsQN7fUY=",
- "shell.js": "sha256-XKOrikwrOBpgG23dgrDIqb8BcIZD8QEyml/Yv8f4oIc=",
+ "shell.js": "sha256-Ph+OxCNXXNnJJ6zkK9fANRsWU5UFAuhWaVW9YxvZTew=",
  "speaking/a1.js": "sha256-x3qxndnEKV+JmDM0fZXbWQanD9MYDZauRSxEznaHDwQ=",
  "speaking/a2.js": "sha256-i0NAWr7lGVbG8XX88ESaEdxVSlPETNCJ0ApdecE9Q/8=",
  "speaking/b1.js": "sha256-X/YOQUjORHajGme3PZ9xjEccaH5EJippJE2w2vhBbAY=",
