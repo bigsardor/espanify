@@ -185,9 +185,9 @@ body.onb{padding-bottom:0}
 .obload .obcard{text-align:left;max-width:520px;margin:22px auto 0}
 /* flashcard */
 .fc{perspective:1200px;max-width:520px;margin:0 auto}
-.fc .in{position:relative;height:280px;transition:transform .45s;transform-style:preserve-3d;cursor:pointer}
+.fc .in{display:grid;grid-template-columns:minmax(0,1fr);min-height:280px;transition:transform .45s;transform-style:preserve-3d;cursor:pointer}
 .fc.flip .in{transform:rotateY(180deg)}
-.fc .face{position:absolute;inset:0;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.fc .face{grid-area:1/1;min-width:0;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .fc .front{background:var(--redbg);color:#fff}
 .fc .back{background:var(--card);transform:rotateY(180deg);border:2px solid var(--line)}
 .fc .w{font:800 clamp(28px,6vw,40px) Sora,sans-serif}
