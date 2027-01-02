@@ -80,8 +80,8 @@
 .m-ac{display:grid;gap:10px;margin-top:18px}.m-lvs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.m-lvs button,.m-opt button{border:2px solid var(--line);background:none;border-radius:16px;min-height:54px;padding:10px;font-weight:600}.m-lvs b{display:block;font:800 20px Sora,sans-serif}.m-lvs small{color:var(--mut);font-size:13px}.m-opt{display:grid;gap:10px}:is(.m-lvs,.m-opt) [aria-pressed=true]{border-color:var(--red);background:color-mix(in srgb,var(--gold) 22%,var(--bg))}
 #m-time{font:800 30px Sora,sans-serif;text-align:center;min-height:64px;width:100%;border:2px solid var(--line);border-radius:16px;background:var(--bg)}
 /* birinchi ochilish */
-.m-hi{min-height:100vh;display:flex;flex-direction:column;justify-content:flex-end;gap:12px;padding:24px 20px;text-align:center;max-width:520px;margin:auto}.m-hi-a{flex:1;display:flex;align-items:flex-end;justify-content:center;border-radius:28px;background:var(--gold);overflow:hidden;margin-bottom:12px;max-height:56vh}.m-hi-a .hz-c{width:56%;flex:none;margin-inline:-5%}
-.m-app #view .m-hi h1{font-size:30px;margin:0}.m-hi p{color:var(--mut);margin:0 0 8px}
+.m-hi{min-height:100vh;display:flex;flex-direction:column;gap:12px;padding:24px 20px;text-align:center;max-width:520px;margin:auto}.m-hi .ln{margin:auto 0}.m-hi .ln-play{margin-block:0;width:min(100%,52svh)}.m-hi .ln-rep{border-radius:0 0 18px 18px}.m-hi .ln-wall{border-radius:18px 18px 0 0}
+.m-app #view .m-hi h1{font-size:30px;margin:0}.m-hi>p{color:var(--mut);margin:0 0 8px}
 .m-wk .on i svg *{fill:#a3330a}.m-app .m-tab .lpage,.m-app .m-tab .band{padding-top:6px}
 .m-app .hero.band{padding-block:16px}.m-app .hero p{display:none}.m-app .hero .stats{margin-top:0}
 .m-app .deck,.m-app .exam{min-height:0}
