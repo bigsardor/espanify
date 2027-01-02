@@ -6507,7 +6507,15 @@ Object.assign(A, { mqStay: mqShut });
 /* LN-ENGINE */
 /* ---------- Kirish sahifasi: hali boshlamagan odam ko'radi; #salom havolasida hammaga ochiladi ---------- */
 // Hisob oynasi A.auOpen('in' | 'up') bo'lsa, ikkinchi tugma uni ochadi; bo'lmasa progress kodi sahifasiga (#app) olib boradi.
-const LN = { step: 0, bad: -1, lv: 'A1', how: false };
+const LN = { talk: false, step: 0, bad: -1, q: 0, pick: -1, n: 0, lv: 'A1', how: false };
+// «Siz ispancha bilasiz» o'yini. [ispancha, o'zbekcha, variantlar (birinchisi to'g'ri), to'g'risining o'rni, izoh]. Ispancha kelib chiqishi: DLE (RAE).
+const LNW = [
+  ['azúcar', 'shakar', ['shakar', 'suv', 'ozuqa'], 1, 'Ikkala so\'z ham forscha «shakar»dan kelgan.'],
+  ['aceituna', 'zaytun', ['zaytun', 'asal', 'oltin'], 0, 'Arablar Ispaniyaga «zaytun» so\'zini ham olib kelgan.'],
+  ['azafrán', 'za\'faron', ['za\'faron', 'osmon', 'safar'], 2, 'So\'z arabchadan o\'tgan. Ispanlar uni paelyaga soladi.'],
+  ['hasta', 'hatto', ['hatto', 'xasta', 'katta'], 1, 'U «gacha» degani ham: hasta mañana, ya\'ni ertagacha.'],
+  ['fulano', 'falonchi', ['falonchi', 'folbin', 'fil'], 2, 'Ispanlar ham ismini aytmagan odamni shunday ataydi.']
+];
 // [kim, ispancha, o'zbekcha, [[javob, tarjima, to'g'rimi], ...]]
 const LNT = [
   ['lola', '¡Hola!', 'Salom!', [['Adiós', 'xayr', 0], ['¡Hola!', 'salom', 1]]],
@@ -6548,19 +6556,42 @@ const lnGo = (cls, l) => S.placed ? '<a class="btn ' + cls + '" href="#home">Dar
 const lnIn = cls => S.placed ? '' : '<button class="btn ' + cls + '" data-a="lnIn">' + (A.auOpen ? 'Menda hisob bor' : 'Boshqa qurilmada boshlaganman') + '</button>';
 const lnMark = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 4h22a3 3 0 0 1 3 3v13a3 3 0 0 1-3 3H14l-7 6v-6H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z" fill="#c4122f"/><text x="16" y="19" text-anchor="middle" font-family="Sora,sans-serif" font-weight="800" font-size="15" fill="#fff">ñ</text></svg>';
 
+const lnOpts = w => { const o = w[2].slice(1); o.splice(w[3], 0, w[2][0]); return o; };
+const lnLit = () => LN.talk ? LN.step : Math.round((LN.q + (LN.pick >= 0 ? 1 : 0)) * 0.6);
 function lnScene() {
+  if (!LN.talk) {
+    const w = LNW[LN.q], end = !w, done = end || LN.pick >= 0, hit = done && !end && lnOpts(w)[LN.pick] === w[1], m = end ? 'bayram' : !done ? 'oylash' : hit ? 'topdi' : 'xato';
+    return '<div class="ln-c ln-c1">' + hzArt('lola', m, { side: 'l' }) + '</div><div class="ln-c ln-c2">' + hzArt('abdullajon', m) + '</div><div class="ln-bub both" aria-live="polite">'
+      + (end ? '<b>' + LN.n + ' / ' + LNW.length + '</b><span>' + (LN.n > 2 ? 'Siz ispancha bilasiz' : 'Yaxshi boshlanish') + '</span>'
+        : '<b lang="es">' + esc(w[0]) + '</b><span>' + (done ? esc(w[1]) : 'Bu nima degani?') + '</span>' + (canSpeak() ? '<button class="ln-say" data-a="say" data-x="' + esc(w[0]) + '" aria-label="Tinglash">' + I.speak + '</button>' : '')) + '</div>';
+  }
   const s = LN.step, t = LNT[s], end = !t, who = end ? '' : t[0];
   const mood = w => end ? 'bayram' : LN.bad >= 0 && who === w ? 'xato' : who === w ? 'salom' : 'topdi';
   return '<div class="ln-c ln-c1">' + hzArt('lola', mood('lola'), { side: 'l' }) + '</div><div class="ln-c ln-c2">' + hzArt('abdullajon', mood('abdullajon')) + '</div>'
     + '<div class="ln-bub ' + (who || 'both') + '" aria-live="polite"><b lang="es">' + (end ? '¡Muy bien!' : esc(t[1])) + '</b><span>' + (end ? 'Birinchi suhbat bo\'ldi' : esc(t[2])) + '</span>'
     + (canSpeak() && !end ? '<button class="ln-say" data-a="say" data-x="' + esc(t[1]) + '" aria-label="Tinglash">' + I.speak + '</button>' : '') + '</div>';
 }
+const lnShare = () => 'https://t.me/share/url?url=' + encodeURIComponent((H.APP_URL || SITE_URL) + '#salom') + '&text=' + encodeURIComponent('Men ispancha ' + LNW.length + ' ta so\'zdan ' + LN.n + ' tasini topdim. Siz nechtasini topasiz?');
 function lnReply() {
+  if (!LN.talk) {
+    const w = LNW[LN.q];
+    if (!w) return '<p>Bu so\'zlar o\'zbek tilida ham, ispan tilida ham bor.</p><div class="ln-opts">' + lnGo('ln-red ln-full', 'Davomini o\'rganish') + '<button data-a="lnTalk">Lola bilan gaplashish</button><a class="ln-o" href="' + esc(lnShare()) + '" target="_blank" rel="noopener">Do\'stga yuborish</a></div>';
+    const o = lnOpts(w), done = LN.pick >= 0;
+    return '<p role="status">' + (done ? (o[LN.pick] === w[1] ? 'To\'g\'ri! ' : 'Bu «' + esc(w[1]) + '». ') + esc(w[4]) : (LN.q + 1) + '-so\'z, jami ' + LNW.length + ' ta') + '</p>'
+      + (done ? '<div class="ln-opts one"><button data-a="lnNext">' + (LN.q + 1 < LNW.length ? 'Keyingi so\'z' : 'Natijani ko\'rish') + '</button></div>'
+        : '<div class="ln-opts three">' + o.map((x, i) => '<button data-a="lnPick" data-x="' + i + '">' + esc(x) + '</button>').join('') + '</div>');
+  }
   const t = LNT[LN.step];
   if (!t) return '<p>Siz hozir ispancha salomlashdingiz va o\'zingizni tanitdingiz.</p><div class="ln-opts one">' + lnGo('ln-red', 'Davomini o\'rganish') + '</div>';
   const b = t[3][LN.bad];
   return '<p role="status">' + (b ? '«' + esc(b[0]) + '» ' + esc(b[1]) + ' degani. Ikkinchisini tanlang.' : (t[0] === 'lola' ? 'Lolaga' : 'Abdullajonga') + ' javob bering') + '</p><div class="ln-opts">'
     + t[3].map((o, i) => '<button data-a="lnSay" data-x="' + i + '" lang="es"' + (LN.bad === i ? ' disabled' : '') + '>' + esc(o[0]) + '</button>').join('') + '</div>';
+}
+const lnPlay = () => '<div class="ln-play"><div class="ln-gate s' + lnLit() + '" id="ln-gate">' + lnWall() + '<div id="ln-scene">' + lnScene() + '</div></div><div class="ln-rep" id="ln-rep">' + lnReply() + '</div></div>';
+function lnPaint() {
+  sayStop();
+  $('#ln-gate').className = 'ln-gate s' + lnLit(); $('#ln-scene').innerHTML = lnScene(); $('#ln-rep').innerHTML = lnReply();
+  const f = $('#ln-rep button:not([disabled]),#ln-rep a'); if (f) f.focus({ preventScroll: true });
 }
 function lnLevel() {
   const l = LN.lv, x = LNL[l], n = k => (H[k] && H[k][l] || []).length;
@@ -6580,9 +6611,8 @@ function vLanding() {
   post = lnMount;
   const mocks = [['Multilevel', '5 ta to\'liq mock. B1, B2 yoki C1 natijasi.'], ['DELE', 'A1 dan C2 gacha har daraja uchun alohida mock.'], ['SIELE', '1000 ballik imtihon mocki.'], ['CEFR', 'B1 va C1 uchun mocklar.']];
   return '<div class="ln"><div class="ln-top"><div class="wrap"><span class="logo">' + lnMark + 'Espanify</span>' + (S.start && !S.placed ? closeBtn() : lnGo('ln-red ln-mini')) + '</div></div>'
-    + '<section class="ln-hero"><div class="wrap"><div class="ln-h"><h1>Ispan tilini gaplashib o\'rganing</h1><p>Noldan C2 gacha, o\'zingizga mos reja bilan, o\'zbek tilida.</p></div>'
-    + '<div class="ln-play"><div class="ln-gate s' + LN.step + '" id="ln-gate">' + lnWall() + '<div id="ln-scene">' + lnScene() + '</div></div><div class="ln-rep" id="ln-rep">' + lnReply() + '</div></div>'
-    + '<div class="ln-cta">' + (APP && appInside() ? '<p class="ln-warn"><b>Havola messenjer ichida ochilgan.</b> Natijalar yo\'qolmasligi uchun menyudan (⋮ yoki •••) «Brauzerda ochish»ni tanlang.</p>' : '')
+    + '<section class="ln-hero"><div class="wrap"><div class="ln-h"><h1>Siz allaqachon ispancha bilasiz</h1><p>Ishonmaysizmi? Beshta so\'zni topib ko\'ring. Keyin ispan tilini noldan C2 gacha, o\'zingizga mos reja bilan o\'rganasiz.</p></div>'
+    + lnPlay() + '<div class="ln-cta">' + (APP && appInside() ? '<p class="ln-warn"><b>Havola messenjer ichida ochilgan.</b> Natijalar yo\'qolmasligi uchun menyudan (⋮ yoki •••) «Brauzerda ochish»ni tanlang.</p>' : '')
     + lnGo('ln-red ln-big') + lnIn('ln-line ln-big') + (S.placed ? '' : '<p>Bepul boshlang, ro\'yxatdan o\'tish shart emas.</p>') + '</div></div></section>'
     + '<section class="ln-lvl"><div class="wrap"><h2>Har darajada nima deya olasiz</h2><div class="ln-tabs" role="tablist" aria-label="Daraja">' + lnTabs() + '</div><div id="ln-lv" role="tabpanel" aria-labelledby="ln-t' + LN.lv + '">' + lnLevel() + '</div></div></section>'
     + '<section class="ln-ex"><div class="wrap"><div><h2>Imtihondan oldin shu yerda sinab ko\'ring</h2><p>Mocklar vaqt bilan ishlanadi. Oxirida taxminiy ball va qaysi qismni kuchaytirish kerakligi chiqadi. Hisobsiz 1 ta mock, hisob bilan har hafta 1 ta.</p></div><dl>' + mocks.map(([t, d]) => '<div><dt>' + t + '</dt><dd>' + d + '</dd></div>').join('') + '</dl></div></section>'
@@ -6614,10 +6644,11 @@ Object.assign(A, {
   lnSay: x => {
     const t = LNT[LN.step]; if (!t) return;
     if (t[3][x][2]) { LN.step++; LN.bad = -1; } else LN.bad = Number(x);
-    sayStop();
-    $('#ln-gate').className = 'ln-gate s' + LN.step; $('#ln-scene').innerHTML = lnScene(); $('#ln-rep').innerHTML = lnReply();
-    const f = $('#ln-rep button:not([disabled]),#ln-rep a'); if (f) f.focus({ preventScroll: true });
+    lnPaint();
   },
+  lnPick: x => { const w = LNW[LN.q]; if (!w || LN.pick >= 0) return; LN.pick = Number(x); if (lnOpts(w)[LN.pick] === w[1]) LN.n++; lnPaint(); },
+  lnNext: () => { if (LN.pick < 0) return; LN.q++; LN.pick = -1; lnPaint(); },
+  lnTalk: () => { LN.talk = true; LN.step = 0; LN.bad = -1; lnPaint(); },
   lnLv: x => {
     LN.lv = x; sayStop(); $('#ln-lv').innerHTML = lnLevel(); $('#ln-lv').setAttribute('aria-labelledby', 'ln-t' + x);
     document.querySelectorAll('.ln-tabs button').forEach(b => { const on = b.dataset.x === x; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
@@ -7281,7 +7312,7 @@ ROUTES.app = () => { const k = APP.offline; const h = mApp(), d = document.creat
 
 /* ---------- birinchi ochilish ---------- */
 lnView = function () {
-  return '<div class="m-hi"><div class="m-hi-a">' + hzArt(HA, 'salom') + hzArt(HL, 'salom') + '</div><h1>Ispan tilini o\'zbekcha o\'rganing</h1><p>Noldan C2 gacha. Kuniga bitta qisqa dars, internetsiz ham ishlaydi.</p><button class="btn big" data-a="obGo">Boshlash</button><button class="btn ghost big" data-a="auOpen" data-x="in">Hisobim bor</button></div>';
+  return '<div class="m-hi"><h1>Siz allaqachon ispancha bilasiz</h1><p>Beshta so\'zni topib ko\'ring.</p><div class="ln">' + lnPlay() + '</div><button class="btn big" data-a="obGo">Boshlash</button><button class="btn ghost big" data-a="auOpen" data-x="in">Hisobim bor</button></div>';
 };
 lnMount = function () {};
 ROUTES.home = mHome; ROUTES.mashq = mMashq; ROUTES.profil = mProfil; ROUTES.learn = mMashq; ROUTES.salom = mHome;
