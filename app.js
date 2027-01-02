@@ -497,6 +497,7 @@ function obOption(s, o, i) {
     + '<span class="tick">' + oi('tick', 14) + '</span></button>';
 }
 function vStart() {
+  if (route() === 'admin') return adStart();
   if (OB.phase === 'test') return vObTest();
   if (OB.phase === 'tres') return vObTres();
   if (OB.phase === 'load') return vObLoad();
@@ -6220,7 +6221,7 @@ async function auSync1() {
     auErr = e.net ? 'net' : e.message; auDirty = true; clearTimeout(auT); auT = setTimeout(auSync, 120000); auPaint(); return false;
   }
 }
-function auPaint() { if (route() === 'tariflar' && !(document.activeElement && document.activeElement.closest('#f-pl'))) plPaint(); if ((route() === 'app' || route() === 'mock' && !S.run) && S.placed && !($('#ap-in') && (document.activeElement === $('#ap-in') || $('#ap-in').value))) render(); }
+function auPaint() { if (route() === 'admin' && !AD.st) render(); if (route() === 'tariflar' && !(document.activeElement && document.activeElement.closest('#f-pl'))) plPaint(); if ((route() === 'app' || route() === 'mock' && !S.run) && S.placed && !($('#ap-in') && (document.activeElement === $('#ap-in') || $('#ap-in').value))) render(); }
 
 /* ---------- kirish oynasi ---------- */
 const AUM = {
@@ -6292,11 +6293,12 @@ const auHere = () => location.origin + location.pathname.replace(/index\.html$/,
 async function auGoogle() {
   const rnd = () => auB64(crypto.getRandomValues(new Uint8Array(24))), g = { state: (window.EspanifyNative ? 'app.' : '') + rnd(), raw: rnd(), t: Date.now() };
   g.nonce = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(g.raw)))].map(x => x.toString(16).padStart(2, '0')).join('');
-  localStorage.setItem(AUGKEY, JSON.stringify(g)); if (S.placed) saveLocal();
+  if (route() === 'admin') g.h = 1; localStorage.setItem(AUGKEY, JSON.stringify(g)); if (S.placed) saveLocal();
   location.assign('https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: H.FB.google, redirect_uri: auHere(), response_type: 'id_token', scope: 'openid email profile', state: g.state, nonce: g.nonce, prompt: 'select_account' }));
 }
 async function auBack(q) {
   let g = null; try { g = JSON.parse(localStorage.getItem(AUGKEY)); localStorage.removeItem(AUGKEY); } catch (e) { /* jim */ }
+  if (g && g.h) { history.replaceState(null, '', '#admin'); render(); }
   AUD = { mode: 'in', email: '', pass: '', busy: true }; auShow(); const a = AUD;
   try {
     if (q.get('error') === 'access_denied') { auClose(); return; }
@@ -6520,7 +6522,7 @@ const LNL = {
   C1: ['Por mucho que insistas, no pienso cambiar de opinión.', 'Qancha turib olsang ham, fikrimni o\'zgartirmoqchi emasman.'],
   C2: ['No me pilla de nuevas, pero me cuesta dar crédito a lo que oigo.', 'Men uchun yangilik emas-u, lekin eshitganlarimga ishongim kelmayapti.']
 };
-const lnShown = () => S.placed ? route() === 'salom' : OB.phase === 'survey' && OB.i === 0 && route() !== 'tariflar';
+const lnShown = () => S.placed ? route() === 'salom' : OB.phase === 'survey' && OB.i === 0 && route() !== 'tariflar' && route() !== 'admin';
 const lnNum = n => String(n).replace(/\B(?=(\d{3})+$)/g, ' ');
 
 /* Koshin naqshi: sakkiz qirrali yulduz va xoch. Samarqandda ham, Sevilyada ham bor. */
@@ -6994,7 +6996,11 @@ const ADT = [['', 'Umumiy'], ['oquvchilar', 'O\'quvchilar'], ['tariflar', 'Tarif
 let AD = { st: '', bot: null, botErr: '', pp: null, ppN: 0, ppErr: '', q: '', sort: 't', busy: '', at: 0, g: { u: '', n: '', p: 'plus', m: '30' }, e: null, eErr: '', gErr: '' };
 const adTab = () => { const t = routeArg(); return ADT.some(x => x[0] === t) ? t : ''; };
 const adErr = e => e && e.net ? 'Internet aloqasi yo\'q yoki sekin.' : 'Ma\'lumotni ochib bo\'lmadi.';
-const adPaint = () => { if (route() === 'admin' && S.placed) render(); };
+const adPaint = () => { if (route() === 'admin') render(); };
+// espanify.uz/admin: alohida vkladka uchun manzil (admin.html yoki oflayn nusxa orqali keladi)
+if (/^\/admin(\.html)?\/?$/.test(location.pathname)) history.replaceState(null, '', '/#admin');
+// reja tuzmagan brauzerda ham panel (yoki kirish tugmasi) ochiladi
+const adStart = () => { post = () => { document.title = 'Boshqaruv paneli · Espanify'; }; return '<div class="obw pl-w">' + obTop(0, backBtn('lnBack'), '') + adView() + '</div>'; };
 const adBot = async b => auFetch(H.PL.api.replace(/\/plan$/, '/admin'), { method: b ? 'POST' : 'GET', headers: Object.assign({ Authorization: 'Bearer ' + await auToken() }, b ? { 'Content-Type': 'application/json' } : {}), body: b ? JSON.stringify(b) : undefined });
 async function adLoad() {
   if (AD.st === 'load') return; AD.st = 'load'; adPaint();
