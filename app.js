@@ -71,10 +71,34 @@ function fix(o) {
   if (typeof s.glast !== 'string') s.glast = '';
   return s;
 }
-function loadLocal() { try { const r = localStorage.getItem(KEY); if (r) return fix(JSON.parse(r)); } catch (e) { /* xotira yo'q */ } return fix(null); }
+let LSJ = null, lsOff = false; // LSJ: shu oyna xotiraga oxirgi yozgan yoki undan o'qigan matn; boshqacha bo'lsa, boshqa oyna yozgan
+function loadLocal() { try { const r = LSJ = localStorage.getItem(KEY); if (r) { const s = fix(JSON.parse(r)); if (s.start && !s.gs) s.placed = true; return s; } } catch (e) { /* xotira yo'q */ } return fix(null); } // qayta test yarmida sahifa yangilansa, reja joyida qoladi
 let S = loadLocal();
 let saveT = 0;
-function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* jim */ } }
+function saveLocal() {
+  if (lsOff) return;
+  let j = '';
+  try { const c = localStorage.getItem(KEY); if (c && c !== LSJ) lsJoin(c); j = JSON.stringify(S); localStorage.setItem(KEY, j); LSJ = j; } catch (e) {
+    if (j) try { localStorage.removeItem('espanify.auth.b'); localStorage.setItem(KEY, j); LSJ = j; } catch (e2) { /* joy yo'q */ } // xotira to'lsa, asosiy natija muhimroq
+  }
+}
+/* ikki oyna (yoki brauzer va o'rnatilgan ilova) bitta xotirani ishlatadi: eski oyna yangi natijani bosib ketmasin */
+function lsJoin(c) {
+  let o; try { o = fix(JSON.parse(c)); } catch (e) { return; }
+  if (o.start && !o.gs) o.placed = true; if (!o.placed && !o.start) return;
+  const blank = !S.placed && !S.start && !S.gs;
+  if (blank) S = o; else { let z = null; try { z = LSJ ? fix(JSON.parse(LSJ)) : null; } catch (e) { /* asossiz */ } const run = S.run, pl = S.placed; S = auMerge(S, o, z); S.run = run; S.placed = pl; }
+  auAdopt();
+}
+function lsPull() {
+  let c = null; try { c = localStorage.getItem(KEY); } catch (e) { return; }
+  if (lsOff || !c || c === LSJ || auBusy() || (S.start && !S.placed)) return; // mashqda bo'lsa, keyingi saqlashda qo'shiladi
+  if (S.placed && JSON.stringify(S) !== LSJ) { saveLocal(); render(); return; }
+  let o; try { o = fix(JSON.parse(c)); } catch (e) { return; }
+  if (o.start && !o.gs) o.placed = true; if (!o.placed && !o.start) return;
+  S = o; LSJ = c; auAdopt(); render();
+}
+window.addEventListener('storage', e => { if (e.key === KEY && e.newValue) lsPull(); });
 function save() {
   S.upd = Date.now();
   if (S.tasks.length > 500) S.tasks = S.tasks.slice(-500);
@@ -1240,6 +1264,7 @@ const A = {
     S.tasks = S.tasks.filter(x => !(x.auto && x.d >= today() && !x.done));
     save();
     if (fresh) addXP(30, 'daraja testi');
+    auSoon(300); // yangi reja hisobga darhol yozilsin: odam shu zahoti boshqa qurilmani ochishi mumkin
     OB.tf = false; OB.tr = null; OB.i = 0; OB.phase = 'survey'; obH = false; try { sessionStorage.removeItem(OBKEY); } catch (e) { /* jim */ }
     location.hash = '#home'; render(); window.scrollTo(0, 0);
     if (fresh) hzTour(true);
@@ -1947,7 +1972,7 @@ document.addEventListener('submit', e => {
   }
 });
 window.addEventListener('hashchange', () => { VS = route() === 'vocab' ? VS : null; if (route() !== 'reading' || routeArg() !== RCUR) { RCUR = ''; RP = null; RF = null; REV = null; } if (GS && (route() !== 'grammar' || routeArg() !== GS.id)) GS = null; if (route() !== 'mock') { MS.sel = null; MS.spk = null; } render(); });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { if (!lsOff && JSON.stringify(S) !== LSJ) save(); } else lsPull(); });
 
 /* ---------- O'qish akademiyasi ---------- */
 const RK = ['tf', 'mc', 'find', 'main', 'inf', 'voc'];
@@ -6033,14 +6058,42 @@ async function progressPack() {
   return 'ESPANIFY1:' + tag + btoa(b);
 }
 const progressClean = v => typeof v === 'string' ? v.replace(/</g, '‹') : Array.isArray(v) ? v.map(progressClean) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => !/[<>"']|^__proto__$/.test(k)).map(([k, x]) => [k, progressClean(x)])) : v;
+// gzip ochish (RFC 1951): DecompressionStream yo'q eski telefonlar uchun (iOS 16.3 gacha)
+function gunzip(d) {
+  let p = 10, bit = 0, out = new Uint8Array(d.length * 6 + 1024), n = 0; const f = d[3];
+  if (d[0] !== 31 || d[1] !== 139) throw new Error('format');
+  if (f & 4) p += 2 + d[p] + d[p + 1] * 256; if (f & 8) while (d[p++]); if (f & 16) while (d[p++]); if (f & 2) p += 2;
+  const need = k => { if (n + k > out.length) { const o = new Uint8Array(Math.max(out.length * 2, n + k)); o.set(out); out = o; } };
+  const bits = k => { let v = 0; for (let i = 0; i < k; i++) { if (p >= d.length) throw new Error('format'); v |= (d[p] >> bit & 1) << i; if (++bit === 8) { bit = 0; p++; } } return v; };
+  const tree = l => { const c = new Uint16Array(16), o = new Uint16Array(16), s = []; l.forEach(x => { if (x) c[x]++; }); for (let i = 1; i < 16; i++) o[i] = o[i - 1] + c[i - 1]; l.forEach((x, i) => { if (x) s[o[x]++] = i; }); return { c, s }; };
+  const sym = t => { let c = 0, a = 0, b = 0; for (let i = 1; i < 16; i++) { c |= bits(1); const k = t.c[i]; if (c - k < a) return t.s[b + c - a]; b += k; a = (a + k) << 1; c <<= 1; } throw new Error('format'); };
+  const LB = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258], LX = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
+  const DB0 = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
+  for (let last = 0; !last;) {
+    last = bits(1); const k = bits(2); let a, b;
+    if (k === 0) { if (bit) { bit = 0; p++; } const l = d[p] + d[p + 1] * 256; p += 4; need(l); out.set(d.subarray(p, p + l), n); n += l; p += l; continue; }
+    if (k === 1) { a = tree(Array.from({ length: 288 }, (_, i) => i < 144 ? 8 : i < 256 ? 9 : i < 280 ? 7 : 8)); b = tree(Array(30).fill(5)); } else if (k === 2) {
+      const hl = bits(5) + 257, hd = bits(5) + 1, hc = bits(4) + 4, cl = Array(19).fill(0), l = [];
+      for (let i = 0; i < hc; i++) cl[[16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15][i]] = bits(3);
+      const t = tree(cl); while (l.length < hl + hd) { const s = sym(t); if (s < 16) l.push(s); else { const v = s === 16 ? l[l.length - 1] : 0; for (let r = s === 16 ? 3 + bits(2) : s === 17 ? 3 + bits(3) : 11 + bits(7); r--;) l.push(v); } }
+      a = tree(l.slice(0, hl)); b = tree(l.slice(hl));
+    } else throw new Error('format');
+    for (let s; (s = sym(a)) !== 256;) {
+      need(258); if (s < 256) { out[n++] = s; continue; }
+      const l = LB[s - 257] + bits(LX[s - 257]), e = sym(b), q = DB0[e] + bits(e < 4 ? 0 : (e >> 1) - 1); if (q > n) throw new Error('format');
+      for (let i = 0; i < l; i++, n++) out[n] = out[n - q];
+    }
+  }
+  return out.subarray(0, n);
+}
 async function progressUnpack(text, own) { // own: foydalanuvchining o'z hisobidan, tozalash kerak emas
   const m = String(text).replace(/\s+/g, '').match(/^(?:ESPANIFY1|TILMIRA1):([ZP])([A-Za-z0-9+/=]+)$/); if (!m) throw new Error('format');
   let u = Uint8Array.from(atob(m[2]), c => c.charCodeAt(0));
-  if (m[1] === 'Z') {
-    if (typeof DecompressionStream !== 'function') throw new Error('old');
+  if (m[1] === 'Z' && typeof DecompressionStream !== 'function') u = gunzip(u);
+  else if (m[1] === 'Z') {
     u = new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
   }
-  const o = JSON.parse(new TextDecoder().decode(u));
+  const o = JSON.parse(new TextDecoder().decode(u)); if (own && o && o.start && !o.gs) o.placed = true;
   if (!o || typeof o !== 'object' || o.v !== 1 || !o.placed) throw new Error('empty');
   const s = fix(own ? o : progressClean(o));
   for (const k of ['cur', 'best']) s.st[k] = Number(s.st[k]) || 0;
@@ -6124,12 +6177,17 @@ if (APP) {
 /* AU-ENGINE */
 /* ---------- Hisob: email + parol va Google (Firebase REST), progress qurilmalar orasida ---------- */
 // H.FB = { key, project, google } data.js da; bo'lmasa bo'lim ko'rinmaydi. Claude'dagi saytda tashqi so'rovlar yopiq, u yerda ilovaga havola beriladi.
-const AUKEY = 'espanify.auth', AUGKEY = 'espanify.auth.g', AUBKEY = 'espanify.auth.b';
+const AUKEY = 'espanify.auth', AUGKEY = 'espanify.auth.g', AUBKEY = 'espanify.auth.b', AUWKEY = 'espanify.auth.w'; // w: muddati tugagan kirish, shu odam qayta kirsa natijalar savolsiz davom etadi
 const AUID = 'https://identitytoolkit.googleapis.com/v1/accounts:', AUTOK = 'https://securetoken.googleapis.com/v1/token';
 const auHas = () => !!(H.FB && H.FB.key && H.FB.project), auOn = () => !!(APP && auHas());
 let AU = null, AUD = null; // AU: kirgan odam { uid, email, prov, rt, ut, up }; AUD: ochiq oyna holati
-let auTok = null, auT = 0, auWait = null, auErr = '', auClash = null, auDirty = false;
+let auTok = null, auT = 0, auWait = null, auErr = '', auClash = null, auDirty = false, auAt = 0;
 try { const o = JSON.parse(localStorage.getItem(AUKEY)); if (o && typeof o.uid === 'string' && typeof o.rt === 'string') { delete o.del; delete o.out; AU = o; } } catch (e) { /* xotira yo'q */ }
+let AUB = null; try { AUB = localStorage.getItem(AUBKEY); } catch (e) { /* xotira yo'q */ } // asos xotirada ham turadi: boshqa oyna uni almashtirsa, bu oynaning hisobi buzilmasin
+function auAdopt() { // boshqa oynaning holati olindi: uning sinxron belgilari ham olinadi
+  if (!auHas() || !AU) return;
+  try { const o = JSON.parse(localStorage.getItem(AUKEY)); if (o && o.uid === AU.uid) { Object.assign(AU, { ut: o.ut, up: o.up, su: o.su, rt: o.rt }); AUB = localStorage.getItem(AUBKEY); } } catch (e) { /* jim */ }
+}
 function auKeep() { try { if (AU) localStorage.setItem(AUKEY, JSON.stringify(AU)); else localStorage.removeItem(AUKEY); } catch (e) { /* jim */ } }
 async function auFetch(url, opt) {
   let r, j = {}; const ac = new AbortController(), t = setTimeout(() => ac.abort(), 20000);
@@ -6152,20 +6210,23 @@ async function auGet() {
   try { const d = await auFetch(auDoc(), { headers: { Authorization: 'Bearer ' + t } }); return { ut: d.updateTime, text: d.fields.s.stringValue, s: await auUnpack(d.fields.s.stringValue) }; } catch (e) { if (e.http === 404 && e.st === 'NOT_FOUND') return null; throw e; }
 }
 async function auUnpack(text) { const s = await progressUnpack(text, true); s.upd = Number(s.upd) || 0; return s; }
-async function auPut() {
+async function auPut(fast) {
   const t = await auToken(), who = AU, up = S.upd, s = await progressPack();
+  if (AU !== who) throw new Error('GONE');
+  who.su = up; auKeep(); // javob yo'qolsa ham, buni o'zimiz yozganimizni keyin taniymiz
   // shart (currentDocument): boshqa qurilma oraliqda yozgan bo'lsa, ustidan yozilmaydi
-  const d = await auFetch('https://firestore.googleapis.com/v1/' + auName() + ':commit', { method: 'POST', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ writes: [{ update: { name: auName() + '/users/' + who.uid, fields: { s: { stringValue: s }, upd: { integerValue: String(up) } } }, currentDocument: who.ut ? { updateTime: who.ut } : { exists: false } }] }) });
+  const d = await auFetch('https://firestore.googleapis.com/v1/' + auName() + ':commit', { method: 'POST', keepalive: !!fast && s.length < 55000, headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ writes: [{ update: { name: auName() + '/users/' + who.uid, fields: { s: { stringValue: s }, upd: { integerValue: String(up) } } }, currentDocument: who.ut ? { updateTime: who.ut } : { exists: false } }] }) });
   if (AU !== who) return;
   who.ut = d.writeResults[0].updateTime || d.commitTime; who.up = up; auKeep(); auBase(s);
 }
 /* oxirgi sinxronlangan nusxa (asos): kim nimani o'zgartirgani shunga solishtirib bilinadi */
-function auBase(text) { try { if (text) localStorage.setItem(AUBKEY, text); else localStorage.removeItem(AUBKEY); } catch (e) { try { localStorage.removeItem(AUBKEY); } catch (e2) { /* jim */ } } }
-async function auBaseGet() { try { return await auUnpack(localStorage.getItem(AUBKEY)); } catch (e) { return null; } }
+function auBase(text) { AUB = text || null; try { if (text) localStorage.setItem(AUBKEY, text); else localStorage.removeItem(AUBKEY); } catch (e) { try { localStorage.removeItem(AUBKEY); } catch (e2) { /* jim */ } } }
+async function auBaseGet() { try { return await auUnpack(AUB); } catch (e) { return null; } }
 const AUIDS = { tasks: t => t.id, mocks: m => JSON.stringify(m), mu: x => x.t, rb: x => x, rw: x => x.w, sh: x => x.id, sdr: x => x.e, 'pr.e': x => x.k + '|' + x.m, 'hz.w': x => x[4], 'pr.gm.op': x => x, 'pl.g': x => x, 'pl.o': x => x };
 /* uch tomonlama birlashtirish: faqat bir qurilmada o'zgargani o'sha qurilmadan olinadi, ikkalasida o'zgargani qoida bilan qo'shiladi. Asos bo'lmasa (birinchi kirish) yutuqlar qo'shiladi, hech narsa o'chmaydi */
 function auMerge(a, b, base) {
-  const [n0, o0] = ((a.gs || 0) !== (b.gs || 0) ? b.gs : (a.upd || 0) >= (b.upd || 0)) ? [a, b] : [b, a].map(x => JSON.parse(JSON.stringify(x))), num = x => Number(x) || 0, eq = (x, y) => JSON.stringify(x) === JSON.stringify(y), obj = x => x && typeof x === 'object' && !Array.isArray(x);
+  // asos bo'lmasa (birinchi kirish) ism, daraja va reja ko'proq ishlangan tomondan olinadi: yangi qurilmadagi qisqa test hisobdagini o'zgartirmaydi
+  const [n0, o0] = ((a.gs || 0) !== (b.gs || 0) ? b.gs : !base && (a.xp || 0) !== (b.xp || 0) ? (a.xp || 0) > (b.xp || 0) : (a.upd || 0) >= (b.upd || 0)) ? [a, b] : [b, a].map(x => JSON.parse(JSON.stringify(x))), num = x => Number(x) || 0, eq = (x, y) => JSON.stringify(x) === JSON.stringify(y), obj = x => x && typeof x === 'object' && !Array.isArray(x);
   const m3 = (z, n, o, p) => {
     if (eq(n, o)) return n;
     if (base) { if (eq(n, z)) return o; if (eq(o, z)) return n; }
@@ -6190,20 +6251,23 @@ function auMerge(a, b, base) {
     if (obj(n) && obj(o) && (p.length < 2 || top === 'pr')) { const r = {}; for (const k of new Set([...Object.keys(n), ...Object.keys(o)])) { const v = m3(obj(z) ? z[k] : undefined, n[k], o[k], p.concat(k)); if (v !== undefined) r[k] = v; } return r; }
     return n;
   };
-  const r = m3(base || {}, n0, o0, []); if (!n0.gs) delete r.gs; r.upd = Math.max(Date.now(), num(n0.upd) + 1); return fix(r);
+  const r = m3(base || {}, n0, o0, []); if (!n0.gs) delete r.gs; r.upd = Math.max(Date.now(), num(n0.upd) + 1, num(o0.upd) + 1); return fix(r);
 }
 // mashq o'rtasida holat almashtirilmaydi
 const auBusy = () => S.placed && !!(S.run || VS || HF || GS || QZ || LP || MPL || SPM || GM || SC || HZ || document.querySelector('#view textarea:not(.apcode),#view input[type=text]:focus') || ($('#ap-in') || {}).value);
 function auTake(s, r, same) { const ut = r.ut; auBase(r.text); s.run = null; S = s; if (same) { AU.ut = ut; AU.up = S.upd; auKeep(); } else { AU.ut = ut; auKeep(); } saveLocal(); render(); }
-function auSoon(ms) { if (!AU || !auOn()) return; auDirty = true; if (ms) clearTimeout(auT); else if (auT) return; auT = setTimeout(auSync, ms || 45000); }
+function auSoon(ms) { if (!AU || !auOn()) return; auDirty = true; if (ms) clearTimeout(auT); else if (auT) return; auT = setTimeout(auSync, ms || 20000); }
 function auSync() { clearTimeout(auT); auT = 0; if (!auWait) auWait = auSync1().finally(() => { auWait = null; }); return auWait; }
 async function auSync1() {
   if (!AU || !auOn() || auClash) return false;
   const who = AU;
   try {
+    lsPull();
     for (let i = 0; ; i++) {
       auDirty = false;
       const r = await auGet(); if (AU !== who) return false;
+      if (r && r.ut !== who.ut && who.su && r.s.upd === who.su) { who.ut = r.ut; who.up = who.su; auKeep(); auBase(r.text); } // o'zimizning yozuvimiz, javobi kelmay qolgan
+      if (r && !S.placed && !S.start && !S.gs) { auTake(r.s, r, true); break; } // qurilma xotirasi bo'sh: hisobdagi natija ochiladi
       const mine = S.placed && (S.upd || 0) !== (who.up || 0);
       if (r && r.ut !== who.ut) {
         if (auBusy()) { auErr = ''; auSoon(60000); return false; }
@@ -6217,7 +6281,7 @@ async function auSync1() {
     auPaint(); return true;
   } catch (e) {
     if (AU !== who) return false;
-    if (/^(TOKEN_EXPIRED|USER_DISABLED|USER_NOT_FOUND|INVALID_REFRESH_TOKEN|MISSING_REFRESH_TOKEN|INVALID_GRANT_TYPE)$/.test(e.message)) { const m = AU.email; AU = null; auTok = null; auKeep(); auBase(''); chips(); toast('Hisobga qayta kiring'); A.auOpen('in', null, m); auPaint(); return false; }
+    if (/^(TOKEN_EXPIRED|USER_DISABLED|USER_NOT_FOUND|INVALID_REFRESH_TOKEN|MISSING_REFRESH_TOKEN|INVALID_GRANT_TYPE)$/.test(e.message)) { const m = AU.email; try { localStorage.setItem(AUWKEY, JSON.stringify(AU)); } catch (x) { /* jim */ } AU = null; auTok = null; auKeep(); chips(); toast('Hisobga qayta kiring'); A.auOpen('in', null, m); auPaint(); return false; }
     auErr = e.net ? 'net' : e.message; auDirty = true; clearTimeout(auT); auT = setTimeout(auSync, 120000); auPaint(); return false;
   }
 }
@@ -6245,6 +6309,10 @@ function auShow() {
     d.innerHTML = x + '<h2 id="au-h">Ikkita progress topildi</h2><p>Bu qurilmada ham, hisobingizda ham natijalar bor.</p><dl class="au-two"><dt>Hisobda</dt><dd>' + appLine(auClash.s) + '</dd><dt>Shu qurilmada</dt><dd>' + appLine(S) + '</dd></dl>'
       + '<button class="btn big" data-a="auBoth">Ikkalasini birlashtirish</button><button class="btn ghost big" data-a="auCloud">Faqat hisobdagini olish</button><p class="mut sm">Ikkinchisini tanlasangiz, shu qurilmadagi natijalar o\'chadi. Qurilma boshqa odamniki bo\'lsa, shuni tanlang.</p>'; return;
   }
+  if (a.mode === 'none') {
+    d.innerHTML = x + '<h2 id="au-h">Bu hisobda hali natija yo\'q</h2><p>Siz <b>' + esc(a.email) + '</b> bilan kirdingiz. Oldin o\'rgangan bo\'lsangiz:</p><ul class="aplist"><li>o\'sha telefon yoki kompyuterda espanify.uz ni oching va shu hisob bilan kiring, natijalar bu yerda ham chiqadi;</li><li>boshqa email bilan kirgan bo\'lsangiz, o\'shani tanlang.</li></ul>'
+      + '<button class="btn big" data-a="auSwap">Boshqa hisob bilan kirish</button><button class="btn ghost big" data-a="auRe">Natijani qayta tekshirish</button><button class="btn ghost big" data-a="auNew">Yangi o\'quvchiman, boshlash</button>' + err; return;
+  }
   if (!auOn()) {
     d.innerHTML = x + '<h2 id="au-h">Hisob ilovada ishlaydi</h2><p>Email yoki Google bilan kirish Espanify ilovasida bor. U brauzerda ham ochiladi, o\'rnatish shart emas.</p><a class="btn big" href="' + esc(H.APP_URL) + '#kirish" target="_blank" rel="noopener">Ilovada kirish</a>'; return;
   }
@@ -6261,13 +6329,19 @@ function auShow() {
 const auRead = () => { if (!AUD) return; const e = $('#au-e'), p = $('#au-p'); if (e) AUD.email = e.value.trim(); if (p) AUD.pass = p.value; };
 const auFocus = id => { const e = $(id); if (e) e.focus(); };
 // kirish muvaffaqiyatli: bulutdagi va shu qurilmadagi progressni kelishtirish
-async function auIn(j, prov) {
+async function auIn(j, prov, fresh) { // fresh: hisob hozirgina ochildi
   const who = { uid: j.localId, email: j.email || '', prov, rt: j.refreshToken, ut: '', up: 0 };
+  let was = null; try { was = JSON.parse(localStorage.getItem(AUWKEY)); } catch (e) { /* jim */ } if (was && was.uid === who.uid) Object.assign(who, { ut: was.ut, up: was.up, su: was.su }); else was = null;
   AU = who; auTok = { uid: who.uid, t: j.idToken, x: Date.now() + (Number(j.expiresIn) || 3600) * 1000 - 120000 };
   let r; try { r = await auGet(); } catch (e) { if (AU === who) { AU = null; auTok = null; } throw e; }
   if (AU !== who) return;
   // shu qurilmada boshlangan test yoki mock bilan aralashmasin
-  if (r && S.placed && S.xp + S.mocks.length + Object.keys(S.cards).length > 0 && (S.upd !== r.s.upd)) { auClash = r; AUD = AUD || { mode: 'in', email: '', pass: '' }; auShow(); auFocus('#au [data-a=auBoth]'); return; }
+  try { localStorage.removeItem(AUWKEY); } catch (e) { /* jim */ }
+  if (!was) auBase('');
+  if (r && (was && S.placed || S.gs)) { auKeep(); auClose(); if (!was) auTake(auMerge(S, r.s), r, false); await auSync(); toast('Xush kelibsiz, ' + (S.nick || 'do\'stim') + '!'); return; } // o'sha odam qaytdi yoki mehmon: savolsiz qo'shiladi
+  // hisobda natija yo'q: savolnomani jim boshlamaymiz, sababini aytamiz
+  if (!r && !fresh && !S.placed && route() !== 'admin') { auKeep(); AUD = { mode: 'none', email: who.email, pass: '' }; auShow(); auFocus('#au [data-a=auNew]'); return; }
+  if (r && S.placed && (S.xp > 30 || S.mocks.length + Object.keys(S.cards).length > 0) && (S.upd !== r.s.upd)) { auClash = r; AUD = AUD || { mode: 'in', email: '', pass: '' }; auShow(); auFocus('#au [data-a=auBoth]'); return; }
   auKeep(); auClose();
   if (r) { auTake(r.s, r, true); toast('Xush kelibsiz, ' + (S.nick || 'do\'stim') + '!'); return; }
   if (S.placed) { chips(); auPaint(); toast(await auSync() ? 'Hisob tayyor, natijalar saqlandi' : 'Hisobga kirdingiz. Natijalar internet tiklanganda saqlanadi.'); } else { if (OB.phase === 'survey' && !OB.i) OB.i = 1; render(); toast('Hisob tayyor. Endi rejangizni tuzamiz.'); }
@@ -6282,10 +6356,10 @@ async function auSubmit() {
     if (a.mode === 'reset') { try { await auCall('sendOobCode', { requestType: 'PASSWORD_RESET', email: a.email }, true); } catch (e) { if (e.message !== 'EMAIL_NOT_FOUND') throw e; } a.sent = true; } else {
       const j = await auCall(a.mode === 'up' ? 'signUp' : 'signInWithPassword', { email: a.email, password: a.pass, returnSecureToken: true });
       if (a.mode === 'up') auCall('sendOobCode', { requestType: 'VERIFY_EMAIL', idToken: j.idToken }, true).catch(() => {});
-      await auIn(j, 'email');
+      await auIn(j, 'email', a.mode === 'up');
     }
   } catch (e) { a.err = auMsg(e); }
-  a.busy = false; if (AUD === a && !auClash) { auShow(); if (a.err) auFocus('#au-e'); }
+  a.busy = false; if (AUD === a && !auClash && a.mode !== 'none') { auShow(); if (a.err) auFocus('#au-e'); }
 }
 /* Google: to'liq sahifali o'tish (popup emas, telefon ilovasida ham ishlaydi) */
 const auB64 = u => btoa(String.fromCharCode.apply(null, u)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -6305,7 +6379,7 @@ async function auBack(q) {
     const t = q.get('id_token'), c = t && JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')), x => x.charCodeAt(0))));
     if (!g || q.get('state') !== g.state || Date.now() - g.t > 9e5 || !c || c.nonce !== g.nonce || c.aud !== H.FB.google) throw new Error('STATE');
     const idp = n => auCall('signInWithIdp', { postBody: 'id_token=' + encodeURIComponent(t) + '&providerId=google.com' + (n ? '&nonce=' + encodeURIComponent(n) : ''), requestUri: auHere(), returnSecureToken: true });
-    await auIn(await idp(g.raw), 'google');
+    const j = await idp(g.raw); await auIn(j, 'google', !!j.isNewUser);
   } catch (e) { a.err = e.message === 'STATE' ? 'Google bilan kirish yakunlanmadi. Qayta urinib ko\'ring.' : auMsg(e); }
   a.busy = false; if (AUD === a && !auClash) auShow();
 }
@@ -6320,7 +6394,7 @@ function auCard() {
         : '<div class="row">' + (auErr ? '<button class="btn sm" data-a="auNow">Qayta urinish</button>' : '') + '<button class="btn sm ghost" data-a="auOut">Chiqish</button><button class="btn sm ghost" data-a="auDel">Hisobni o\'chirish</button></div>') + '</div>';
 }
 const auChip = () => !auOn() ? '' : AU ? '<a class="chip au-chip" href="#app" aria-label="Hisob: ' + esc(AU.email) + '"><b>' + esc((S.nick || AU.email || '?').trim().charAt(0).toUpperCase()) + '</b></a>' : '<button class="chip au-chip" data-a="auOpen" data-x="in">Kirish</button>';
-function auLeave(keep) { AU = null; auTok = null; auErr = ''; auDirty = false; clearTimeout(auT); auKeep(); auBase(''); if (!keep) { S = fix(null); Object.assign(OB, { i: 0, phase: 'survey', res: null }); saveLocal(); location.hash = ''; } render(); }
+function auLeave(keep) { AU = null; auTok = null; auErr = ''; auDirty = false; clearTimeout(auT); auKeep(); auBase(''); try { localStorage.removeItem(AUWKEY); } catch (e) { /* jim */ } if (!keep) { S = fix(null); try { LSJ = localStorage.getItem(KEY); } catch (e) { /* jim */ } Object.assign(OB, { i: 0, phase: 'survey', res: null }); saveLocal(); location.hash = ''; } render(); }
 if (auHas()) Object.assign(A, {
   auOpen: (x, b, mail) => { AUD = { mode: x === 'up' ? 'up' : 'in', email: mail || '', pass: '', err: '', busy: false }; auShow(); auFocus(auOn() ? '#au-e' : '#au a'); },
   auMode: x => { auRead(); if (!AUD || AUD.busy) return; Object.assign(AUD, { mode: x, err: '', sent: false }); auShow(); auFocus('#au-e'); },
@@ -6330,6 +6404,9 @@ if (auHas()) Object.assign(A, {
   auBoth: () => { const c = auClash; auClash = null; if (!c) return; auKeep(); auClose(); auTake(auMerge(S, c.s), c, false); auSync(); toast('Progresslar birlashtirildi'); },
   auCloud: () => { const c = auClash; auClash = null; if (!c) return; auClose(); auTake(c.s, c, true); toast('Hisobdagi progress ochildi'); },
   auNow: () => { auSync(); },
+  auNew: () => { auClose(); if (OB.phase === 'survey' && !OB.i) OB.i = 1; render(); },
+  auSwap: () => { auClose(); auLeave(true); A.auOpen('in'); },
+  auRe: async () => { const a = AUD; await auSync(); if (AUD !== a || !a) return; if (S.placed) { auClose(); toast('Xush kelibsiz, ' + (S.nick || 'do\'stim') + '!'); return; } a.err = auErr ? auMsg(auErr === 'net' ? { message: 'NET' } : {}) : 'Hisobda hali natija yo\'q.'; auShow(); auFocus('#au [data-a=auRe]'); },
   auOut: async x => {
     if (!AU) return; if (x === '0') { delete AU.out; render(); return; }
     if (x !== '1') { toast('Natijalar saqlanmoqda…'); await auSync(); if (!AU) return; if (S.placed && S.upd !== AU.up) { AU.out = 1; render(); return; } }
@@ -6360,8 +6437,12 @@ function auInit() {
   }
   if (/(^|&)(id_token|error)=/.test(h) && /(^|&)state=/.test(h)) { const q = new URLSearchParams(h); history.replaceState(null, '', location.pathname + '#home'); render(); auBack(q); } else if (h === 'kirish') { history.replaceState(null, '', location.pathname + '#home'); render(); if (!AU) A.auOpen('in'); }
   if (AU) auSync();
-  document.addEventListener('visibilitychange', () => { if (!AU) return; if (document.visibilityState === 'visible' || auDirty) auSync(); });
-  window.addEventListener('storage', e => { if (e.key === AUKEY && !e.newValue !== !AU) location.reload(); }); // boshqa oynada kirildi yoki chiqildi
+  const look = () => { if (AU && document.visibilityState === 'visible' && Date.now() - auAt > 20000) { auAt = Date.now(); auSync(); } };
+  // yopilayotganda uzoq so'rovga vaqt yo'q: bitta yozish yuboriladi, to'qnashsa keyingi sinxron birlashtiradi
+  const flush = () => { if (!AU || auWait || !S.placed || S.upd === AU.up) return; auWait = auPut(true).then(() => { auErr = ''; auDirty = false; clearTimeout(auT); auT = 0; }, () => { auDirty = true; }).finally(() => { auWait = null; if (AU && S.upd !== AU.up) auSoon(); }); };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') look(); else flush(); });
+  window.addEventListener('pagehide', flush); window.addEventListener('focus', look); setInterval(look, 300000); // ochiq turgan qurilma ham boshqasidagi yangilikni oladi
+  window.addEventListener('storage', e => { if (e.key === AUKEY && !e.newValue !== !AU) { lsOff = true; location.reload(); } }); // boshqa oynada kirildi yoki chiqildi
   window.addEventListener('online', () => { if (AU) auSync(); });
 }
 /* /AU-ENGINE */
