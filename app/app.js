@@ -333,11 +333,11 @@ function genToday() {
 
 /* ---------- navigatsiya ---------- */
 const NAV = [['home', 'Bosh sahifa'], ['learn', 'O\'rganish'], ['plan', 'Reja'], ['mock', 'Mocklar'], ['tracker', 'Treker'], ['board', window.TILMIRA_APP ? 'Natijam' : 'Reyting']];
-const ROUTES = { home: vHome, learn: vLearn, grammar: vGrammar, reading: vReading, listening: vListening, writing: vWriting, speaking: vSpeaking, vocab: vVocab, dict: vDict, plan: vPlan, mock: vMock, tracker: vTracker, board: vBoard, app: vApp, verbs: vVerbs, cloze: vCloze, errors: vErrors, daily: vDaily, audio: vAudio, course: vCourse, scenes: vScenes, games: vGames, yutuqlar: vBadges, imtihon: vExam, salom: lnView, tashriflar: vtView, admin: adView, tariflar: vPlans, repetitor: vTutor };
+const ROUTES = { home: vHome, learn: vLearn, grammar: vGrammar, reading: vReading, listening: vListening, writing: vWriting, speaking: vSpeaking, vocab: vVocab, dict: vDict, plan: vPlan, mock: vMock, tracker: vTracker, board: vBoard, app: vApp, verbs: vVerbs, cloze: vCloze, errors: vErrors, daily: vDaily, audio: vAudio, course: vCourse, scenes: vScenes, games: vGames, yutuqlar: vBadges, bellashuv: vDuel, imtihon: vExam, salom: lnView, tashriflar: vtView, admin: adView, tariflar: vPlans, repetitor: vTutor };
 function route() { const h = location.hash.slice(1).split('/')[0]; return ROUTES[h] ? h : 'home'; }
 function routeArg() { const p = location.hash.slice(1).split('/'); if (!ROUTES[p[0]]) return ''; try { return decodeURIComponent(p[1] || ''); } catch (e) { return ''; } }
 function navs(r) {
-  const cur = ['verbs', 'cloze', 'errors', 'daily', 'audio', 'course', 'scenes', 'games', 'yutuqlar', 'repetitor'].includes(r) || r === 'vocab' || r === 'dict' || r === 'grammar' || r === 'reading' || r === 'listening' || r === 'writing' || r === 'speaking' ? 'learn' : r === 'imtihon' ? 'mock' : r;
+  const cur = ['verbs', 'cloze', 'errors', 'daily', 'audio', 'course', 'scenes', 'games', 'bellashuv', 'yutuqlar', 'repetitor'].includes(r) || r === 'vocab' || r === 'dict' || r === 'grammar' || r === 'reading' || r === 'listening' || r === 'writing' || r === 'speaking' ? 'learn' : r === 'imtihon' ? 'mock' : r;
   const a = (cls) => NAV.map(([k, l]) => '<a href="#' + k + '"' + (k === cur ? ' aria-current="page"' : '') + '>' + (cls ? I[k] : '') + '<span>' + (cls && k === 'home' ? 'Asosiy' : l) + '</span></a>').join('');
   $('#nav-top').innerHTML = a(false); $('#nav-bot').innerHTML = a(true);
 }
@@ -360,12 +360,12 @@ function focusBack(f) {
 }
 /* Mehmon (S.gs): savolnomadan o'tmagan odam Google yoki ulashilgan havola orqali lug'at, matn, mock va h.k. ni darhol ochadi.
    Bosh sahifa, reja, kurs kabi shaxsiy sahifalarda unga kirish sahifasi chiqadi. Savolnoma tugagach S.gs o'chadi */
-const GSR = ['learn', 'grammar', 'reading', 'listening', 'writing', 'speaking', 'vocab', 'dict', 'mock', 'verbs', 'cloze', 'audio', 'scenes', 'games', 'imtihon', 'errors'];
+const GSR = ['learn', 'grammar', 'reading', 'listening', 'writing', 'speaking', 'vocab', 'dict', 'mock', 'verbs', 'cloze', 'audio', 'scenes', 'games', 'bellashuv', 'imtihon', 'errors'];
 function gsSync() {
   if (S.start || (S.placed && !S.gs)) return;
   S.placed = GSR.includes(route()); if (S.placed) S.gs = 1;
 }
-const gsBar = () => !S.gs || S.run || VS || GM || QZ || GS ? '' : '<div class="wrap"><div class="gsbar"><span><b>Ispan tilini o\'rganmoqchimisiz?</b> Har kunga tayyor dars tuzib beramiz.</span><button class="btn sm gold" data-a="gsGo">Rejamni tuzish</button></div></div>';
+const gsBar = () => !S.gs || route() === 'bellashuv' || S.run || VS || GM || QZ || GS ? '' : '<div class="wrap"><div class="gsbar"><span><b>Ispan tilini o\'rganmoqchimisiz?</b> Har kunga tayyor dars tuzib beramiz.</span><button class="btn sm gold" data-a="gsGo">Rejamni tuzish</button></div></div>';
 /* telefondagi «orqaga» savolnomadan chiqarib yubormasin: bitta qadam orqaga qaytaradi */
 let obH = false;
 function obHist() { if (obH || (OB.phase === 'survey' && !OB.i)) return; try { if (!(history.state && history.state.ob)) history.pushState({ ob: 1 }, ''); obH = true; } catch (e) { /* ruxsat yo'q */ } }
@@ -723,7 +723,7 @@ function vHome() {
     + '<div class="card"><h2>Kunlik maqsad</h2>' + ring(todayXP(), goalXP(), 'Kunlik maqsad bajarilishi') + '<div><b>' + todayXP() + ' / ' + goalXP() + ' XP</b><p class="mut sm" style="margin:4px 0 0">Kartalar, testlar, mocklar va vazifalar XP beradi. Eng uzun streak: ' + S.st.best + ' kun.</p></div></div>'
     + '<div class="days" aria-label="So\'nggi 7 kun faolligi">' + wdays.join('') + '</div></div>'
     + '</div></section>'
-    + gmHome() + '<section class="wrap" style="padding-bottom:20px"><div class="grid g3">' + gmDeck()
+    + gmHome() + '<section class="wrap" style="padding-bottom:20px"><div class="grid g3">' + gmDeck() + duDeck('h3')
     + (S.goal === 'multilevel' ? xmCard() : '')
     + (S.pr.e.length ? '<a class="deck" href="#errors" style="text-decoration:none"><span class="tag red">Xatolar daftari</span><h3>' + S.pr.e.length + ' ta savol</h3><span class="mut sm">' + (prDue().length ? prDue().length + ' tasini bugun qayta yeching' : 'Bugun takrorlash yo\'q') + '</span></a>' : '')
     + (due ? '<a class="deck" href="#vocab" style="text-decoration:none"><span class="tag">Takrorlash</span><h3>' + due + ' ta karta kutmoqda</h3><span class="mut sm">Oldin yodlagan so\'zlaringizni unutmaslik uchun bugun qaytaring</span></a>' : '')
@@ -6087,7 +6087,7 @@ function vGames() {
   if (!GMMODES.includes(a)) {
     const u = cuNow(), card = (href, ic, k, foot) => '<a class="deck hub gmcard" href="' + href + '"><span class="gmic">' + ic + '</span><h2>' + gml(k) + '</h2><span class="mut sm">' + gml(k + 'D') + '</span><span class="sm gmft">' + foot + '</span></a>', sn = Object.keys(CUSC).length, m = Object.values(S.pr.sc).filter(x => x.n).length;
     return pSec(gmCrumb('') + '<div class="gh"><div><h1 style="margin-top:0">' + gml('games') + '</h1><p class="mut" style="max-width:65ch">' + gml('lead') + '</p></div>' + gLangSw() + '</div><div class="grid g3 gmgrid">'
-      + card('#games/blitz', gmIcon.blitz, 'blitz', gmBest('blitz.w', 'blitz.v')) + card('#games/lives', gmIcon.lives, 'lives', gmBest('lives')) + card('#games/dict', gmIcon.dict, 'dict', gmBest('dict')) + card('#games/order', gmIcon.order, 'order', gmBest('order')) + card('#scenes', gmIcon.talk, 'talk', m + ' / ' + sn)
+      + duDeck('h2') + card('#games/blitz', gmIcon.blitz, 'blitz', gmBest('blitz.w', 'blitz.v')) + card('#games/lives', gmIcon.lives, 'lives', gmBest('lives')) + card('#games/dict', gmIcon.dict, 'dict', gmBest('dict')) + card('#games/order', gmIcon.order, 'order', gmBest('order')) + card('#scenes', gmIcon.talk, 'talk', m + ' / ' + sn)
       + (u ? card(cuHref(u), gmBull(GMBC[u.lv]), 'boss', esc(u.lv + ' · ' + tri(u.t.slice(1)))) : '') + '</div><p style="margin-top:20px"><a class="btn ghost" href="#yutuqlar">' + gml('allB') + '</a></p>');
   }
   const lv = gmLv(), needV = a === 'lives' || (a === 'blitz' && gms().bm === 'v'), needW = !(a === 'blitz' && needV); if (needV) pEnsure(); if (needW) wEnsure(lv);
@@ -6282,7 +6282,7 @@ Object.assign(A, {
 });
 if (APP) {
   // mashq, mock, audio yoki yozish paytida sahifa o'zidan-o'zi qayta yuklanmaydi
-  APP.busy = () => !!(S.run || VS || HF || GS || QZ || LP || MPL || SPM || GM || !S.placed || HZ || AUD || auClash || document.querySelector('textarea,#view input[type=text]'));
+  APP.busy = () => !!(S.run || VS || HF || GS || QZ || LP || MPL || SPM || GM || DU || !S.placed || HZ || AUD || auClash || document.querySelector('textarea,#view input[type=text]'));
   APP.beforeReload = () => save();
   APP.onChange = () => { if (route() === 'app' && S.placed && document.activeElement !== $('#ap-in')) render(); apBanner(); };
   window.addEventListener('hashchange', apBanner);
@@ -7408,6 +7408,277 @@ async function mvInit() {
 }
 /* /MOVE-ENGINE */
 
+/* DU-ENGINE */
+/* ---------- Do'st bilan bellashuv (#bellashuv). Manba: hablify-dev/duel ---------- */
+// Server yo'q: savol raqamlari va natija havolaning o'zida (#bellashuv/<kod>). Do'st ro'yxatdan o'tmasdan o'sha 5 savolni yechadi.
+// Telegramga /bellashuv#<kod> ketadi (app/static/bellashuv.html: chaqiruv rasmi bilan), # dan keyingi qism serverga yuborilmaydi.
+const DUI = [[["m","la familia","oila","fermer","film","shifoxona",""],
+["m","el chocolate","shokolad","choynak","qalampir","sovun",""],
+["m","la música","musiqa","muzqaymoq","muzey","mushuk",""],
+["m","el azúcar","shakar","suv","za'faron","ozuqa",""],
+["m","la camisa","ko'ylak","xola","kamera","qamish",""],
+["m","el pantalón","shim","qoplon","panjara","stol",""],
+["m","la sopa","sho'rva","sovun","supurgi","sochiq",""],
+["m","el tomate","pomidor","non","to'p","tarvuz",""],
+["m","la playa","sohil","o'yin","plash","maydon",""],
+["m","el sol","quyosh","tuz","oy","yo'l",""],
+["m","la luna","oy","quyosh","yulduz","daryo",""],
+["m","la casa","uy","kassa","qoshiq","arava",""],
+["m","el amigo","do'st","dushman","qo'shni","amaki",""],
+["m","¡Hola!","Salom!","Xayr!","Rahmat!","Kechirasiz!",""],
+["m","gracias","rahmat","salom","marhamat","uzr",""],
+["m","adiós","xayr","salom","marhamat","ha",""],
+["m","la escuela","maktab","zinapoya","ertak","bozor",""],
+["m","el elefante","fil","telefon","barg","bo'ri",""],
+["m","el tigre","yo'lbars","uchburchak","tirnoq","ayiq",""],
+["m","la rosa","atirgul","shudring","nok","tog'",""],
+["m","el profesor","o'qituvchi","sotuvchi","haydovchi","qo'shiqchi",""],
+["m","el hospital","kasalxona","mehmonxona","oshxona","kutubxona",""],
+["m","la farmacia","dorixona","ferma","bank","pochta",""],
+["m","el avión","samolyot","poyezd","kema","avtobus",""],
+["m","la bicicleta","velosiped","ko'zoynak","arqon","soyabon",""],
+["m","el número","raqam","ism","navbat","soat",""],
+["m","la lámpara","chiroq","qo'zichoq","narvon","ko'zgu",""],
+["m","el té","choy","tuz","yog'","sut",""],
+["m","el arroz","guruch","atirgul","o'q","arra",""],
+["m","el algodón","paxta","oltin","kumush","ipak",""],
+["m","el león","sher","ayiq","bo'ri","tuya",""],
+["m","la jarra","ko'za","jarroh","chumchuq","quti",""]],
+[["m","desayunar","nonushta qilmoq","uxlamoq","yuvinmoq","kiyinmoq",""],
+["m","la ventana","deraza","eshik","shamol","devor",""],
+["m","el vecino","qo'shni","mehmon","qarindosh","sotuvchi",""],
+["m","barato","arzon","qimmat","bepul","eski",""],
+["m","ayer","kecha","bugun","ertaga","hozir",""],
+["m","la lluvia","yomg'ir","qor","shamol","bulut",""],
+["m","la cuchara","qoshiq","pichoq","likopcha","kosa",""],
+["m","olvidar","unutmoq","eslamoq","topmoq","kutmoq",""],
+["m","temprano","erta","kech","tez-tez","sekin",""],
+["m","el abrigo","palto","soyabon","etik","qo'lqop",""],
+["m","sucio","iflos","toza","nam","bo'sh",""],
+["m","largo","uzun","keng","katta","qisqa",""],
+["m","la habitación","xona","odat","bino","aholi",""],
+["r","tog'","la montaña","la mañana","la manzana","la moneda",""],
+["r","pichoq","el cuchillo","la cuchara","el tenedor","el plato",""],
+["r","qish","el invierno","el verano","el otoño","la primavera",""],
+["r","opa yoki singil","la hermana","la abuela","la tía","la prima",""],
+["r","sotib olmoq","comprar","vender","pagar","cobrar",""],
+["r","yashil","verde","azul","amarillo","rojo",""],
+["r","og'ir (yuk)","pesado","ligero","alto","ancho",""],
+["r","chorshanba","miércoles","martes","jueves","viernes",""],
+["r","o'ng tomonda","a la derecha","a la izquierda","todo recto","al fondo",""],
+["r","kasal","enfermo","cansado","sano","triste",""],
+["g","Yo ___ de Uzbekistán.","soy","estoy","tengo","es","Men O'zbekistondanman."],
+["g","Madrid ___ en España.","está","es","hay","son","Madrid Ispaniyada joylashgan."],
+["g","Me ___ las manzanas.","gustan","gusta","gusto","gustas","Menga olma yoqadi."],
+["g","Ayer ___ al cine con Ana.","fui","voy","iré","vaya","Kecha Ana bilan kinoga bordim."],
+["g","¿Cuántos años ___?","tienes","eres","estás","haces","Necha yoshdasan?"],
+["g","En la mesa ___ dos vasos.","hay","está","es","son","Stolda ikkita stakan bor."],
+["g","Tengo ___ sed.","mucha","muy","mucho","muchas","Juda chanqadim."],
+["g","Este libro es ___ interesante que ese.","más","muy","tan","mejor","Bu kitob unisidan qiziqroq."]],
+[["m","conseguir","erishmoq","kuzatmoq","tushunmoq","taqlid qilmoq",""],
+["m","el atasco","tirbandlik","hujum","kechikish","burilish",""],
+["m","la huelga","ish tashlash","yig'ilish","bayram","maosh",""],
+["m","aprovechar","foydalanib qolmoq","tasdiqlamoq","yaqinlashmoq","isbotlamoq",""],
+["m","ahorrar","tejamoq","sarflamoq","osmoq","yo'qotmoq",""],
+["m","la sequía","qurg'oqchilik","suv toshqini","zilzila","ketma-ketlik",""],
+["m","embarazada","homilador","uyalgan","band","charchagan",""],
+["m","el éxito","muvaffaqiyat","chiqish","hayajon","xato",""],
+["m","el sueldo","maosh","askar","pol","qarz",""],
+["m","el desarrollo","rivojlanish","tartibsizlik","tushish","umidsizlik",""],
+["m","la herramienta","asbob","meros","temirchi","yara",""],
+["m","a menudo","tez-tez","kamdan-kam","hech qachon","kutilmaganda",""],
+["m","sin embargo","biroq","shuning uchun","bundan tashqari","masalan",""],
+["m","el riesgo","xavf","sug'orish","foyda","qonun",""],
+["m","la vergüenza","uyat","g'urur","qasos","qo'rquv",""],
+["r","tavsiya qilmoq","recomendar","recordar","recoger","rechazar",""],
+["r","shartnoma","el contrato","el contrario","el contacto","el recibo",""],
+["r","ta'til","las vacaciones","las vacantes","los vecinos","los valores",""],
+["r","sabr","la paciencia","la potencia","la prudencia","la pereza",""],
+["r","o'rganib qolmoq","acostumbrarse","acostarse","acordarse","acercarse",""],
+["r","atrof-muhit","el medio ambiente","el mediodía","la media luna","el ámbito laboral",""],
+["r","foydali","útil","inútil","sutil","hostil",""],
+["r","afsuski","por desgracia","por supuesto","por lo menos","por cierto",""],
+["g","Quiero que me ___ la verdad.","digas","dices","dirás","decir","Menga rostini aytishingni xohlayman."],
+["g","Si tuviera dinero, ___ una casa.","compraría","compraré","compre","he comprado","Pulim bo'lganida, uy sotib olardim."],
+["g","Llevo dos años ___ español.","estudiando","estudiar","estudiado","estudio","Ikki yildan beri ispan tilini o'rganyapman."],
+["g","Cuando ___ a casa, llámame.","llegues","llegas","llegarás","llegar","Uyga yetib borganingda, menga qo'ng'iroq qil."],
+["g","Ya había salido cuando tú ___.","llamaste","llamas","llamarás","llames","Sen qo'ng'iroq qilganingda, men chiqib ketgan edim."],
+["g","Gracias ___ tu ayuda.","por","para","de","en","Yordaming uchun rahmat."],
+["g","Dudo que él ___ razón.","tenga","tiene","tendrá","tener","Uning haq ekaniga shubham bor."],
+["g","No conozco a nadie que ___ japonés.","hable","habla","hablará","hablar","Yaponcha gapiradigan hech kimni tanimayman."]],
+[["m","desdeñar","mensimaslik","orzu qilmoq","chizib tashlamoq","qadrlamoq",""],
+["m","escueto","qisqa va lo'nda","maktabga oid","qorong'i","g'amgin",""],
+["m","el auge","yuksalish","tanazzul","qo'rquv","aldov",""],
+["m","la tregua","vaqtincha sulh","xiyonat","hujum","qasos",""],
+["m","ineludible","muqarrar","tushunarsiz","ishonib bo'lmas","yashirin",""],
+["m","menoscabar","putur yetkazmoq","kavlab topmoq","ko'paytirmoq","yodda tutmoq",""],
+["m","el hito","muhim bosqich","zarba","odat","xatolik",""],
+["m","paulatino","asta-sekin","to'satdan","pullik","vaqtinchalik",""],
+["m","tergiversar","gapni buzib talqin qilmoq","tarjima qilmoq","yashirinmoq","tasdiqlamoq",""],
+["m","la envergadura","ko'lam","hasad","uyat","yo'l-yo'riq",""],
+["m","a regañadientes","istar-istamas","jon deb","shoshib","yashirincha",""],
+["m","de cabo a rabo","boshidan oxirigacha","ketma-ket","ahyon-ahyonda","ko'r-ko'rona",""],
+["m","dar en el clavo","ayni to'g'risini topmoq","mix qoqmoq","ko'nglini og'ritmoq","yolg'on gapirmoq",""],
+["m","tirar la toalla","taslim bo'lmoq","yuvinmoq","janjal chiqarmoq","ishga kirishmoq",""],
+["m","no tener pelos en la lengua","tortinmay, ochiq gapirmoq","duduqlanmoq","kam gapirmoq","til bilmaslik",""],
+["m","estar en las nubes","xayoli boshqa joyda bo'lmoq","juda qimmat bo'lmoq","samolyotda uchmoq","mashhur bo'lmoq",""],
+["r","beparvo","negligente","diligente","intransigente","indulgente",""],
+["r","chidab bo'lmas","insoportable","insobornable","insuperable","inseparable",""],
+["r","to'siq","el obstáculo","el oráculo","el espectáculo","el receptáculo",""],
+["r","tan olmoq","reconocer","reconciliar","recolectar","recomponer",""],
+["r","ochko'zlik","la codicia","la caricia","la pericia","la malicia",""],
+["g","De haberlo sabido, no ___ venido.","habría","había","haya","habré","Bilganimda, kelmagan bo'lardim."],
+["g","Por muy caro que ___, lo compraré.","sea","es","será","fue","Qanchalik qimmat bo'lmasin, sotib olaman."],
+["g","No es que no ___, es que no puedo.","quiera","quiero","querré","querer","Xohlamaganimdan emas, imkonim yo'q."],
+["g","¡Ojalá ___ venido ayer!","hubieras","habrías","habías","has","Koshki kecha kelgan bo'lsang edi!"],
+["g","Me trata como si ___ un niño.","fuera","soy","sea","sería","U menga xuddi yosh boladek muomala qiladi."],
+["g","En cuanto lo ___, avísame.","sepas","sabes","sabrás","supiste","Bilishing bilan menga xabar ber."],
+["g","Se fue sin que nadie se ___ cuenta.","diera","dio","daba","daría","U hech kimga sezdirmay ketib qoldi."],
+["g","Cuanto más lo pienso, ___ lo entiendo.","menos","muy","mucho","tan","Qancha ko'p o'ylasam, shuncha kam tushunaman."]]];
+const DUT = [['Hamma uchun', 'Do\'stingiz ispancha o\'rganmagan bo\'lsa ham o\'ynay oladi.'], ['A1–A2', 'Boshlang\'ich so\'zlar va bitta gap.'], ['B1–B2', 'O\'rta daraja so\'zlari va bitta gap.'], ['C1–C2', 'Iboralar, kam uchraydigan so\'zlar va bitta gap.']];
+const DUN = 5, DUSEC = 15, DUKEY = 'espanify.duel', DUVS = 'Do\'stingiz';
+let DU = null, DUTM = 0; // DU: o'ynalayotgan o'yin { at, t, q: [raqamlar], i, pick, m: to'g'ri javoblar biti, ds: vaqt (soniyaning o'ndan biri), t0, vs, done }
+
+/* qurilmadagi yozuv: n (ism), t (oxirgi daraja), g: [[o'yin kaliti, m, ds, 1 = o'zim chaqirganman]] */
+function duMem() { try { const o = JSON.parse(localStorage.getItem(DUKEY)); if (o && Array.isArray(o.g)) return o; } catch (e) { /* xotira yo'q */ } return { n: '', t: 0, g: [] }; }
+const DUM = duMem();
+function duKeep() { DUM.g = DUM.g.slice(-40); try { localStorage.setItem(DUKEY, JSON.stringify(DUM)); } catch (e) { /* jim */ } }
+const duName = s => String(s || '').normalize('NFC').replace(/[^\p{L}\p{M}'’‘ʻʼ -]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 16).trim();
+const duMe = () => duName(DUM.n || (S.start ? S.nick : ''));
+
+/* ---------- kod: [tur, daraja, 5 raqam, natija], tur 2 bo'lsa ikkinchi natija ham, oxirida nazorat bayti ---------- */
+const duSum = a => a.reduce((s, x) => (s * 31 + x + 7) % 251, 1);
+function duEnc(d) {
+  const b = [d.b ? 2 : 1, d.t, ...d.q], side = x => { const n = [...new TextEncoder().encode(duName(x.n))]; b.push(x.m, x.ds >> 8, x.ds & 255, n.length, ...n); };
+  side(d.a); if (d.b) side(d.b); b.push(duSum(b));
+  return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function duDec(s) {
+  try {
+    if (!/^[\w-]{12,240}$/.test(s)) return null;
+    const b = [...atob(s.replace(/-/g, '+').replace(/_/g, '/'))].map(c => c.charCodeAt(0)), c = b.pop(); if (c !== duSum(b)) return null;
+    const k = b[0], t = b[1], q = b.slice(2, 2 + DUN); if (k < 1 || k > 2 || !DUI[t] || new Set(q).size !== DUN || q.some(x => !DUI[t][x])) return null;
+    let p = 2 + DUN; const side = () => { const m = b[p], ds = b[p + 1] * 256 + b[p + 2], n = b[p + 3]; p += 4 + n; if (!(m < 32 && ds <= DUN * DUSEC * 10) || p > b.length) throw 0; return { m, ds, n: duName(new TextDecoder().decode(new Uint8Array(b.slice(p - n, p)))) }; };
+    const d = { t, q, a: side() }; if (k === 2) d.b = side(); return p === b.length ? d : null;
+  } catch (e) { return null; }
+}
+const duId = d => [d.t, ...d.q, d.a.m, d.a.ds].join('.');
+const duRec = d => DUM.g.find(x => x[0] === duId(d));
+const duOk = m => { let n = 0; for (let i = 0; i < DUN; i++) n += m >> i & 1; return n; };
+const duCmp = (a, b) => duOk(a.m) - duOk(b.m) || b.ds - a.ds; // ko'p topgan yutadi, teng bo'lsa tezroq yechgan
+const duTime = ds => (ds / 10).toFixed(1).replace('.', ',') + ' soniya';
+
+/* ---------- o'yin ---------- */
+function duDraw(t) { // 5 ta tasodifiy savol; «Hamma uchun»dan boshqasida to'rtinchisi gap
+  const all = DUI[t].map((x, i) => i), sh = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const w = sh(all.filter(i => DUI[t][i][0] !== 'g')), g = sh(all.filter(i => DUI[t][i][0] === 'g')); if (!g.length) return w.slice(0, DUN);
+  const q = w.slice(0, DUN - 1); q.splice(3, 0, g[0]); return q;
+}
+// variantlar tartibi ikkala o'yinchida bir xil bo'lishi uchun savol raqamidan chiqadi
+const duOrd = (d, i) => { const o = [0, 1, 2, 3]; let s = d.q[i] * 7 + d.t * 13 + d.q[(i + 1) % DUN] + 3; for (let k = 3; k > 0; k--) { s = (s * 73 + 41) % 1009; const j = s % (k + 1); [o[k], o[j]] = [o[j], o[k]]; } return o; };
+const duIn = () => DU && !DU.done && DU.at === location.hash;
+function duStart(t, q, vs, at) {
+  sayStop(); DU = { at, t, q, i: 0, pick: null, m: 0, ds: 0, t0: Date.now(), vs, done: false };
+  if (location.hash !== at) location.hash = at; else render(); duArm();
+}
+function duArm() { clearTimeout(DUTM); const g = DU, i = g.i; DUTM = setTimeout(() => { if (DU === g && g.i === i && g.pick == null && duIn()) duPick(-1); }, Math.max(0, DUSEC * 1000 - (Date.now() - g.t0))); }
+function duPick(j) { // -1: vaqt tugadi
+  const g = DU; if (!duIn() || g.pick != null) return; clearTimeout(DUTM);
+  const ms = Math.min(DUSEC * 1000, Date.now() - g.t0); if (ms >= DUSEC * 1000) j = -1;
+  g.ds += Math.round(ms / 100); g.pick = j; if (j === 0) g.m |= 1 << g.i; render();
+}
+function duNext() {
+  const g = DU; if (!duIn() || g.pick == null) return;
+  if (g.i < DUN - 1) { g.i++; g.pick = null; g.t0 = Date.now(); render(); duArm(); return; }
+  g.done = true; const me = { m: g.m, ds: g.ds, n: '' }, d = g.vs || { t: g.t, q: g.q, a: me };
+  DUM.g.push([duId(d), me.m, me.ds, g.vs ? 0 : 1]); DUM.t = g.t; duKeep(); DU = null;
+  if (!g.vs) { try { history.replaceState(history.state, '', '#bellashuv/' + duEnc(d)); } catch (e) { location.hash = '#bellashuv/' + duEnc(d); } } // sahifa yangilansa ham natija yo'qolmaydi
+  if (!S.gs) addXP(duOk(me.m) * 2, 'Bellashuv'); render(); window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', () => { if (DU && DU.at !== location.hash) { DU = null; clearTimeout(DUTM); } });
+
+/* ---------- ulashish ---------- */
+const duUrl = d => (H.APP_URL ? H.APP_URL + 'bellashuv#' : SITE_URL + '#bellashuv/') + duEnc(d);
+let DUS = null; // hozir ekrandagi ulashish: { d, me: 'a' | 'b', text }
+const duShare = () => { const d = Object.assign({}, DUS.d); d[DUS.me] = Object.assign({}, d[DUS.me], { n: duMe() }); return [duUrl(d), DUS.text]; };
+const duTg = () => { const [u, t] = duShare(); return 'https://t.me/share/url?url=' + encodeURIComponent(u) + '&text=' + encodeURIComponent(t); };
+function duSend(d, me, text, btn) {
+  DUS = { d, me, text };
+  return '<div class="du-send"><label class="f" for="du-n">Ismingiz<input type="text" id="du-n" maxlength="16" autocomplete="given-name" placeholder="Do\'stingiz shu ismni ko\'radi" value="' + esc(duMe()) + '"></label><div class="row"><a class="btn gold" id="du-tg" target="_blank" rel="noopener" href="' + esc(duTg()) + '">' + btn + '</a><button class="btn ghost" data-a="duCopy">Havolani nusxalash</button></div></div>';
+}
+document.addEventListener('input', e => { if (e.target.id !== 'du-n') return; DUM.n = duName(e.target.value); duKeep(); const a = $('#du-tg'); if (a) a.href = duTg(); });
+
+/* ---------- ko'rinish ---------- */
+const duArt = (who, mood, l) => hzOn() ? hzArt(who, mood, l ? { side: 'l' } : {}) : '';
+const duDots = (m, n, now) => '<span class="du-dots" role="img" aria-label="' + duOk(m & (1 << n) - 1) + ' ta to\'g\'ri, ' + n + ' ta javobdan">' + Array.from({ length: DUN }, (_, i) => '<i class="' + (i < n ? (m >> i & 1 ? 'ok' : 'no') : i === now ? 'now' : '') + '"></i>').join('') + '</span>';
+const duBox = (h, cls) => '<section class="wrap band du' + (cls ? ' ' + cls : '') + '">' + h + '</section>';
+const duTabs = () => '<div class="tabs du-t" role="group" aria-label="Savollar darajasi">' + DUT.map((x, i) => '<button data-a="duT" data-x="' + i + '" aria-pressed="' + (i === duLv()) + '">' + x[0] + '</button>').join('') + '</div><p class="mut">' + DUT[duLv()][1] + '</p>';
+const duLv = () => DUT[DUM.t] ? DUM.t : 0;
+const duCta = () => S.gs ? '<div class="du-cta"><div><h2>Ispan tili yoqdimi?</h2><p>Qisqa savolnomadan keyin o\'zingizga mos reja va birinchi dars tayyor bo\'ladi. Boshlash bepul.</p></div><button class="btn gold" data-a="gsGo">O\'rganishni boshlash</button></div>' : '';
+
+function vDuel() {
+  const c = routeArg(); if (duIn()) return duGame();
+  if (!c) return duLobby();
+  const d = duDec(c); if (!d) return duBox('<div class="card du-mid"><h1>Havola to\'liq emas</h1><p>Do\'stingizdan havolani qayta yuborishni so\'rang yoki o\'zingiz yangi bellashuv boshlang.</p><a class="btn" href="#bellashuv">Yangi bellashuv</a></div>');
+  const r = duRec(d); if (d.b) return duEnd(d, r ? r[3] ? 'a' : r[1] === d.b.m && r[2] === d.b.ds ? 'b' : '' : '');
+  return !r ? duCall(d) : r[3] ? duMine(d) : duEnd(Object.assign({}, d, { b: { m: r[1], ds: r[2], n: '' } }), 'b', true);
+}
+function duLobby() {
+  return duBox('<div class="du-hero"><div class="du-c">' + duArt('lola', 'salom', true) + '</div><div class="du-c">' + duArt('abdullajon', 'salom') + '</div></div><div class="card du-mid"><h1>Do\'st bilan bellashuv</h1><p>5 ta savolni yeching va havolani do\'stingizga yuboring. U ro\'yxatdan o\'tmasdan xuddi shu savollarni yechadi, keyin kim yutgani chiqadi.</p>' + duTabs() + '<button class="btn gold du-go" data-a="duGo">Boshlash</button><p class="mut sm">Har savolga ' + DUSEC + ' soniya. Ko\'p topgan yutadi, teng bo\'lsa tezroq yechgani.</p></div>');
+}
+function duCall(d) {
+  const n = esc(d.a.n || DUVS);
+  return duBox('<div class="du-hero"><div class="du-c">' + duArt('lola', 'salom', true) + '</div><div class="du-c">' + duArt('abdullajon', 'salom') + '</div></div><div class="card du-mid"><p class="du-who">' + n + ' sizni bellashuvga chaqirdi</p><h1>Meni yuta olasanmi?</h1><p class="du-score"><b>' + duOk(d.a.m) + ' / ' + DUN + '</b><span>' + duTime(d.a.ds) + '</span></p><p>Xuddi shu ' + DUN + ' ta ispancha savol sizga ham beriladi. ' + (d.t ? 'Daraja: ' + DUT[d.t][0] + '.' : 'Ispan tilini bilish shart emas.') + '</p><button class="btn gold du-go" data-a="duTake">Qabul qilaman</button><p class="mut sm">Har savolga ' + DUSEC + ' soniya. Ro\'yxatdan o\'tish shart emas.</p></div>');
+}
+const duQ = it => it[0] === 'm' ? 'Bu nima degani?' : it[0] === 'r' ? 'Ispanchasini toping' : 'Bo\'sh joyga mosini toping';
+const duP = it => it[0] === 'g' ? esc(it[1]).replace('___', '<span class="du-gap" aria-label="bo\'sh joy"></span>') : esc(it[1]);
+function duGame() {
+  const g = DU, it = DUI[g.t][g.q[g.i]], fb = g.pick != null, n = g.i + (fb ? 1 : 0), past = (Date.now() - g.t0) / 1000;
+  post = () => { const b = $('#du-next'); if (b) { b.focus({ preventScroll: true }); const r = b.getBoundingClientRect(), lim = window.innerHeight - 96; if (r.bottom > lim) window.scrollBy(0, r.bottom - lim); } };
+  return duBox('<h1 class="du-sr">Bellashuv</h1><div class="du-hud"><button class="btn sm ghost" data-a="duExit">← Chiqish</button><div><span>Siz</span>' + duDots(g.m, n, g.i) + '</div>' + (g.vs ? '<div><span>' + esc(g.vs.a.n || DUVS) + '</span>' + duDots(g.vs.a.m, n, -1) + '</div>' : '') + '</div>'
+    + '<div class="du-bar' + (fb ? ' off' : '') + '" aria-hidden="true"><i style="animation-duration:' + DUSEC + 's;animation-delay:-' + past.toFixed(2) + 's"></i></div>'
+    + '<div class="card gcard"><p class="mut">' + (g.i + 1) + ' / ' + DUN + '. ' + duQ(it) + '</p><p class="du-q' + (it[0] === 'g' ? ' s' : '') + '"' + (it[0] === 'r' ? '' : ' lang="es"') + '>' + duP(it) + '</p><div class="opts">'
+    + duOrd(g, g.i).map((j, k) => '<button class="opt' + (!fb ? '' : j === 0 ? ' right' : j === g.pick ? ' wrong' : '') + '" data-a="duPick" data-x="' + j + '"' + (fb ? ' disabled' : '') + '><span class="key">' + (k + 1) + '</span><span' + (it[0] === 'm' ? '' : ' lang="es"') + '>' + esc(it[2 + j]) + '</span></button>').join('') + '</div>'
+    + (fb ? '<div class="gfb ' + (g.pick === 0 ? 'ok' : 'no') + '" role="status"><b>' + (g.pick === 0 ? 'To\'g\'ri!' : g.pick < 0 ? 'Vaqt tugadi' : 'Noto\'g\'ri') + '</b>' + (g.pick ? '<p>Javob: <b' + (it[0] === 'm' ? '' : ' lang="es"') + '>' + esc(it[2]) + '</b></p>' : '') + (it[6] ? '<p class="mut">' + esc(it[6]) + '</p>' : '') + '</div><button class="btn du-go" id="du-next" data-a="duNext">' + (g.i < DUN - 1 ? 'Keyingisi' : 'Natijani ko\'rish') + '</button>' : '') + '</div>', 'du-play gsess');
+}
+/* savollar va kim nimani topgani; who: [[sarlavha, m], ...] */
+const duList = (d, who) => '<div class="card"><h2>Savollar</h2><table class="du-tb"><thead><tr><th scope="col">Savol va javob</th>' + who.map(x => '<th scope="col">' + esc(x[0]) + '</th>').join('') + '</tr></thead><tbody>' + d.q.map((k, i) => { const it = DUI[d.t][k], es = it[0] !== 'm';
+  return '<tr><td><b' + (it[0] === 'r' ? '' : ' lang="es"') + '>' + (it[0] === 'g' ? esc(it[1].replace('___', it[2])) : esc(it[1])) + '</b><span' + (it[0] === 'r' && es ? ' lang="es"' : '') + '>' + esc(it[0] === 'g' ? it[6] : it[2]) + '</span></td>' + who.map(x => '<td class="' + (x[1] >> i & 1 ? 'ok">✓<span class="du-sr">topdi</span>' : 'no">✗<span class="du-sr">topmadi</span>') + '</td>').join('') + '</tr>'; }).join('') + '</tbody></table></div>';
+function duMine(d) {
+  const ok = duOk(d.a.m);
+  return duBox('<div class="card du-mid"><h1>Endi do\'stingizni chaqiring</h1><p class="du-score"><b>' + ok + ' / ' + DUN + '</b><span>' + duTime(d.a.ds) + '</span></p><p>Natijangiz shu. Do\'stingiz xuddi shu savollarni yechadi.</p>'
+    + duSend(d, 'a', 'Ispancha ' + DUN + ' ta savoldan ' + ok + ' tasini ' + duTime(d.a.ds) + 'da topdim. Meni yuta olasanmi?', 'Telegramda chaqirish') + '<button class="btn ghost" data-a="duAgain" data-x="' + d.t + '">Boshqa savollar bilan o\'ynash</button></div>' + duList(d, [['Siz', d.a.m]]) + duCta());
+}
+/* me: ekranga qarab turgan odam kim: 'a' chaqirgan, 'b' javob bergan, '' begona; fresh: javob hali yuborilmagan */
+function duEnd(d, me, fresh) {
+  const c = duCmp(d.a, d.b), win = !c ? '' : c > 0 ? 'a' : 'b', nm = k => k === me ? 'Siz' : d[k].n || (me ? DUVS : k === 'a' ? 'Chaqirgan' : 'Javob bergan');
+  const h = !win ? 'Durang!' : win === me ? 'Siz yutdingiz!' : (me ? 'Bu safar ' : '') + esc(nm(win)) + ' yutdi', L = me === 'b' ? ['b', 'a'] : ['a', 'b'];
+  const side = (k, i) => '<div class="du-side' + (k === win ? ' win' : '') + '">' + duArt(i ? 'abdullajon' : 'lola', k === win ? 'bayram' : win ? 'salom' : 'topdi', !i) + '<b class="du-nm">' + esc(nm(k)) + '</b><b class="du-big">' + duOk(d[k].m) + '</b><span>' + duTime(d[k].ds) + '</span></div>';
+  const txt = (!win ? 'Bellashuvimiz durang tugadi' : win === 'b' ? 'Bellashuvda men yutdim' : 'Bellashuvda sen yutding') + ': ' + duOk(d.b.m) + ' ga ' + duOk(d.a.m) + '. Yana o\'ynaymizmi?', x = d[win || 'a'];
+  return duBox('<h1 class="du-h" role="status">' + h + '</h1>' + (c && duOk(d.a.m) === duOk(d.b.m) ? '<p class="du-h">To\'g\'ri javoblar teng, tezroq yechgan yutdi.</p>' : '') + '<div class="du-vs">' + L.map(side).join('') + '</div><div class="card du-mid">'
+    + (fresh ? '<p>Natijani yuboring, do\'stingiz ham kim yutganini ko\'rsin.</p>' + duSend(d, 'b', txt, 'Natijani yuborish') : '')
+    + (me ? '<button class="btn' + (fresh ? ' ghost' : ' gold') + '" data-a="duAgain" data-x="' + d.t + '">' + (fresh ? 'Yangi bellashuv' : 'Revansh: yangi savollar') + '</button>' : '<a class="btn gold" href="#bellashuv/' + duEnc({ t: d.t, q: d.q, a: x }) + '">Men ham shu savollarni yechaman</a>') + '</div>' + (me ? duList(d, L.map(k => [nm(k), d[k].m])) : '') + duCta());
+}
+/* boshqa sahifalardagi kartalar */
+const duDeck = tag => '<a class="deck' + (tag === 'h2' ? ' hub gmcard' : '') + '" href="#bellashuv" style="text-decoration:none">' + (tag === 'h2' ? '<span class="gmic">' + GMI.talk + '</span>' : '<span class="tag gold">Yangi</span>') + '<' + tag + '>Do\'st bilan bellashuv</' + tag + '><span class="mut sm">5 ta savolni yeching va do\'stingizga «Meni yuta olasanmi?» deb yuboring. U ro\'yxatdan o\'tmasdan o\'ynaydi.</span></a>';
+
+Object.assign(A, {
+  duT: x => { DUM.t = Number(x); duKeep(); render(); },
+  duGo: () => duStart(duLv(), duDraw(duLv()), null, '#bellashuv'),
+  duAgain: x => duStart(Number(x), duDraw(Number(x)), null, '#bellashuv'),
+  duTake: () => { const d = duDec(routeArg()); if (d && !d.b && !duRec(d)) duStart(d.t, d.q, d, location.hash); },
+  duExit: () => { DU = null; clearTimeout(DUTM); render(); },
+  duPick: x => duPick(Number(x)), duNext,
+  duCopy: async () => { const [u, t] = duShare(); try { await navigator.clipboard.writeText(t + '\n' + u); toast('Havola nusxalandi'); } catch (e) { toast('Nusxalab bo\'lmadi. Telegram tugmasidan foydalaning.'); } }
+});
+document.addEventListener('keydown', e => {
+  if (!/^[1-4]$/.test(e.key) || e.ctrlKey || e.metaKey || e.altKey || !duIn() || DU.pick != null) return;
+  const b = document.querySelectorAll('.du-play .opt')[Number(e.key) - 1]; if (b) { e.preventDefault(); b.click(); }
+});
+// Sayt avval ochilgan qurilmada /bellashuv manzilini ham service worker shu sahifa bilan ochadi
+if (/\/bellashuv(\.html)?$/.test(location.pathname)) try { history.replaceState(history.state, '', './#bellashuv/' + location.hash.slice(1)); } catch (e) { location.replace('/#bellashuv/' + location.hash.slice(1)); }
+/* /DU-ENGINE */
+
 if (S.start) { obPrefill(); if (!S.placed) OB.i = 1; } else obBring();
 /* Espanify telefon ilovasi: o'z menyusi va ekranlari. build.py uni app.js ichiga, birinchi render() dan oldin qo'yadi. */
 const MN = window.EspanifyNative || null;
@@ -7435,10 +7706,10 @@ const MI = {
   acc: mI('<path d="M7 18a4.500 4.500 0 0 1-.5-9A6 6 0 0 1 18 10a4 4 0 0 1-.5 8z"/>'), list: mI('<path d="M9 6h11M9 12h11M9 18h11M4.500 6h.1M4.500 12h.1M4.500 18h.1"/>'), code: mI('<path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/>'), chart: mI('<path d="M5 20v-7M12 20V5M19 20v-10"/>'), info: mI('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.500v.1"/>')
 };
 const MTABS = [['home', 'Dars', MI.dars], ['mashq', 'Mashq', MI.mashq], ['vocab', 'So\'zlar', MI.soz], ['mock', 'Imtihon', MI.mock], ['profil', 'Profil', MI.profil]];
-const MPAR = { learn: 'mashq', grammar: 'mashq', reading: 'mashq', listening: 'mashq', writing: 'mashq', speaking: 'mashq', verbs: 'mashq', cloze: 'mashq', errors: 'mashq', daily: 'home', audio: 'mashq', course: 'home', scenes: 'mashq', games: 'mashq', repetitor: 'mashq', dict: 'vocab', imtihon: 'mock' };
-const MTT = { grammar: 'Grammatika', listening: 'Tinglash', reading: 'O\'qish', writing: 'Yozish', speaking: 'Gapirish', plan: 'Rejam', tracker: 'Vazifalar', board: 'Natijalarim', games: 'O\'yinlar', dict: 'Lug\'at', imtihon: 'Imtihon' };
+const MPAR = { learn: 'mashq', grammar: 'mashq', reading: 'mashq', listening: 'mashq', writing: 'mashq', speaking: 'mashq', verbs: 'mashq', cloze: 'mashq', errors: 'mashq', daily: 'home', audio: 'mashq', course: 'home', scenes: 'mashq', games: 'mashq', bellashuv: 'mashq', repetitor: 'mashq', dict: 'vocab', imtihon: 'mock' };
+const MTT = { grammar: 'Grammatika', listening: 'Tinglash', reading: 'O\'qish', writing: 'Yozish', speaking: 'Gapirish', plan: 'Rejam', tracker: 'Vazifalar', board: 'Natijalarim', games: 'O\'yinlar', bellashuv: 'Bellashuv', dict: 'Lug\'at', imtihon: 'Imtihon' };
 const mBuzz = k => { if (MN) MN.buzz(k || 'tap'); };
-const mSess = () => !!(S.run || VS || GM || GS || QZ || (SC && !SC.done && route() === 'scenes') || (HF && route() === 'audio'));
+const mSess = () => !!(S.run || VS || GM || GS || QZ || duIn() || (SC && !SC.done && route() === 'scenes') || (HF && route() === 'audio'));
 const mTab = () => MTABS.some(t => t[0] === route()) && !routeArg();
 
 /* ---------- yuqori qator va pastki menyu ---------- */
@@ -7463,7 +7734,7 @@ chips = function () {
 const mRender = render;
 render = function () {
   const v = $('#view'); v.classList.remove('m-in'); mRender();
-  if (S.placed && !mTab() && !mSess()) { const h = v.querySelector('h1'), t = $('.m-ti'); const fx = routeArg() ? '' : MTT[route()]; if (t && (fx || h)) { t.textContent = fx || h.textContent; t.lang = fx ? 'uz' : h.lang || 'uz'; if (h) h.classList.add('m-dup'); } }
+  if (S.placed && !mTab() && !mSess()) { const h = v.querySelector('h1'), t = $('.m-ti'); const du = route() === 'bellashuv', fx = routeArg() && !du ? '' : MTT[route()]; if (t && (fx || h)) { t.textContent = fx || h.textContent; t.lang = fx ? 'uz' : h.lang || 'uz'; if (h && !du) h.classList.add('m-dup'); } }
   const k = location.hash + document.body.className; if (k !== mLast) { mLast = k; void v.offsetWidth; v.classList.add('m-in'); }
   mState();
 };
@@ -7475,7 +7746,7 @@ window.mBack = () => {
   if (d) { const x = d.querySelector('[data-a=auX],[data-a=plX],[data-a=gmShClose]'); if (x) x.click(); else d.close(); return true; }
   if (HZ) { hzEnd(); return true; }
   if (!S.placed) { if (OB.phase === 'survey' && !OB.i) return !!S.start && (A.obCancel(), true); if (OB.phase === 'test' || OB.phase === 'tres') A.obTestExit(); else if (OB.phase !== 'survey') { OB.load++; OB.phase = 'survey'; render(); } else if (S.start && OB.i <= 1) A.obCancel(); else A.obBack(); return true; }
-  const q = $('#view [data-a=mQuit],#view [data-a=gmExit],#view [data-a=gExit],#view [data-a=qzExit],#view [data-a=vExit],#view [data-a=scExit],#view [data-a=hfExit],#view [data-a=mBack]');
+  const q = $('#view [data-a=mQuit],#view [data-a=gmExit],#view [data-a=duExit],#view [data-a=gExit],#view [data-a=qzExit],#view [data-a=vExit],#view [data-a=scExit],#view [data-a=hfExit],#view [data-a=mBack]');
   if (q && (mSess() || MS.sel)) { q.click(); return true; }
   if (route() === 'home') return false;
   mGoing = true; const h = mStack.length > 1 ? mStack[mStack.length - 2] : '#' + (mTab() ? 'home' : MPAR[route()] || 'profil'); if (h === location.hash) { mGoing = false; return false; }
@@ -7520,7 +7791,7 @@ function mMashq() {
   const row = (h, ic, t, s, b) => '<a class="m-row" href="#' + h + '"><span class="m-ic">' + ic + '</span><span><b>' + t + '</b><small>' + s + '</small></span>' + (b ? '<em>' + b + '</em>' : MI.go) + '</a>';
   const er = prDue().length, dq = S.pr.dq.d === today();
   return '<div class="m-pg"><h2>Ko\'nikmalar</h2><div class="m-tiles">' + sk.map(([h, t, i, c, n]) => '<a class="m-tile ' + c + '" href="#' + h + '">' + i + '<b>' + t + '</b><small>' + (n ? n[0] + ' / ' + n[1] : 'Zamon va shaxslar') + '</small>' + (n ? '<span class="m-pb"><i style="width:' + Math.round(n[0] / n[1] * 100) + '%"></i></span>' : '') + '</a>').join('') + '</div>'
-    + '<h2>O\'yinlar</h2><div class="m-hs">' + gm.map(([h, k, i]) => '<a class="m-game" href="#' + h + '"><span>' + i + '</span><b>' + gmUz(() => gml(k))() + '</b></a>').join('') + '</div>'
+    + '<h2>O\'yinlar</h2><div class="m-hs">' + gm.map(([h, k, i]) => '<a class="m-game" href="#' + h + '"><span>' + i + '</span><b>' + gmUz(() => gml(k))() + '</b></a>').join('') + '</div><div class="m-list">' + row('bellashuv', gmIcon.talk, 'Do\'st bilan bellashuv', '5 savolni yeching, do\'stingizni chaqiring', 'Yangi') + '</div>'
     + '<h2>Suhbat va takrorlash</h2><div class="m-list">' + row('scenes', MI.c, 'Vaziyatlar', 'Qahvaxona, shifokor, ish suhbati')
     + row('repetitor', MI.ai, 'AI-repetitor', 'Savol bering, xatoni tushuntiradi') + row('audio', MI.play, 'Qo\'lsiz audio dars', 'Yo\'lda eshiting va takrorlang')
     + row('daily', MI.ten, 'Kunlik 10 savol', dq ? 'Bugun: ' + S.pr.dq.ok + ' / ' + S.pr.dq.n : '5 daqiqa', dq ? '' : 'Yangi') + row('cloze', MI.cloze, 'Gapda so\'z', 'Bo\'sh joyni to\'ldiring') + row('errors', MI.err, 'Xatolarim', S.pr.e.length ? S.pr.e.length + ' ta savol saqlangan' : 'Hozircha xato yo\'q', er || '') + '</div></div>';
