@@ -315,7 +315,7 @@ function navs(r) {
 }
 function chips() {
   const el = $('#chips'); if (!el) return;
-  el.innerHTML = S.placed ? '<span class="chip" title="Streak">' + I.flame + curStreak() + '</span><span class="chip" title="XP">' + S.xp + ' XP</span>' + auChip() : '';
+  el.innerHTML = S.placed ? '<span class="chip" title="Streak">' + I.flame + curStreak() + '</span><span class="chip xp" title="XP">' + S.xp + ' XP</span>' + auChip() : '';
 }
 let post = null, lastRoute = '', lastOb = '';
 // Sahifa qayta chizilganda klaviatura fokusi yo'qolmasin: bosilgan tugma yangi sahifada qayta topiladi
@@ -7170,7 +7170,7 @@ const MI = {
 };
 const MTABS = [['home', 'Dars', MI.dars], ['mashq', 'Mashq', MI.mashq], ['vocab', 'So\'zlar', MI.soz], ['mock', 'Imtihon', MI.mock], ['profil', 'Profil', MI.profil]];
 const MPAR = { learn: 'mashq', grammar: 'mashq', reading: 'mashq', listening: 'mashq', writing: 'mashq', speaking: 'mashq', verbs: 'mashq', cloze: 'mashq', errors: 'mashq', daily: 'home', audio: 'mashq', course: 'home', scenes: 'mashq', games: 'mashq', repetitor: 'mashq', dict: 'vocab', imtihon: 'mock' };
-const MTT = { grammar: 'Grammatika', listening: 'Tinglash', reading: 'O\'qish', writing: 'Yozish', speaking: 'Gapirish', plan: 'Rejam', tracker: 'Vazifalar', board: 'Natijalarim', games: 'O\'yinlar', dict: 'Lug\'at' };
+const MTT = { grammar: 'Grammatika', listening: 'Tinglash', reading: 'O\'qish', writing: 'Yozish', speaking: 'Gapirish', plan: 'Rejam', tracker: 'Vazifalar', board: 'Natijalarim', games: 'O\'yinlar', dict: 'Lug\'at', imtihon: 'Imtihon' };
 const mBuzz = k => { if (MN) MN.buzz(k || 'tap'); };
 const mSess = () => !!(S.run || VS || GM || GS || QZ || (SC && !SC.done && route() === 'scenes') || (HF && route() === 'audio'));
 const mTab = () => MTABS.some(t => t[0] === route()) && !routeArg();
