@@ -305,7 +305,7 @@ function genToday() {
 
 /* ---------- navigatsiya ---------- */
 const NAV = [['home', 'Bosh sahifa'], ['learn', 'O\'rganish'], ['plan', 'Reja'], ['mock', 'Mocklar'], ['tracker', 'Treker'], ['board', window.TILMIRA_APP ? 'Natijam' : 'Reyting']];
-const ROUTES = { home: vHome, learn: vLearn, grammar: vGrammar, reading: vReading, listening: vListening, writing: vWriting, speaking: vSpeaking, vocab: vVocab, dict: vDict, plan: vPlan, mock: vMock, tracker: vTracker, board: vBoard, app: vApp, verbs: vVerbs, cloze: vCloze, errors: vErrors, daily: vDaily, audio: vAudio, course: vCourse, scenes: vScenes, games: vGames, yutuqlar: vBadges, imtihon: vExam, salom: lnView, tashriflar: vtView, tariflar: vPlans, repetitor: vTutor };
+const ROUTES = { home: vHome, learn: vLearn, grammar: vGrammar, reading: vReading, listening: vListening, writing: vWriting, speaking: vSpeaking, vocab: vVocab, dict: vDict, plan: vPlan, mock: vMock, tracker: vTracker, board: vBoard, app: vApp, verbs: vVerbs, cloze: vCloze, errors: vErrors, daily: vDaily, audio: vAudio, course: vCourse, scenes: vScenes, games: vGames, yutuqlar: vBadges, imtihon: vExam, salom: lnView, tashriflar: vtView, admin: adView, tariflar: vPlans, repetitor: vTutor };
 function route() { const h = location.hash.slice(1).split('/')[0]; return ROUTES[h] ? h : 'home'; }
 function routeArg() { const p = location.hash.slice(1).split('/'); if (!ROUTES[p[0]]) return ''; try { return decodeURIComponent(p[1] || ''); } catch (e) { return ''; } }
 function navs(r) {
@@ -379,7 +379,7 @@ function render() {
   document.body.classList.remove('onb');
   lvUp(); gmGrand(); lkTidy(); genToday(); plLoad(); aiSync();
   const r = route(); navs(r); chips();
-  const gt = lkGate(r); v.innerHTML = gsBar() + (gt || cuStrip(r) + ROUTES[r]()); lkPaint();
+  const gt = lkGate(r); v.innerHTML = gsBar() + adBar(r) + (gt || cuStrip(r) + ROUTES[r]()); lkPaint();
   const rk = r + '/' + routeArg();
   if (rk !== lastRoute) {
     window.scrollTo(0, 0);
@@ -6212,7 +6212,7 @@ async function auSync1() {
       } else if (!r) { if (!S.placed) break; who.ut = ''; } else if (!mine) break;
       try { await auPut(); break; } catch (e) { if (!/^(FAILED_PRECONDITION|ALREADY_EXISTS|ABORTED)$/.test(e.st) && e.http !== 409 || i > 2) throw e; }
     }
-    auErr = ''; if (S.placed && S.upd !== who.up) auSoon(); else auDirty = false;
+    auErr = ''; if (S.placed && S.upd !== who.up) auSoon(); else auDirty = false; adMe();
     auPaint(); return true;
   } catch (e) {
     if (AU !== who) return false;
@@ -6253,7 +6253,7 @@ function auShow() {
       : '<p class="mut">' + (rs ? 'Emailingizni yozing, yangi parol qo\'yish uchun havola yuboramiz.' : up ? 'Natijalaringiz saqlanadi va har qanday qurilmada ochiladi.' : 'Natijalaringiz shu qurilmada davom etadi.') + '</p>'
       + (rs || !H.FB.google ? '' : '<button class="btn ghost big au-g" data-a="auGoogle"' + dis + '>' + AUG + 'Google bilan ' + (up ? 'davom etish' : 'kirish') + '</button>' + (appInside() ? '<p class="mut sm">Google messenjer ichida ochilmaydi. Menyudan (⋮ yoki •••) «Brauzerda ochish»ni tanlang.</p>' : '') + '<div class="au-or"><span>yoki</span></div>')
       + '<form id="f-au" novalidate><label class="f" for="au-e">Email<input type="email" id="au-e" autocomplete="' + (rs ? 'email' : 'username') + '" autocapitalize="none" spellcheck="false" inputmode="email" value="' + esc(a.email) + '"></label>'
-      + (rs ? '' : '<label class="f" for="au-p">Parol</label><div class="au-pw"><input type="' + (a.see ? 'text' : 'password') + '" id="au-p" autocomplete="' + (up ? 'new-password' : 'current-password') + '"' + (up ? ' aria-describedby="au-ph"' : '') + ' value="' + esc(a.pass) + '"><button type="button" data-a="auSee" aria-pressed="' + !!a.see + '">' + (a.see ? 'Yashirish' : 'Ko\'rsatish') + '</button></div>' + (up ? '<p class="mut sm" id="au-ph">Kamida 8 ta belgi.</p>' : ''))
+      + (rs ? '' : '<label class="f" for="au-p">Parol</label><div class="au-pw"><input type="' + (a.see ? 'text' : 'password') + '" id="au-p" autocomplete="' + (up ? 'new-password' : 'current-password') + '"' + (up ? ' aria-describedby="au-ph"' : '') + ' value="' + esc(a.pass) + '"><button type="button" data-a="auSee" aria-pressed="' + !!a.see + '">' + (a.see ? 'Yashirish' : 'Ko\'rsatish') + '</button></div>' + (up ? '<p class="mut sm" id="au-ph">Kamida 8 ta belgi. Email, ism, daraja va XP sayt egasiga ko\'rinadi.</p>' : ''))
       + err + '<button class="btn big" type="submit"' + dis + '>' + (a.busy ? 'Kuting…' : rs ? 'Havola yuborish' : up ? 'Hisob ochish' : 'Kirish') + '</button></form>'
       + '<p class="au-sw">' + (rs ? '<button data-a="auMode" data-x="in">Kirishga qaytish</button>' : up ? 'Hisobingiz bormi? <button data-a="auMode" data-x="in">Kirish</button>' : '<button data-a="auMode" data-x="reset">Parolni unutdingizmi?</button><button data-a="auMode" data-x="up">Hisob ochish</button>') + '</p>');
 }
@@ -6312,7 +6312,7 @@ function auCard() {
   if (!auOn()) return '<div class="card"><h2>Hisob</h2><p>Email yoki Google bilan kirish ilovada ishlaydi. Bu saytdagi natijani hisobga o\'tkazish uchun avval progress kodini ilovaga ko\'chiring.</p><button class="btn" data-a="auOpen" data-x="in">Ilovada kirish</button></div>';
   if (!AU) return '<div class="card"><h2>Hisob</h2><p>Hisob oching, natijalaringiz telefon va kompyuterda birga yuradi.</p><div class="row"><button class="btn" data-a="auOpen" data-x="up">Hisob ochish</button><button class="btn ghost" data-a="auOpen" data-x="in">Kirish</button></div></div>';
   const st = auErr === 'net' ? 'Internet yo\'q. Natijalar shu qurilmada turibdi, aloqa tiklanganda hisobga yoziladi.' : auErr ? 'Natijalarni hisobga yozib bo\'lmadi. Ular shu qurilmada turibdi.' : AU.up && AU.up === S.upd ? 'Natijalar hisobga saqlangan.' : 'Natijalar saqlanmoqda…';
-  return '<div class="card"><h2>Hisob</h2><p><b class="au-mail">' + esc(AU.email) + '</b><br><span class="mut sm">' + (AU.prov === 'google' ? 'Google bilan kirilgan' : 'Email va parol bilan kirilgan') + '</span></p><p role="status">' + st + '</p>' + plLine() + vtLink()
+  return '<div class="card"><h2>Hisob</h2><p><b class="au-mail">' + esc(AU.email) + '</b><br><span class="mut sm">' + (AU.prov === 'google' ? 'Google bilan kirilgan' : 'Email va parol bilan kirilgan') + '</span></p><p role="status">' + st + '</p>' + plLine() + adHub()
     + (AU.del ? '<div class="card" style="background:var(--bg)" role="alert"><b>Hisob butunlay o\'chirilsinmi?</b><p class="sm">Hisob va undagi natijalar qaytarilmaydi. Shu qurilmadagi natijalar qoladi.</p><div class="row"><button class="btn sm" data-a="auDel" data-x="1">Ha, o\'chirish</button><button class="btn sm ghost" data-a="auDel" data-x="0">Bekor qilish</button></div></div>'
       : AU.out ? '<div class="card" style="background:var(--bg)" role="alert"><b>Oxirgi natijalar hali saqlanmagan</b><p class="sm">Hozir chiqsangiz, ular yo\'qoladi.</p><div class="row"><button class="btn sm" data-a="auOut" data-x="0">Qolish</button><button class="btn sm ghost" data-a="auOut" data-x="1">Baribir chiqish</button></div></div>'
         : '<div class="row">' + (auErr ? '<button class="btn sm" data-a="auNow">Qayta urinish</button>' : '') + '<button class="btn sm ghost" data-a="auOut">Chiqish</button><button class="btn sm ghost" data-a="auDel">Hisobni o\'chirish</button></div>') + '</div>';
@@ -6339,6 +6339,7 @@ if (auHas()) Object.assign(A, {
       const t = await auToken(), c = JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
       if (Date.now() / 1000 - c.auth_time > 240) throw new Error('CREDENTIAL_TOO_OLD_LOGIN_AGAIN'); // server ham shuni talab qiladi; hujjatdan oldin tekshiramiz
       clearTimeout(auT); if (auWait) await auWait;
+      await auFetch(adUrl('/people/' + AU.uid), { method: 'DELETE', headers: { Authorization: 'Bearer ' + t } });
       await auFetch(auDoc(), { method: 'DELETE', headers: { Authorization: 'Bearer ' + t } }); AU.ut = '';
       try { await auCall('delete', { idToken: t }); } catch (e) { AU.up = 0; auSync(); throw e; }
       auLeave(true); toast('Hisob o\'chirildi');
@@ -6387,7 +6388,7 @@ function vtRec() {
     o = { d, id: [...crypto.getRandomValues(new Uint8Array(16))].map(x => (x % 36).toString(36)).join(''), nw, src: vtSrc, p: [], sent: '', n: 0 };
   }
   const r = S.placed || route() === 'app' ? route() : 'salom';
-  if (r !== 'tashriflar' && !o.p.includes(r)) o.p.push(r);
+  if (r !== 'tashriflar' && r !== 'admin' && !o.p.includes(r)) o.p.push(r);
   return vtKeep(o) ? o : null;
 }
 async function vtSend() {
@@ -6427,13 +6428,13 @@ async function vtLoadAll(days) {
   } catch (e) { VT.st = e.net ? 'net' : 'err'; }
   vtPaint();
 }
-const vtPaint = () => { if (route() === 'tashriflar' && S.placed) render(); };
+const vtPaint = () => { if ((route() === 'tashriflar' || route() === 'admin') && S.placed) render(); };
 function vtBars(title, map, note) {
   const a = Object.entries(map).sort((x, y) => y[1] - x[1]).slice(0, 10), mx = a.length ? a[0][1] : 1;
   return '<div class="card"><h2>' + title + '</h2>' + (note ? '<p class="mut sm">' + note + '</p>' : '') + (a.length ? '<ul class="vt-l">' + a.map(([k, v]) => '<li><span>' + esc(k) + '</span><b>' + v + '</b><i style="width:' + Math.max(2, v / mx * 100) + '%"></i></li>').join('') + '</ul>' : '<p>Hali ma\'lumot yo\'q.</p>') + '</div>';
 }
 function vtView() {
-  const head = '<section class="wrap band"><h1>Tashriflar</h1>';
+  const head = '<section class="wrap band">' + (vtOwner() ? '<div class="crumb"><a href="#admin">Boshqaruv paneli</a></div>' : '') + '<h1>Tashriflar</h1>';
   if (!vtOwner()) return head + '<div class="card" style="margin-top:16px"><p>Bu sahifa faqat sayt egasiga ochiq.</p>' + (auOn() && !AU ? '<button class="btn" data-a="auOpen" data-x="in">Kirish</button>' : '<a class="btn" href="#home">Bosh sahifa</a>') + '</div></section>';
   if (!VT.st) { setTimeout(() => vtLoadAll(1), 0); }
   if (!VT.n || VT.st === 'net' || VT.st === 'err') return head + '<div class="card" style="margin-top:16px"><p role="status">' + (VT.st === 'net' ? 'Internet aloqasi yo\'q yoki sekin.' : VT.st === 'err' ? 'Ma\'lumotni ochib bo\'lmadi. Birozdan keyin qayta urinib ko\'ring.' : 'Yuklanmoqda…') + '</p>' + (/net|err/.test(VT.st) ? '<button class="btn" data-a="vtGo" data-x="' + VT.days + '">Qayta urinish</button>' : '') + '</div></section>';
@@ -6461,7 +6462,7 @@ let MQOWN = false; // Claude'dagi sayt: egasi hisobi bilan ochgan (USER.isOwner)
 const mqOwner = () => MQOWN || vtOwner(), mqAcc = () => !!(AU && auOn());
 const mqDev = () => { try { return !!localStorage.getItem(MQKEY); } catch (e) { return false; } };
 function mqSt() { // { who, ok, next }
-  if (!auHas() || !H.FB.owner || mqOwner()) return { who: 'own', ok: true };
+  if (!auHas() || !H.FB.owner || mqOwner() || !adOn('mk')) return { who: 'own', ok: true };
   if (!mqAcc()) return { who: 'guest', ok: !mqDev() && !S.mu.some(x => !x.u) };
   const t = today(), last = S.mu.filter(x => x.u && x.d <= t && diffD(x.d, t) < MQDAYS).map(x => x.d).sort().pop();
   return { who: 'acc', ok: !last, next: last ? addD(last, MQDAYS) : '' };
@@ -6702,7 +6703,7 @@ function vPlans() {
   return '<section class="wrap band"><h1>Tariflar</h1><p class="mut" style="max-width:65ch">Bepul boshlang. Hamma mavzu va cheksiz yangi so\'z kerak bo\'lganda Plus yoki Pro oling.</p>'
     + (cur === 'own' ? '<p class="mq"><b>Sizda hamma narsa cheksiz.</b> Bu sayt egasining hisobi.</p>' : plNow() ? '<p class="mq" role="status"><b>' + PLP[cur][0] + ' tarifi ' + plDate(PLN.x) + ' gacha ishlaydi.</b></p>' : '')
     + '<div class="pl-g">'
-    + col('free', 'Bepul', '0 so\'m', 'Tanishib ko\'rish uchun', (lk ? ['O\'zingiz tanlagan ' + PLG + ' ta grammatika mavzusi', 'Kuniga ' + PLW + ' ta yangi so\'z, takrorlash cheklanmagan'] : ['Hamma grammatika mavzulari', 'Lug\'at va kartalar']).concat(['Kurs yo\'li, o\'qish, tinglash, yozish va gapirish', 'Hisob bilan haftada 1 ta mock']), '', '')
+    + col('free', 'Bepul', '0 so\'m', 'Tanishib ko\'rish uchun', (lk ? ['O\'zingiz tanlagan ' + PLG + ' ta grammatika mavzusi', 'Kuniga ' + PLW + ' ta yangi so\'z, takrorlash cheklanmagan'] : ['Hamma grammatika mavzulari', 'Lug\'at va kartalar']).concat(['Kurs yo\'li, o\'qish, tinglash, yozish va gapirish', adOn('mk') ? 'Hisob bilan haftada 1 ta mock' : 'Mocklar cheklanmagan']), '', '')
     + col('plus', 'Plus', plSum(PLP.plus[1]), 'Mustaqil o\'rganuvchilar uchun', (lk ? ['Hamma grammatika mavzusi: darajangiz oshgani sari A0 dan C2 gacha ochiladi', 'Cheksiz yangi so\'z'] : ['Bepul tarifdagi hamma narsa']).concat(['Har bir grammatika mavzusini PDF konspekt qilib saqlash'], AION ? ['AI-suhbat: Mira bilan ispancha gaplashish, kuniga ' + AIQ.plus.chat + ' ta javob', 'Nutq yoki matningizning AI tahlili, kuniga ' + AIQ.plus.check + ' ta'] : []), AION ? '' : 'Kunlik AI-suhbat tayyorlanmoqda, hozircha tarifga kirmaydi.', plBtn('plus', ''))
     + col('pro', 'Pro', plSum(PLP.pro[1]), 'Ustoz nazorati kerak bo\'lganlar uchun', ['Plusdagi hamma narsa', 'Oyiga 2 ta jonli yoki video dars-tahlil, xatolaringiz bo\'yicha', 'Yopiq Telegram chat'].concat(AION ? ['<a href="#repetitor">AI-repetitor</a>: xatolaringiz bo\'yicha o\'zbekcha tushuntiradi, kuniga ' + AIQ.pro.tutor + ' ta javob', 'Nutq yoki matningizning AI tahlili, kuniga ' + AIQ.pro.check + ' ta'] : []), AION ? '' : 'AI-repetitor tayyorlanmoqda, hozircha tarifga kirmaydi.', plBtn('pro', 'ghost'))
     + '</div><div class="grid g2" style="margin-top:18px"><div class="card"><h2>Qanday to\'lanadi</h2><ol class="pl-s"><li>Hisob oching. Tarif shu hisobga ulanadi va hamma qurilmangizda ishlaydi.</li><li>Tarif tugmasini bosing: Telegramda @espanify_bot ochiladi. «Start»ni bosing.</li><li>To\'lovni qilib, chekni botga yuboring. Sardor tasdiqlagach, tarif 30 kunga yoqiladi va bot xabar beradi.</li></ol><p class="mut sm">Pul avtomatik yechilmaydi. Muddat tugasa, hisob bepul tarifga qaytadi, natijalaringiz saqlanib qoladi.</p>'
@@ -6943,6 +6944,175 @@ function lkTasks(t) {
 Object.assign(A, { lkAsk: x => lkAsk(x), lkX: () => { const d = $('#lk'); if (d) d.close(); } });
 /* /LK-ENGINE */
 
+/* AD-ENGINE */
+/* ---------- Boshqaruv paneli (#admin): faqat sayt egasiga. O'quvchilar, tariflar, e'lon, sozlamalar ---------- */
+// people/<uid> { e: email, n: ism, l: daraja raqami, x: XP, s: streak, t: oxirgi faollik }: har o'quvchi o'zinikini yozadi, o'qish faqat egasiga.
+// site/cfg { on, id, m, l, b, x: e'lon; lock, lv, mk: cheklovlar }: hamma o'qiydi, yozish faqat egasiga. Qoidalar: auth/firestore.rules.
+// So'rovlar va bot orqali yoqilgan tariflar: server/telegram/panel.js (/admin), Firebase tokeni bilan.
+const ADKEY = 'espanify.cfg', ADPK = 'espanify.pp', ADX = 'espanify.adx', ADCAP = 500, ADDEF = { lock: !!(H.PL && H.PL.lock), lv: !!H.LVLOCK, mk: true };
+let CFG = {}, cfgAt = 0;
+try { const o = JSON.parse(localStorage.getItem(ADKEY)); if (o && o.c && typeof o.c === 'object') { CFG = o.c; cfgAt = Number(o.at) || 0; } } catch (e) { /* xotira yo'q */ }
+const adUrl = p => 'https://firestore.googleapis.com/v1/' + auName() + p, adOn = k => typeof CFG[k] === 'boolean' ? CFG[k] : ADDEF[k];
+function adApply() { if (H.PL) H.PL.lock = adOn('lock'); H.LVLOCK = adOn('lv'); }
+if (auOn()) adApply();
+const adUn = f => Object.fromEntries(Object.entries(f || {}).map(([k, v]) => [k, 'integerValue' in v ? Number(v.integerValue) : 'booleanValue' in v ? v.booleanValue : String(v.stringValue || '')]));
+const adKeep = c => { CFG = c; cfgAt = Date.now(); try { localStorage.setItem(ADKEY, JSON.stringify({ at: cfgAt, c })); } catch (e) { /* jim */ } adApply(); };
+async function adSync(force) { // har kim: e'lon va cheklovlar, 10 daqiqada bir marta so'raladi
+  if (!auOn() || vtBot() || !force && Date.now() - cfgAt < 6e5) return;
+  const was = JSON.stringify(CFG); let c;
+  try { c = adUn((await auFetch(adUrl('/site/cfg?key=' + encodeURIComponent(H.FB.key)))).fields); } catch (e) { if (e.http !== 404) return; c = {}; }
+  adKeep(c); if (was !== JSON.stringify(c) && !auBusy() && !AUD && route() !== 'admin') render();
+}
+/* o'quvchining o'zi haqidagi qisqa yozuv: egasi ro'yxatda ko'radi. Daraja yoki ism o'zgarsa darhol, aks holda 6 soatda bir marta */
+async function adMe() {
+  if (!auOn() || !AU || vtOwner() || vtBot() || !S.placed || S.gs) return;
+  const who = AU, k = S.lvl + '|' + S.nick; let o = {}; try { o = JSON.parse(localStorage.getItem(ADPK)) || {}; } catch (e) { /* jim */ }
+  if (o.u === who.uid && o.k === k && Date.now() - o.t < 216e5) return;
+  try {
+    const t = await auToken(), e = JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).email || ''; if (!e || AU !== who) return;
+    const n = x => ({ integerValue: String(Math.max(0, Math.round(Number(x) || 0))) });
+    await auFetch(adUrl('/people/' + who.uid), { method: 'PATCH', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { e: { stringValue: e }, n: { stringValue: String(S.nick || '').slice(0, 60) }, l: n(S.lvl), x: n(S.xp), s: n(curStreak()), t: n(Date.now()) } }) });
+    try { localStorage.setItem(ADPK, JSON.stringify({ u: who.uid, k, t: Date.now() })); } catch (x) { /* jim */ }
+  } catch (e) { /* keyingi safar */ }
+}
+/* e'lon: bosh sahifa tepasida, o'quvchi yopsa shu e'lon qayta chiqmaydi */
+const ADTO = [['', 'Tugmasiz'], ['#tariflar', 'Tariflar'], ['#mock', 'Mocklar'], ['#course', 'Kurs yo\'li'], ['#grammar', 'Grammatika'], ['#vocab', 'Lug\'at'], ['#games', 'O\'yinlar'], ['#imtihon', 'Imtihon'], ['https://t.me/espanify_bot', 'Telegram bot'], ['url', 'Boshqa havola']];
+const adLink = l => /^#[a-z]+$/.test(l) || /^https:\/\/[^\s"'<>]+$/.test(l) ? l : '';
+const adBox = (c, x) => { const l = adLink(c.l || ''); return '<section class="ad-n" aria-label="E\'lon"><p>' + esc(c.m) + '</p>' + (l ? '<a class="btn sm gold" href="' + esc(l) + '"' + (l[0] === '#' ? '' : ' target="_blank" rel="noopener"') + '>' + esc(c.b || 'Ochish') + '</a>' : '') + x + '</section>'; };
+function adBar(r) {
+  if (r !== 'home' || !auOn() || !CFG.on || !CFG.m || !(CFG.x > Date.now())) return '';
+  try { if (localStorage.getItem(ADX) === String(CFG.id)) return ''; } catch (e) { /* jim */ }
+  return '<div class="wrap">' + adBox(CFG, '<button class="obicon" data-a="adHide" aria-label="E\'lonni yopish">' + oi('close') + '</button>') + '</div>';
+}
+function adInit() {
+  if (!auOn()) return; adSync(); adMe();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { adSync(); adMe(); } });
+}
+
+/* ---------- panel (egasi) ---------- */
+const ADT = [['', 'Umumiy'], ['oquvchilar', 'O\'quvchilar'], ['tariflar', 'Tariflar'], ['elon', 'E\'lon'], ['sozlama', 'Sozlamalar']];
+let AD = { st: '', bot: null, botErr: '', pp: null, ppN: 0, ppErr: '', q: '', sort: 't', busy: '', at: 0, g: { u: '', n: '', p: 'plus', m: '30' }, e: null, eErr: '', gErr: '' };
+const adTab = () => { const t = routeArg(); return ADT.some(x => x[0] === t) ? t : ''; };
+const adErr = e => e && e.net ? 'Internet aloqasi yo\'q yoki sekin.' : 'Ma\'lumotni ochib bo\'lmadi.';
+const adPaint = () => { if (route() === 'admin' && S.placed) render(); };
+const adBot = async b => auFetch(H.PL.api.replace(/\/plan$/, '/admin'), { method: b ? 'POST' : 'GET', headers: Object.assign({ Authorization: 'Bearer ' + await auToken() }, b ? { 'Content-Type': 'application/json' } : {}), body: b ? JSON.stringify(b) : undefined });
+async function adLoad() {
+  if (AD.st === 'load') return; AD.st = 'load'; adPaint();
+  const post = async (m, q) => auFetch('https://firestore.googleapis.com/v1/' + auName() + ':' + m, { method: 'POST', headers: { Authorization: 'Bearer ' + await auToken(), 'Content-Type': 'application/json' }, body: JSON.stringify(q) }), from = [{ collectionId: 'people' }];
+  const [bot, pp, n] = await Promise.allSettled([adBot(),
+    post('runQuery', { structuredQuery: { from, orderBy: [{ field: { fieldPath: 't' }, direction: 'DESCENDING' }], limit: ADCAP } }),
+    post('runAggregationQuery', { structuredAggregationQuery: { structuredQuery: { from }, aggregations: [{ alias: 'n', count: {} }] } }), plList(), vtLoadAll(VT.days || 1), adSync(true)]);
+  if (bot.status === 'fulfilled') { AD.bot = bot.value; AD.botErr = ''; } else AD.botErr = adErr(bot.reason);
+  if (pp.status === 'fulfilled') { AD.pp = pp.value.filter(x => x.document).map(x => Object.assign({ u: x.document.name.split('/').pop() }, adUn(x.document.fields))); AD.ppErr = ''; } else AD.ppErr = adErr(pp.reason);
+  if (n.status === 'fulfilled') AD.ppN = Number(n.value[0].result.aggregateFields.n.integerValue);
+  AD.st = 'ok'; AD.at = Date.now(); adPaint();
+}
+/* bot va qo'lda yoqilganlar birga: bitta hisobga ishlayotganlardan yuqorisi */
+function adPlans() {
+  const now = Date.now(), m = new Map(), rows = ((AD.bot || {}).plans || []).map(r => ({ u: r.uid, p: r.p, x: r.x, n: r.name })).concat(PLO.rows.map(r => ({ u: r.u, p: r.p, x: r.x, n: r.n }))).filter(r => PLP[r.p]);
+  for (const r of rows.sort((a, b) => (b.x > now) - (a.x > now) || (b.p === 'pro') - (a.p === 'pro') || b.x - a.x)) if (!m.has(r.u)) m.set(r.u, r);
+  return [...m.values()].sort((a, b) => a.x - b.x);
+}
+const adAct = r => r.x > Date.now(), adWho = u => (AD.pp || []).find(x => x.u === u);
+const adAgo = t => { const d = vtDay() - Math.floor((t + 18e6) / VTDAY); return d <= 0 ? 'bugun' : d === 1 ? 'kecha' : d < 30 ? d + ' kun oldin' : plDate(t); };
+const adName = (u, n) => { const w = adWho(u); return esc(w ? (w.n || w.e) : n || 'Ismsiz'); };
+const adWait = () => ((AD.bot || {}).req || []).filter(r => r.st === 'new');
+const adOops = (m, x) => '<div class="card ad-err" role="alert"><p>' + m + '</p>' + (x || '<button class="btn sm" data-a="adGo">Qayta urinish</button>') + '</div>';
+function adHome() {
+  const b = AD.bot, w = adWait(), box = (v, l, h) => '<a href="' + h + '"><b>' + v + '</b><span>' + l + '</span></a>', act = adPlans().filter(adAct), soon = act.filter(r => r.x < Date.now() + 5 * VTDAY), day = (AD.pp || []).filter(x => adAgo(x.t) === 'bugun').length, dash = '–';
+  return (w.length ? '<div class="card ad-hot"><h2>' + w.length + ' ta tarif so\'rovi kutmoqda</h2><p>Chekni botda ko\'rib, shu yerda tasdiqlaysiz.</p><a class="btn" href="#admin/tariflar">So\'rovlarni ochish</a></div>' : '')
+    + (AD.botErr ? adOops('Bot serveri javob bermadi: tarif so\'rovlari va eslatmalar soni ko\'rinmayapti.') : '') + (AD.ppErr ? adOops('O\'quvchilar ro\'yxati ochilmadi. ' + AD.ppErr) : '')
+    + '<h2>Saytga kirganlar</h2><div class="vt-k ad-k">' + box(VT.n ? VT.n[29] : dash, 'bugun', '#tashriflar') + box(VT.n ? VT.n.slice(-7).reduce((x, y) => x + y, 0) : dash, '7 kunda', '#tashriflar') + box(VT.n ? VT.all : dash, 'jami yangi odam', '#tashriflar') + '</div>'
+    + '<h2>O\'quvchilar</h2><div class="vt-k ad-k">' + box(AD.pp ? AD.ppN : dash, 'hisobi bor', '#admin/oquvchilar') + box(AD.pp ? day : dash, 'bugun o\'qigan', '#admin/oquvchilar') + box(b ? b.subs : dash, 'bot eslatmasini yoqqan', 'https://t.me/espanify_bot') + '</div>'
+    + '<h2>Tariflar</h2><div class="vt-k ad-k">' + box(b ? act.filter(r => r.p === 'plus').length : dash, 'Plus ishlayapti', '#admin/tariflar') + box(b ? act.filter(r => r.p === 'pro').length : dash, 'Pro ishlayapti', '#admin/tariflar') + box(b ? soon.length : dash, '5 kunda tugaydi', '#admin/tariflar') + '</div>'
+    + '<ul class="ad-s">' + (b ? '<li><span>AI-suhbat</span><b>' + (b.ai ? 'yoqilgan, bugun $' + b.cost.toFixed(2) : 'o\'chiq') + '</b></li>' : '') + '<li><span>E\'lon</span><b>' + (CFG.on && CFG.x > Date.now() ? plDate(CFG.x) + ' gacha ko\'rinadi' : 'yo\'q') + '</b></li><li><span>Bepul tarif cheklovi</span><b>' + (adOn('lock') ? 'yoqilgan' : 'o\'chiq') + '</b></li></ul>';
+}
+function adList() { // qidiruvda faqat shu qism qayta chiziladi
+  const q = AD.q.trim().toLowerCase(), pl = new Map(adPlans().filter(adAct).map(r => [r.u, r])), f = { t: (a, b) => b.t - a.t, x: (a, b) => b.x - a.x, l: (a, b) => b.l - a.l || b.x - a.x }[AD.sort];
+  const a = AD.pp.filter(r => !q || (r.n + ' ' + r.e).toLowerCase().includes(q)).sort(f);
+  if (!a.length) return '<p class="mut">' + (q ? 'Bunday o\'quvchi topilmadi.' : 'Hali hech kim yo\'q. O\'quvchi hisobiga kirib saytni ochganda shu yerda paydo bo\'ladi.') + '</p>';
+  return '<ul class="pl-r ad-p">' + a.map(r => { const p = pl.get(r.u); return '<li><span><b>' + esc(r.n || 'Ismsiz') + '</b> <span class="tag">' + LV[clamp(r.l || 0, 0, 6)] + '</span>' + (p ? ' <span class="tag gold">' + PLP[p.p][0] + '</span>' : '') + '<br><span class="mut sm">' + esc(r.e) + '<br>' + adAgo(r.t) + ' · ' + plNum(r.x) + ' XP · streak ' + (r.s || 0) + '</span></span><button class="btn sm ghost" data-a="adPick" data-x="' + esc(r.u) + '" aria-label="Tarif berish: ' + esc(r.n || r.e) + '">Tarif berish</button></li>'; }).join('') + '</ul>';
+}
+const plNum = n => plSum(n).replace(/ so'm$/, '');
+function adPeople() {
+  if (!AD.pp) return adOops('O\'quvchilar ro\'yxati ochilmadi. ' + AD.ppErr);
+  return '<div class="ad-f"><label class="f" for="ad-q">Ism yoki email<input type="search" id="ad-q" autocomplete="off" value="' + esc(AD.q) + '"></label><label class="f" for="ad-sort">Tartib<select id="ad-sort">' + [['t', 'Oxirgi kirgan'], ['x', 'XP bo\'yicha'], ['l', 'Daraja bo\'yicha']].map(([k, l]) => '<option value="' + k + '"' + (k === AD.sort ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label></div>'
+    + '<p class="mut sm">Hisob ochib kirgan o\'quvchilar: ' + AD.ppN + ' ta.' + (AD.ppN > ADCAP ? ' Oxirgi kirgan ' + ADCAP + ' tasi ko\'rsatilgan.' : '') + ' Panel yoqilishidan oldin ro\'yxatdan o\'tganlar saytni keyingi ochishida qo\'shiladi. Hisobsizlar ko\'rinmaydi.</p><div id="ad-list">' + adList() + '</div>';
+}
+function adPlansV() {
+  const g = AD.g, dis = AD.busy ? ' disabled' : '', rq = (AD.bot || {}).req || [], a = adPlans(), act = a.filter(adAct), old = a.filter(r => !adAct(r)).reverse().slice(0, 20), w = adWho(g.u), no = rq.filter(r => r.st === 'no');
+  const one = r => '<li><span><b>' + esc(r.name) + '</b> <span class="tag gold">' + PLP[r.p][0] + '</span><br><span class="mut sm">№' + r.id + ' · ' + adAgo(r.t) + ' · ' + (r.n ? 'chek yoki xabar yuborgan' : 'hali chek yubormagan') + (adWho(r.uid) ? '<br>' + esc(adWho(r.uid).e) : '') + '</span></span><span class="row">' + '<button class="btn sm" data-a="adYes" data-x="' + r.id + '"' + dis + '>' + (r.st === 'no' ? 'Baribir yoqish' : 'Yoqish') + '</button>' + (r.st === 'new' ? '<button class="btn sm ghost" data-a="adNo" data-x="' + r.id + '"' + dis + '>Rad etish</button>' : '') + '</span></li>';
+  return (AD.botErr ? adOops('Bot serveri javob bermadi, so\'rovlar va botda yoqilgan tariflar ko\'rinmayapti.') : '<div class="card"><h2>So\'rovlar</h2><p class="mut sm">Chek va xabarlar <a href="https://t.me/espanify_bot" target="_blank" rel="noopener">@espanify_bot</a> chatingizda. Yoqsangiz ham, rad etsangiz ham o\'quvchiga botdan xabar boradi.</p>' + (adWait().length ? '<ul class="pl-r">' + adWait().map(one).join('') + '</ul>' : '<p>Kutayotgan so\'rov yo\'q.</p>') + (no.length ? '<details><summary>Rad etilganlar: ' + no.length + '</summary><ul class="pl-r">' + no.map(one).join('') + '</ul></details>' : '') + '</div>')
+    + '<div class="card" id="ad-give"><h2>Tarif berish</h2><form id="f-adg" class="pl-f" novalidate><label class="f" for="ad-u">O\'quvchi<select id="ad-u"><option value="">Tanlang</option>' + (AD.pp || []).slice().sort((x, y) => (x.n || x.e).localeCompare(y.n || y.e)).map(r => '<option value="' + esc(r.u) + '"' + (r.u === g.u ? ' selected' : '') + '>' + esc((r.n ? r.n + ', ' : '') + r.e) + '</option>').join('') + '</select></label><label class="f" for="ad-p">Tarif<select id="ad-p">' + Object.keys(PLP).map(k => '<option value="' + k + '"' + (k === g.p ? ' selected' : '') + '>' + PLP[k][0] + '</option>').join('') + '</select></label><label class="f" for="ad-m">Muddat<select id="ad-m">' + ['7', '30', '90', '180', '365'].map(m => '<option value="' + m + '"' + (m === g.m ? ' selected' : '') + '>' + m + ' kun</option>').join('') + '</select></label><button class="btn" type="submit"' + dis + '>' + (AD.busy === 'give' ? 'Yoqilmoqda…' : 'Yoqish') + '</button></form>' + (AD.gErr ? '<p class="au-err" role="alert">' + esc(AD.gErr) + '</p>' : '') + '<p class="mut sm">' + adNow(w) + '</p></div>'
+    + '<div class="card"><h2>Ishlayotgan tariflar: ' + act.length + '</h2>' + (act.length ? '<ul class="pl-r">' + act.map(r => '<li><span><b>' + adName(r.u, r.n) + '</b> <span class="tag gold">' + PLP[r.p][0] + '</span><br><span class="mut sm">' + plDate(r.x) + ' gacha, ' + Math.ceil((r.x - Date.now()) / VTDAY) + ' kun qoldi' + (adWho(r.u) ? '<br>' + esc(adWho(r.u).e) : '') + '</span></span><span class="row"><button class="btn sm ghost" data-a="adPick" data-x="' + esc(r.u) + '">Uzaytirish</button><button class="btn sm ghost" data-a="adStop" data-x="' + esc(r.u) + '"' + dis + '>To\'xtatish</button></span></li>').join('') + '</ul>' : '<p>Hozir yoqilgan tarif yo\'q.</p>') + (old.length ? '<details><summary>Tugaganlar: ' + old.length + '</summary><ul class="pl-r">' + old.map(r => '<li><span><b>' + adName(r.u, r.n) + '</b><br><span class="mut sm">' + PLP[r.p][0] + ', ' + plDate(r.x) + ' da tugagan</span></span></li>').join('') + '</ul></details>' : '') + '</div>';
+}
+function adNow(w) { const r = w && adPlans().find(x => x.u === w.u && adAct(x)); return r ? 'Hozir ' + PLP[r.p][0] + ', ' + plDate(r.x) + ' gacha. Shu tarifni tanlasangiz kunlar qo\'shiladi, boshqasini tanlasangiz bugundan almashadi.' : 'Bu yo\'l bilan berilganda o\'quvchiga xabar bormaydi, tarif saytda o\'zi ochiladi.'; }
+function adNews() {
+  const live = CFG.on && CFG.m && CFG.x > Date.now(); if (!AD.e) { const k = ADTO.some(t => t[0] === (CFG.l || '')); AD.e = { m: live ? CFG.m : '', l: live ? (k ? CFG.l : 'url') : '', u: live && !k ? CFG.l : '', b: live ? CFG.b : '', d: '7' }; }
+  const e = AD.e, dis = AD.busy ? ' disabled' : '';
+  return (live ? '<div class="card"><h2>Hozir ko\'rinib turibdi</h2>' + adBox(CFG, '') + '<p class="mut sm">' + plDate(CFG.x) + ' gacha.</p><button class="btn sm ghost" data-a="adNewsOff"' + dis + '>E\'lonni olib tashlash</button></div>' : '')
+    + '<div class="card"><h2>' + (live ? 'E\'lonni almashtirish' : 'Yangi e\'lon') + '</h2><p>Bosh sahifa tepasida hamma o\'quvchiga chiqadi, hisobi bo\'lmaganlarga ham. 10 daqiqagacha kechikishi mumkin.</p><form id="f-ade" class="ad-e" novalidate><label class="f" for="ad-em">Matn<textarea id="ad-em" rows="3" maxlength="300">' + esc(e.m) + '</textarea></label><div class="pl-f"><label class="f" for="ad-el">Tugma qayerga olib boradi<select id="ad-el">' + ADTO.map(([k, l]) => '<option value="' + k + '"' + (k === e.l ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>'
+    + (e.l === 'url' ? '<label class="f" for="ad-eu">Havola<input type="url" id="ad-eu" inputmode="url" autocomplete="off" placeholder="https://" value="' + esc(e.u) + '"></label>' : '') + (e.l ? '<label class="f" for="ad-eb">Tugma yozuvi<input type="text" id="ad-eb" maxlength="30" autocomplete="off" placeholder="Ochish" value="' + esc(e.b) + '"></label>' : '') + '<label class="f" for="ad-ed">Qancha tursin<select id="ad-ed">' + [['1', '1 kun'], ['3', '3 kun'], ['7', '7 kun'], ['30', '30 kun']].map(([k, l]) => '<option value="' + k + '"' + (k === e.d ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label></div>' + (AD.eErr ? '<p class="au-err" role="alert">' + esc(AD.eErr) + '</p>' : '') + '<button class="btn" type="submit"' + dis + '>' + (AD.busy === 'news' ? 'Chiqarilmoqda…' : 'E\'lonni chiqarish') + '</button></form></div>';
+}
+const ADSW = [['lock', 'Bepul tarif cheklovi', 'Yoqilgan: bepul o\'quvchiga 3 ta grammatika mavzusi va kuniga 10 ta yangi so\'z. O\'chiq: hammasi hammaga ochiq.'], ['lv', 'Daraja qulfi', 'Yoqilgan: keyingi daraja darslari oldingisi o\'tilgach ochiladi. O\'chiq: hamma daraja darrov ochiq.'], ['mk', 'Mock chegarasi', 'Yoqilgan: hisob bilan haftada 1 ta, hisobsiz jami 1 ta mock. O\'chiq: mocklar cheklanmaydi.']];
+const adSets = () => '<div class="card"><h2>Cheklovlar</h2><p>O\'zgarish saytda ham, ilovada ham ishlaydi, 10 daqiqagacha kechikishi mumkin. Sizning hisobingiz doim cheksiz.</p><ul class="ad-sw">' + ADSW.map(([k, t, d]) => '<li><span><b id="ad-t-' + k + '">' + t + '</b><br><span class="mut sm" id="ad-d-' + k + '">' + d + '</span></span><button role="switch" class="ad-sb" id="ad-b-' + k + '" data-a="adSw" data-x="' + k + '" aria-checked="' + adOn(k) + '" aria-labelledby="ad-t-' + k + '" aria-describedby="ad-d-' + k + '"' + (AD.busy ? ' disabled' : '') + '><i></i></button></li>').join('') + '</ul></div>'
+  + '<div class="card"><h2>Boshqa joyda o\'zgaradi</h2><ul class="pl-s"><li>To\'lov matni va karta raqami: <a href="https://t.me/espanify_bot" target="_blank" rel="noopener">@espanify_bot</a> chatida /tolov</li><li>Tarif narxlari, darslar va matnlar: Claude\'ga yozasiz</li></ul></div>';
+function adView() {
+  const t = adTab(), head = '<section class="wrap band ad"><h1>Boshqaruv paneli</h1>';
+  if (!vtOwner()) return head + '<div class="card" style="margin-top:16px"><p>Bu sahifa faqat sayt egasiga ochiq.</p>' + (auOn() && !AU ? '<button class="btn" data-a="auOpen" data-x="in">Kirish</button>' : !auOn() && H.APP_URL ? '<a class="btn" href="' + esc(H.APP_URL) + '#admin" target="_blank" rel="noopener">espanify.uz da ochish</a>' : '<a class="btn" href="#home">Bosh sahifa</a>') + '</div></section>';
+  if (!AD.st) setTimeout(adLoad, 0);
+  const n = adWait().length, load = AD.st === 'load';
+  return head + '<nav class="ad-t" aria-label="Panel bo\'limlari">' + ADT.map(([k, l]) => '<a href="#admin' + (k ? '/' + k : '') + '"' + (k === t ? ' aria-current="page"' : '') + '>' + l + (k === 'tariflar' && n ? ' <b>' + n + '</b>' : '') + '</a>').join('') + '</nav>'
+    + (!AD.at ? '<p role="status" class="mut">Yuklanmoqda…</p>' : { '': adHome, oquvchilar: adPeople, tariflar: adPlansV, elon: adNews, sozlama: adSets }[t]()
+      + '<p class="ad-u"><button class="btn sm ghost" data-a="adGo"' + (load ? ' disabled' : '') + '>' + (load ? 'Yangilanmoqda…' : 'Yangilash') + '</button></p>') + '</section>';
+}
+const adHub = () => vtOwner() ? '<p><a class="btn sm" href="#admin">Boshqaruv paneli</a></p>' : '<p class="mut sm">Email, ism, daraja va XP sayt egasiga ko\'rinadi.</p>';
+/* amallar */
+async function adDo(k, fn, done) { // bitta amal: tugmalar yopiladi, xato bo'lsa aytiladi
+  if (AD.busy || !vtOwner()) return false; AD.busy = k; adPaint(); let ok = true;
+  try { await fn(); } catch (e) { ok = false; toast(e.net ? AUM.NET : 'Bajarilmadi. Qayta urinib ko\'ring.'); }
+  AD.busy = ''; adPaint(); if (ok && done) done(); return ok;
+}
+async function adPost(b) { const j = await adBot(b); AD.bot = j; AD.botErr = ''; return j.done; }
+const adSay = (id, a) => adDo('req', async () => { AD.ok = await adPost({ a, id: Number(id) }); }, () => toast(!AD.ok ? 'Bu so\'rov bo\'yicha qaror allaqachon berilgan' : a === 'yes' ? 'Tarif yoqildi, o\'quvchiga xabar ketdi' : 'Rad etildi, o\'quvchiga xabar ketdi'));
+async function adOffHand(u) { const r = PLO.rows.find(x => x.u === u && adAct(x)); if (r) { await plPut(u, r.p, Date.now(), r.n); await plList(); } } // zaxira yo'l bilan yoqilgani ham
+async function adGive() {
+  const g = AD.g, w = adWho(g.u); AD.gErr = ''; if (!w) { AD.gErr = 'O\'quvchini tanlang.'; adPaint(); auFocus('#ad-u'); return; }
+  const c = adPlans().find(r => r.u === g.u && adAct(r)), x = (c && c.p === g.p ? c.x : Date.now()) + Number(g.m) * VTDAY;
+  await adDo('give', async () => { await adPost({ a: 'set', uid: g.u, p: g.p, x, name: (w.n || w.e).slice(0, 80) }); await adOffHand(g.u); AD.g = { u: '', n: '', p: g.p, m: g.m }; }, () => toast(PLP[g.p][0] + ' yoqildi, ' + plDate(x) + ' gacha'));
+}
+async function adSave(ch) { // site/cfg: faqat o'zgargan maydonlar yoziladi
+  const v = x => typeof x === 'boolean' ? { booleanValue: x } : typeof x === 'number' ? { integerValue: String(x) } : { stringValue: x };
+  const d = await auFetch(adUrl('/site/cfg?' + Object.keys(ch).map(k => 'updateMask.fieldPaths=' + k).join('&')), { method: 'PATCH', headers: { Authorization: 'Bearer ' + await auToken(), 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: Object.fromEntries(Object.entries(ch).map(([k, x]) => [k, v(x)])) }) });
+  adKeep(adUn(d.fields));
+}
+async function adPublish() {
+  const e = AD.e, l = e.l === 'url' ? e.u.trim() : e.l, m = e.m.trim(); AD.eErr = '';
+  if (!m) { AD.eErr = 'E\'lon matnini yozing.'; adPaint(); auFocus('#ad-em'); return; }
+  if (l && !adLink(l) || e.l === 'url' && !l) { AD.eErr = 'Havola https:// bilan boshlansin.'; adPaint(); auFocus('#ad-eu'); return; }
+  await adDo('news', async () => { await adSave({ on: true, id: Date.now(), m: m.slice(0, 300), l, b: l ? e.b.trim().slice(0, 30) : '', x: Date.now() + Number(e.d) * VTDAY }); AD.e = null; }, () => toast('E\'lon chiqdi'));
+}
+Object.assign(A, {
+  adGo: () => { adLoad(); }, adHide: () => { try { localStorage.setItem(ADX, String(CFG.id)); } catch (e) { /* jim */ } CFG = Object.assign({}, CFG, { on: false }); render(); },
+  adYes: id => { adSay(id, 'yes'); }, adNo: id => { adSay(id, 'no'); },
+  adPick: u => { const c = adPlans().find(r => r.u === u && adAct(r)); AD.g = { u, n: '', p: c ? c.p : AD.g.p, m: AD.g.m }; AD.gErr = adWho(u) ? '' : 'Bu o\'quvchi ro\'yxatda hali yo\'q: saytni keyingi ochishida qo\'shiladi.'; const go = () => { const e = $('#ad-give'); if (e) { e.scrollIntoView({ block: 'center' }); auFocus('#ad-p'); } }; if (adTab() === 'tariflar') render(); else location.hash = '#admin/tariflar'; setTimeout(go, 60); },
+  adStop: u => {
+    const r = adPlans().find(x => x.u === u && adAct(x)); if (!r) return;
+    adDo('stop', async () => { await adPost({ a: 'stop', uid: u }); await adOffHand(u); }, () => toast('Tarif to\'xtatildi', () => { adDo('back', () => adPost({ a: 'set', uid: u, p: r.p, x: r.x, name: (r.n || '').slice(0, 80) }), () => toast('Tarif qaytarildi')); }));
+  },
+  adNewsOff: () => { adDo('news', async () => { await adSave({ on: false }); AD.e = null; }, () => toast('E\'lon olib tashlandi', () => { adDo('news', async () => { await adSave({ on: true }); AD.e = null; }, () => toast('E\'lon qaytarildi')); })); },
+  adSw: k => { const to = !adOn(k), n = ADSW.find(x => x[0] === k)[1], set = (v, back) => adDo('sw', () => adSave({ [k]: v }), () => toast(n + (v ? ' yoqildi' : ' o\'chirildi'), back)); set(to, () => { set(!to, null); }); }
+});
+document.addEventListener('input', e => {
+  const v = e.target.value; switch (e.target.id) {
+    case 'ad-q': AD.q = v; $('#ad-list').innerHTML = adList(); break; case 'ad-sort': AD.sort = v; $('#ad-list').innerHTML = adList(); break;
+    case 'ad-u': AD.g.u = v; AD.gErr = ''; render(); break; case 'ad-p': AD.g.p = v; break; case 'ad-m': AD.g.m = v; break;
+    case 'ad-em': AD.e.m = v; break; case 'ad-el': AD.e.l = v; AD.eErr = ''; render(); break; case 'ad-eu': AD.e.u = v; break; case 'ad-eb': AD.e.b = v; break; case 'ad-ed': AD.e.d = v; break;
+  }
+});
+document.addEventListener('submit', e => { if (e.target.id === 'f-adg') { e.preventDefault(); adGive(); } if (e.target.id === 'f-ade') { e.preventDefault(); adPublish(); } });
+/* /AD-ENGINE */
+
 /* MOVE-ENGINE */
 /* ---------- Eski manzildan (bigsardor.github.io) ko'chish: #kochir=<progress kodi>&h=<sahifa>&a=1 (a: eski manzilda hisobga kirilgan edi) ---------- */
 const MVKEY = 'espanify.mv'; // oxirgi qabul qilingan nusxaning upd vaqti: eski havola qayta ochilsa, eski holat qayta qo'shilmaydi
@@ -6971,4 +7141,5 @@ render();
 initCloud();
 auInit();
 mvInit().then(vtInit);
+adInit();
 }

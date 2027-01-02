@@ -2,6 +2,7 @@
    Yagona sir: BOT_TOKEN (kodga yozilmaydi). Bog'lanish: DB (D1).
    Worker manzili brauzerda bir marta ochilsa, jadval va Telegram webhook o'zi sozlanadi. */
 import { ai, AI_SCHEMA, QUOTA } from './ai.js';
+import { panel } from './panel.js';
 const APP_URL = 'https://espanify.uz/', TZ = 5 * 3600e3, DAY = 864e5; // Toshkent, yozgi vaqt yo'q
 const TIMES = ['07:00', '08:00', '12:00', '18:00', '19:00', '20:00', '21:00', '22:00'];
 const REG_END = '2027-03-24', EXAM = '10–30-aprel'; // hablify-dev/exam/engine.js dagi XM bilan bir xil bo'lsin
@@ -206,22 +207,30 @@ async function pass(env, m, now) { // o'quvchining cheki yoki savoli adminga
   const ok = await tell(env, 'copyMessage', { chat_id: adm, from_chat_id: m.chat.id, message_id: m.message_id }, r.id) && await tell(env, 'sendMessage', { chat_id: adm, text: '⬆️ ' + head(r), reply_markup: reqKb(r) }, r.id);
   await say(env, m.chat.id, ok ? 'Sardorga yuborildi. Javobi shu yerga keladi.' : 'Yuborib bo\'lmadi. Birozdan keyin qayta yuboring.'); return true;
 }
+/* so'rov bo'yicha qaror (botdagi tugma yoki saytdagi boshqaruv paneli): y yoqish, n rad etish. O'quvchiga xabar boradi. null: qaror allaqachon berilgan */
+export async function settle(env, k, id, now) {
+  // holat bitta so'rovda almashadi: tugma ikki marta bosilsa ham bir marta yoqiladi
+  const r = await one(env, k === 'y' ? "UPDATE req SET st = 'ok' WHERE id = ?1 AND st <> 'ok' RETURNING *" : "UPDATE req SET st = 'no' WHERE id = ?1 AND st IN ('new', 'old') RETURNING *", id);
+  if (!r) return null;
+  if (k === 'n') { await say(env, r.chat, 'Sardor to\'lovni tasdiqlamadi. Savolingiz bo\'lsa yoki boshqa chek yubormoqchi bo\'lsangiz, shu yerga yozing.'); return { r }; }
+  const c = await one(env, 'SELECT p, x FROM plans WHERE uid = ?1', r.uid), x = (c && c.p === r.p && c.x > now ? c.x : now) + MON; // o'sha tarif tugamagan bo'lsa, kunlar qo'shiladi
+  await env.DB.prepare('UPDATE req SET prev = ?2 WHERE id = ?1').bind(r.id, JSON.stringify(c)).run();
+  await env.DB.prepare('INSERT INTO plans (uid, p, x, name) VALUES (?1, ?2, ?3, ?4) ON CONFLICT (uid) DO UPDATE SET p = ?2, x = ?3, name = ?4').bind(r.uid, r.p, x, r.name).run();
+  await say(env, r.chat, PLANS[r.p][0] + ' tarifi yoqildi, ' + day(x) + ' gacha ishlaydi. Espanify\'ni oching: hamma mavzu ochiq.', { inline_keyboard: [[{ text: 'Espanify\'ni ochish', url: APP_URL + '#tariflar' }]] });
+  return { r, x };
+}
 async function decide(env, q, now) { // admin tugmalari: y yoqish, n rad etish, u yoqishni bekor qilish
   const [k, id] = q.data.split(':'), chat = q.message.chat.id, mark = (text, kb) => tg(env, 'editMessageText', { chat_id: chat, message_id: q.message.message_id, text, reply_markup: kb || { inline_keyboard: [] } });
-  // holat bitta so'rovda almashadi: tugma ikki marta bosilsa ham bir marta yoqiladi
-  const r = await one(env, k === 'y' ? "UPDATE req SET st = 'ok' WHERE id = ?1 AND st <> 'ok' RETURNING *" : k === 'n' ? "UPDATE req SET st = 'no' WHERE id = ?1 AND st IN ('new', 'old') RETURNING *" : "UPDATE req SET st = 'new' WHERE id = ?1 AND st = 'ok' RETURNING *", Number(id));
-  if (!r) return void await say(env, chat, 'Bu so\'rov bo\'yicha qaror allaqachon berilgan.');
-  if (k === 'n') { await mark(head(r) + '\n\nRad etildi.', { inline_keyboard: [[{ text: 'Baribir yoqish', callback_data: 'y:' + r.id }]] }); return void await say(env, r.chat, 'Sardor to\'lovni tasdiqlamadi. Savolingiz bo\'lsa yoki boshqa chek yubormoqchi bo\'lsangiz, shu yerga yozing.'); }
+  const no = () => say(env, chat, 'Bu so\'rov bo\'yicha qaror allaqachon berilgan.');
   if (k === 'u') {
+    const r = await one(env, "UPDATE req SET st = 'new' WHERE id = ?1 AND st = 'ok' RETURNING *", Number(id)); if (!r) return void await no();
     const p = JSON.parse(r.prev || 'null');
     if (p) await env.DB.prepare('UPDATE plans SET p = ?2, x = ?3 WHERE uid = ?1').bind(r.uid, p.p, p.x).run(); else await env.DB.prepare('DELETE FROM plans WHERE uid = ?1').bind(r.uid).run();
     await mark(head(r) + '\n\nYoqish bekor qilindi.', reqKb(r)); return void await say(env, r.chat, PLANS[r.p][0] + ' tarifi bekor qilindi. Savolingiz bo\'lsa, shu yerga yozing.');
   }
-  const c = await one(env, 'SELECT p, x FROM plans WHERE uid = ?1', r.uid), x = (c && c.p === r.p && c.x > now ? c.x : now) + MON; // o'sha tarif tugamagan bo'lsa, kunlar qo'shiladi
-  await env.DB.prepare('UPDATE req SET prev = ?2 WHERE id = ?1').bind(r.id, JSON.stringify(c)).run();
-  await env.DB.prepare('INSERT INTO plans (uid, p, x, name) VALUES (?1, ?2, ?3, ?4) ON CONFLICT (uid) DO UPDATE SET p = ?2, x = ?3, name = ?4').bind(r.uid, r.p, x, r.name).run();
-  await mark(head(r) + '\n\n✅ Yoqildi, ' + day(x) + ' gacha.', { inline_keyboard: [[{ text: 'Yoqishni bekor qilish', callback_data: 'u:' + r.id }]] });
-  await say(env, r.chat, PLANS[r.p][0] + ' tarifi yoqildi, ' + day(x) + ' gacha ishlaydi. Espanify\'ni oching: hamma mavzu ochiq.', { inline_keyboard: [[{ text: 'Espanify\'ni ochish', url: APP_URL + '#tariflar' }]] });
+  const d = await settle(env, k, Number(id), now); if (!d) return void await no();
+  if (k === 'n') await mark(head(d.r) + '\n\nRad etildi.', { inline_keyboard: [[{ text: 'Baribir yoqish', callback_data: 'y:' + d.r.id }]] });
+  else await mark(head(d.r) + '\n\n✅ Yoqildi, ' + day(d.x) + ' gacha.', { inline_keyboard: [[{ text: 'Yoqishni bekor qilish', callback_data: 'u:' + d.r.id }]] });
 }
 async function admin(env, m, cmd, text, now) { // true: xabar shu yerda hal bo'ldi
   const chat = m.chat.id;
@@ -298,6 +307,9 @@ export default {
     const u0 = new URL(req.url);
     if (u0.pathname === '/ai') { // AI-suhbat va AI-repetitor (ai.js)
       try { return await ai(req, env, ctx); } catch (e) { console.error('ai', e && e.message); return new Response('{"err":"fail"}', { status: 500, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' } }); }
+    }
+    if (u0.pathname === '/admin') { // saytdagi boshqaruv paneli (panel.js)
+      try { return await panel(req, env, settle); } catch (e) { console.error('admin', e && e.message); return new Response('{"err":"fail"}', { status: 500, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' } }); }
     }
     if (req.method === 'GET' && u0.pathname === '/') {
       let t; try { t = await setup(env, u0.origin); } catch (e) { console.error('setup', e && e.message); t = 'Sozlashda xato. Birozdan keyin sahifani yangilang.'; }
