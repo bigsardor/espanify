@@ -1,0 +1,3 @@
+# Telefon ilovasi fayllarni sha256 bilan tekshiradi: Cloudflare ularga hech narsa qo'shmasin
+/app/*
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
