@@ -657,11 +657,11 @@ function pathSVG() {
     const reached = i <= S.lvl, cur = i === S.lvl, tgt = i === S.target && S.target !== S.lvl;
     return '<g><line x1="' + x + '" y1="' + y + '" x2="' + x + '" y2="' + (y - 34) + '" stroke="#fff" stroke-width="3"/>'
       + '<path d="M' + x + ' ' + (y - 34) + 'h26l-7 8 7 8h-26z" fill="' + (reached ? '#ffc21a' : 'rgba(255,255,255,.35)') + '"/>'
-      + '<text x="' + x + '" y="' + (y + 22) + '" text-anchor="middle" fill="#fff" font-family="Sora,sans-serif" font-weight="800" font-size="16">' + LV[i] + '</text>'
-      + (cur ? '<circle cx="' + x + '" cy="' + (y - 2) + '" r="11" fill="#ffc21a" stroke="#fff" stroke-width="3"/><text x="' + x + '" y="' + (y - 48) + '" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">Siz shu yerdasiz</text>' : '')
+      + '<text x="' + x + '" y="' + (y + (cur ? 28 : 22)) + '" text-anchor="middle" fill="#fff" font-family="Sora,sans-serif" font-weight="800" font-size="16">' + LV[i] + '</text>'
+      + (cur ? '<circle cx="' + x + '" cy="' + (y - 2) + '" r="11" fill="#ffc21a" stroke="#fff" stroke-width="3"/><text x="' + (i === 0 ? 14 : i === pts.length - 1 ? 666 : x) + '" y="' + (y - 48) + '" text-anchor="' + (i === 0 ? 'start' : i === pts.length - 1 ? 'end' : 'middle') + '" fill="#fff" font-size="14" font-weight="700">Siz shu yerdasiz</text>' : '')
       + (tgt ? '<text x="' + x + '" y="' + (y - 48) + '" text-anchor="middle" fill="#ffc21a" font-size="14" font-weight="800">Maqsad</text>' : '') + '</g>';
   }).join('');
-  return '<svg viewBox="0 0 680 260" role="img" aria-label="A0 dan C2 gacha daraja yo\'li: siz ' + LV[S.lvl] + ' darajasidasiz, maqsad ' + LV[S.target] + '">'
+  return '<svg viewBox="0 -16 680 276" role="img" aria-label="A0 dan C2 gacha daraja yo\'li: siz ' + LV[S.lvl] + ' darajasidasiz, maqsad ' + LV[S.target] + '">'
     + '<circle cx="150" cy="70" r="40" fill="#ffc21a" opacity=".95"/>'
     + '<path d="M0 200 L90 150 L170 185 L270 110 L360 160 L470 70 L560 140 L680 60 V260 H0z" fill="rgba(255,255,255,.10)"/>'
     + '<path d="M0 240 L120 190 L220 220 L330 170 L430 205 L540 150 L680 190 V260 H0z" fill="rgba(0,0,0,.18)"/>'
