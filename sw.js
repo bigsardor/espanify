@@ -1,7 +1,7 @@
 // Espanify service worker. FILES: yo'l -> sha256. Fayllar xesh bo'yicha saqlanadi, yangilanishda faqat o'zgarganlari yuklanadi.
-const VERSION = '2027-01-02-040aff';
+const VERSION = '2027-01-02-7e2af9';
 const FILES = {
- "app.js": "sha256-3H3KbRBeVNTUUGTx+gCaEsJApVuJ9z3PIf9yuxqIMS4=",
+ "app.js": "sha256-4k7rsyudE1Duc3+92QQipIGAhbOGoTJLHjWO9fOMNEY=",
  "data.js": "sha256-oec/QDjZs4yURPMj5VwDzGEldKyAdbWK6b+lQ89jnws=",
  "dele/a1.js": "sha256-LKWHvZD9Vs0FJwTk689UQfRpIGg5L92D6HRIv+ARpDA=",
  "dele/a2.js": "sha256-xTCULpLjdJVbWivhUuCXw0Aae07gMEyikTiOSeSGhxg=",
@@ -46,7 +46,7 @@ const FILES = {
  "reading/c1.js": "sha256-ZudxQQcsTPejys55EPRWBbxco4P9/SH8FO5qNHRz+tw=",
  "reading/c2.js": "sha256-RWt8bI+3yihb8/HeNkj5aNV0jDF08S6hwc8Myj7L11c=",
  "scenes.js": "sha256-YA8WXtbloKt9FsRAySCVUVUvVq+JHMo9p2JwsQN7fUY=",
- "shell.js": "sha256-1IVl4WY9V4vSbzscdZu+qeZrZCA/QPavjcDSwISqYRg=",
+ "shell.js": "sha256-jKkxDIpwsfG0wTSGxC2Z6BDJnTlJo6ttti3nRdWu42Y=",
  "speaking/a1.js": "sha256-x3qxndnEKV+JmDM0fZXbWQanD9MYDZauRSxEznaHDwQ=",
  "speaking/a2.js": "sha256-i0NAWr7lGVbG8XX88ESaEdxVSlPETNCJ0ApdecE9Q/8=",
  "speaking/b1.js": "sha256-X/YOQUjORHajGme3PZ9xjEccaH5EJippJE2w2vhBbAY=",
@@ -93,7 +93,7 @@ self.addEventListener('fetch', e => {
   const r = e.request; if (r.method !== 'GET' || !r.url.startsWith(BASE)) return;
   let p = decodeURIComponent(new URL(r.url).pathname.slice(new URL(BASE).pathname.length));
   if (p === 'index.html') p = '';
-  if (/^(grammatika|lugat|fellar|matnlar|imtihon|\.well-known)\/|^(daraja-testi|ispan-tili-organish|espanify\.apk)/.test(p)) return; // ochiq statik sahifalar (seo/) tarmoqdan ochiladi
+  if (/^(grammatika|lugat|fellar|matnlar|imtihon|\.well-known)\/|^(admin|daraja-testi|ispan-tili-organish|espanify\.apk)/.test(p)) return; // ochiq statik sahifalar (seo/) tarmoqdan ochiladi
   if (r.mode === 'navigate' && !(p in FILES)) p = '';
   if (!(p in FILES)) return;
   e.respondWith(caches.open(CACHE).then(c => c.match(key(p))).then(x => x || fetch(r)));
