@@ -6507,7 +6507,7 @@ Object.assign(A, { mqStay: mqShut });
 /* LN-ENGINE */
 /* ---------- Kirish sahifasi: hali boshlamagan odam ko'radi; #salom havolasida hammaga ochiladi ---------- */
 // Hisob oynasi A.auOpen('in' | 'up') bo'lsa, ikkinchi tugma uni ochadi; bo'lmasa progress kodi sahifasiga (#app) olib boradi.
-const LN = { talk: false, step: 0, bad: -1, q: 0, pick: -1, n: 0, lv: 'A1', how: false };
+const LN = { talk: false, step: 0, bad: -1, q: 0, pick: -1, n: 0, lv: 'A1', how: false, sp: '', heard: '', said: 0, deaf: false }; // sp: '' | on | ok | miss | none
 // «Siz ispancha bilasiz» o'yini. [ispancha, o'zbekcha, variantlar (birinchisi to'g'ri), to'g'risining o'rni, izoh]. Ispancha kelib chiqishi: DLE (RAE).
 const LNW = [
   ['azúcar', 'shakar', ['shakar', 'suv', 'ozuqa'], 1, 'Ikkala so\'z ham forscha «shakar»dan kelgan.'],
@@ -6557,13 +6557,44 @@ const lnIn = cls => S.placed ? '' : '<button class="btn ' + cls + '" data-a="lnI
 const lnMark = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 4h22a3 3 0 0 1 3 3v13a3 3 0 0 1-3 3H14l-7 6v-6H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z" fill="#c4122f"/><text x="16" y="19" text-anchor="middle" font-family="Sora,sans-serif" font-weight="800" font-size="15" fill="#fff">ñ</text></svg>';
 
 const lnOpts = w => { const o = w[2].slice(1); o.splice(w[3], 0, w[2][0]); return o; };
+/* Topilgan so'zni ovoz chiqarib aytish. Nutqni brauzer yoki telefon taniydi, ovoz yozib olinmaydi. Tanib bo'lmasa (deaf) odam o'zi aytib, «Aytdim»ni bosadi. */
+let LNR = null;
+const lnHear = () => !LN.deaf && !!spWeb();
+// talaffuzi bir xil yozuvlar tenglashadi: azúcar = asukar, hasta = asta
+const lnFold = s => norm(s).replace(/ch/g, '#').replace(/h/g, '').replace(/z|c(?=[ei])/g, 's').replace(/qu|c/g, 'k').replace(/v/g, 'b').replace(/#/g, 'ch').replace(/[^a-z]/g, '');
+function lnDist(a, b) {
+  let r = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) { const q = [i]; for (let j = 1; j <= b.length; j++) q[j] = Math.min(q[j - 1] + 1, r[j] + 1, r[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); r = q; }
+  return r[b.length];
+}
+const lnMatch = (word, text) => { const w = lnFold(word), max = w.length < 5 ? 0 : w.length < 8 ? 1 : 2; return [text].concat(String(text).split(/\s+/)).some(t => lnDist(w, lnFold(t)) <= max); };
+function lnHush(r) { LNR = null; clearInterval(r.t); try { r.rec.abort(); } catch (e) { /* jim */ } }
+function lnSpoke(r, sp, heard) { if (LNR !== r) return; lnHush(r); LN.sp = sp; LN.heard = heard || ''; if (sp === 'ok') LN.said++; if ($('#ln-rep')) lnPaint(); }
+function lnListen(word) {
+  const r = { rec: null, t: 0, n: 0, err: '', heard: '' };
+  const end = () => { if (r.err) LN.deaf = true; lnSpoke(r, r.err ? '' : r.heard ? 'miss' : 'none', r.heard); };
+  try {
+    const rec = r.rec = new (spWeb())(); rec.lang = 'es-ES'; rec.interimResults = true; rec.maxAlternatives = 5;
+    rec.onstart = () => { r.n = 1; };
+    rec.onresult = e => {
+      if (LNR !== r) return; let all = '';
+      for (const x of Array.from(e.results)) { if (Array.from(x).some(a => lnMatch(word, a.transcript))) return lnSpoke(r, 'ok'); all += ' ' + x[0].transcript; }
+      r.heard = all.trim() || r.heard;
+    };
+    rec.onerror = e => { if (e.error !== 'no-speech' && e.error !== 'aborted') r.err = e.error || 'error'; };
+    rec.onend = end;
+    LNR = r; LN.sp = 'on'; lnPaint(); rec.start();
+    // sahifadan chiqilsa mikrofon darhol o'chadi; ruxsat oynasi ochiq turganda vaqt hisoblanmaydi
+    r.t = setInterval(() => { if (!$('#ln-rep') || document.hidden) { lnHush(r); LN.sp = ''; } else if (r.n && ++r.n > 32) end(); }, 250);
+  } catch (e) { LNR = r; r.err = 'error'; end(); }
+}
 const lnLit = () => LN.talk ? LN.step : Math.round((LN.q + (LN.pick >= 0 ? 1 : 0)) * 0.6);
 function lnScene() {
   if (!LN.talk) {
-    const w = LNW[LN.q], end = !w, done = end || LN.pick >= 0, hit = done && !end && lnOpts(w)[LN.pick] === w[1], m = end ? 'bayram' : !done ? 'oylash' : hit ? 'topdi' : 'xato';
+    const w = LNW[LN.q], end = !w, done = end || LN.pick >= 0, hit = done && !end && lnOpts(w)[LN.pick] === w[1], m = end || LN.sp === 'ok' ? 'bayram' : LN.sp === 'on' ? 'oylash' : !done ? 'oylash' : hit ? 'topdi' : 'xato';
     return '<div class="ln-c ln-c1">' + hzArt('lola', m, { side: 'l' }) + '</div><div class="ln-c ln-c2">' + hzArt('abdullajon', m) + '</div><div class="ln-bub both" aria-live="polite">'
       + (end ? '<b>' + LN.n + ' / ' + LNW.length + '</b><span>' + (LN.n > 2 ? 'Siz ispancha bilasiz' : 'Yaxshi boshlanish') + '</span>'
-        : '<b lang="es">' + esc(w[0]) + '</b><span>' + (done ? esc(w[1]) : 'Bu nima degani?') + '</span>' + (canSpeak() ? '<button class="ln-say" data-a="say" data-x="' + esc(w[0]) + '" aria-label="Tinglash">' + I.speak + '</button>' : '')) + '</div>';
+        : '<b lang="es">' + esc(w[0]) + '</b><span>' + (LN.sp === 'on' ? 'Eshityapman, ayting' : done ? esc(w[1]) : 'Bu nima degani?') + '</span>' + (canSpeak() && LN.sp !== 'on' ? '<button class="ln-say" data-a="say" data-x="' + esc(w[0]) + '" aria-label="Tinglash">' + I.speak + '</button>' : '')) + '</div>';
   }
   const s = LN.step, t = LNT[s], end = !t, who = end ? '' : t[0];
   const mood = w => end ? 'bayram' : LN.bad >= 0 && who === w ? 'xato' : who === w ? 'salom' : 'topdi';
@@ -6575,11 +6606,15 @@ const lnShare = () => 'https://t.me/share/url?url=' + encodeURIComponent((H.APP_
 function lnReply() {
   if (!LN.talk) {
     const w = LNW[LN.q];
-    if (!w) return '<p>Bu so\'zlar o\'zbek tilida ham, ispan tilida ham bor.</p><div class="ln-opts">' + lnGo('ln-red ln-full', 'Davomini o\'rganish') + '<button data-a="lnTalk">Lola bilan gaplashish</button><a class="ln-o" href="' + esc(lnShare()) + '" target="_blank" rel="noopener">Do\'stga yuborish</a></div>';
+    if (!w) return '<p>' + (LN.said ? LN.said + ' ta so\'zni ispancha ovoz chiqarib aytdingiz.' : 'Bu so\'zlar o\'zbek tilida ham, ispan tilida ham bor.') + '</p><div class="ln-opts">' + lnGo('ln-red ln-full', 'Davomini o\'rganish') + '<button data-a="lnTalk">Lola bilan gaplashish</button><a class="ln-o" href="' + esc(lnShare()) + '" target="_blank" rel="noopener">Do\'stga yuborish</a></div>';
     const o = lnOpts(w), done = LN.pick >= 0;
-    return '<p role="status">' + (done ? (o[LN.pick] === w[1] ? 'To\'g\'ri! ' : 'Bu «' + esc(w[1]) + '». ') + esc(w[4]) : (LN.q + 1) + '-so\'z, jami ' + LNW.length + ' ta') + '</p>'
-      + (done ? '<div class="ln-opts one"><button data-a="lnNext">' + (LN.q + 1 < LNW.length ? 'Keyingi so\'z' : 'Natijani ko\'rish') + '</button></div>'
-        : '<div class="ln-opts three">' + o.map((x, i) => '<button data-a="lnPick" data-x="' + i + '">' + esc(x) + '</button>').join('') + '</div>');
+    if (!done) return '<p role="status">' + (LN.q + 1) + '-so\'z, jami ' + LNW.length + ' ta</p><div class="ln-opts three">' + o.map((x, i) => '<button data-a="lnPick" data-x="' + i + '">' + esc(x) + '</button>').join('') + '</div>';
+    const next = '<button data-a="lnNext">' + (LN.q + 1 < LNW.length ? 'Keyingi so\'z' : 'Natijani ko\'rish') + '</button>', es = '«<span lang="es">' + esc(w[0]) + '</span>»';
+    if (LN.sp === 'on') return '<p role="status">Ovoz chiqarib ayting: ' + es + '</p><div class="ln-opts one"><button data-a="lnQuiet">To\'xtatish</button></div><small>Ovozingiz Espanify\'da saqlanmaydi.</small>';
+    if (LN.sp === 'ok') return '<p role="status">' + (LN.said === 1 ? 'Zo\'r! Siz hozir ispancha gapirdingiz.' : 'Zo\'r, to\'g\'ri aytdingiz.') + '</p><div class="ln-opts one">' + next + '</div>';
+    const msg = LN.sp === 'miss' ? '«' + esc(LN.heard.slice(0, 40)) + '» deb eshitildi. ' + es + ' deb yana ayting.' : LN.sp === 'none' ? 'Ovozingiz eshitilmadi. Balandroq ayting.' : LN.deaf ? 'Mikrofon ishlamadi. ' + es + ' deb o\'zingiz ovoz chiqarib ayting.'
+      : (o[LN.pick] === w[1] ? 'To\'g\'ri! ' : 'Bu «' + esc(w[1]) + '». ') + esc(w[4]);
+    return '<p role="status">' + msg + '</p><div class="ln-opts">' + (lnHear() ? '<button class="btn gold" data-a="lnMic">' + oi('mic', 20) + (LN.sp ? 'Qayta' : 'Ayting') + '</button>' : '<button class="btn gold" data-a="lnSaid">Aytdim</button>') + next + '</div>';
   }
   const t = LNT[LN.step];
   if (!t) return '<p>Siz hozir ispancha salomlashdingiz va o\'zingizni tanitdingiz.</p><div class="ln-opts one">' + lnGo('ln-red', 'Davomini o\'rganish') + '</div>';
@@ -6611,7 +6646,7 @@ function vLanding() {
   post = lnMount;
   const mocks = [['Multilevel', '5 ta to\'liq mock. B1, B2 yoki C1 natijasi.'], ['DELE', 'A1 dan C2 gacha har daraja uchun alohida mock.'], ['SIELE', '1000 ballik imtihon mocki.'], ['CEFR', 'B1 va C1 uchun mocklar.']];
   return '<div class="ln"><div class="ln-top"><div class="wrap"><span class="logo">' + lnMark + 'Espanify</span>' + (S.start && !S.placed ? closeBtn() : lnGo('ln-red ln-mini')) + '</div></div>'
-    + '<section class="ln-hero"><div class="wrap"><div class="ln-h"><h1>Siz allaqachon ispancha bilasiz</h1><p>Ishonmaysizmi? Beshta so\'zni topib ko\'ring. Keyin ispan tilini noldan C2 gacha, o\'zingizga mos reja bilan o\'rganasiz.</p></div>'
+    + '<section class="ln-hero"><div class="wrap"><div class="ln-h"><h1>Siz allaqachon ispancha bilasiz</h1><p>Ishonmaysizmi? Beshta so\'zni toping va ovoz chiqarib ayting. Keyin ispan tilini noldan C2 gacha, o\'zingizga mos reja bilan o\'rganasiz.</p></div>'
     + lnPlay() + '<div class="ln-cta">' + (APP && appInside() ? '<p class="ln-warn"><b>Havola messenjer ichida ochilgan.</b> Natijalar yo\'qolmasligi uchun menyudan (⋮ yoki •••) «Brauzerda ochish»ni tanlang.</p>' : '')
     + lnGo('ln-red ln-big') + lnIn('ln-line ln-big') + (S.placed ? '' : '<p>Bepul boshlang, ro\'yxatdan o\'tish shart emas.</p>') + '</div></div></section>'
     + '<section class="ln-lvl"><div class="wrap"><h2>Har darajada nima deya olasiz</h2><div class="ln-tabs" role="tablist" aria-label="Daraja">' + lnTabs() + '</div><div id="ln-lv" role="tabpanel" aria-labelledby="ln-t' + LN.lv + '">' + lnLevel() + '</div></div></section>'
@@ -6646,8 +6681,11 @@ Object.assign(A, {
     if (t[3][x][2]) { LN.step++; LN.bad = -1; } else LN.bad = Number(x);
     lnPaint();
   },
-  lnPick: x => { const w = LNW[LN.q]; if (!w || LN.pick >= 0) return; LN.pick = Number(x); if (lnOpts(w)[LN.pick] === w[1]) LN.n++; lnPaint(); },
-  lnNext: () => { if (LN.pick < 0) return; LN.q++; LN.pick = -1; lnPaint(); },
+  lnPick: x => { const w = LNW[LN.q]; if (!w || LN.pick >= 0) return; LN.pick = Number(x); if (lnOpts(w)[LN.pick] === w[1]) LN.n++; lnPaint(); if (canSpeak()) say(w[0]); },
+  lnMic: () => { const w = LNW[LN.q]; if (w && LN.pick >= 0 && !LNR) lnListen(w[0]); },
+  lnQuiet: () => { const r = LNR; if (!r) return; if (!r.n) LN.deaf = true; lnSpoke(r, ''); },
+  lnSaid: () => { if (LN.pick < 0 || LN.sp === 'ok') return; LN.sp = 'ok'; LN.said++; lnPaint(); },
+  lnNext: () => { if (LN.pick < 0) return; LN.q++; LN.pick = -1; LN.sp = ''; lnPaint(); },
   lnTalk: () => { LN.talk = true; LN.step = 0; LN.bad = -1; lnPaint(); },
   lnLv: x => {
     LN.lv = x; sayStop(); $('#ln-lv').innerHTML = lnLevel(); $('#ln-lv').setAttribute('aria-labelledby', 'ln-t' + x);
