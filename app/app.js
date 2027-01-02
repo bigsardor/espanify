@@ -67,7 +67,7 @@ function fix(o) {
   if (s.run && (!s.run.ex || !H.MOCKS.some(m => m.id === s.run.ex && m.v === s.run.v))) s.run = null;
   if (!['uz', 'ru', 'en'].includes(s.glang)) s.glang = 'uz';
   s.pr = prFix(s.pr); s.pl = plFix(s.pl, s.gr);
-  s.hz = { on: s.hz && s.hz.on === 0 ? 0 : 1, t: s.hz && typeof s.hz.t === 'string' ? s.hz.t : '', w: hzFixW(s.hz && s.hz.w) }; // personajlar
+  s.hz = { on: s.hz && s.hz.on === 0 ? 0 : 1, t: s.hz && typeof s.hz.t === 'string' ? s.hz.t : '', w: hzFixW(s.hz && s.hz.w), ...(s.hz && /^\d{4}-\d\d-\d\d$/.test(s.hz.f) ? { f: s.hz.f } : {}) }; // personajlar
   if (typeof s.glast !== 'string') s.glast = '';
   return s;
 }
@@ -277,6 +277,8 @@ function analysis(lvl, target, daily, exam, approx) {
   if (exam) { days = diffD(today(), exam); if (days > 0) need = Math.ceil(hrs * 60 / days); }
   return { hrs, weeks, days, need, approx: !!approx };
 }
+const NEEDMAX = 180, needBig = a => a.need != null && a.need > NEEDMAX, needHrs = (a, daily) => Math.max(1, Math.round(a.days * daily / 60));
+const needTip = (a, lvl, target, daily) => LV[target] + ' uchun ≈ ' + a.hrs + ' soat kerak, bu muddatga esa ≈ ' + needHrs(a, daily) + ' soat dars sig\'adi. ' + (target > lvl + 1 ? 'Avval ' + LV[lvl + 1] + ' ni maqsad qiling (≈ ' + analysis(lvl, lvl + 1, daily).hrs + ' soat) yoki muddatni uzaytiring' : 'Kunlik vaqtni oshiring yoki muddatni uzaytiring');
 const planDate = () => S.exam ? { date: S.exam, approx: false } : S.examApprox ? { date: S.examApprox, approx: true } : { date: '', approx: false };
 function weights() {
   const w = { v: 25, g: 25, r: 15, l: 15, w: 10, s: 10 };
@@ -329,7 +331,7 @@ function genToday() {
 
 /* ---------- navigatsiya ---------- */
 const NAV = [['home', 'Bosh sahifa'], ['learn', 'O\'rganish'], ['plan', 'Reja'], ['mock', 'Mocklar'], ['tracker', 'Treker'], ['board', window.TILMIRA_APP ? 'Natijam' : 'Reyting']];
-const ROUTES = { home: vHome, learn: vLearn, grammar: vGrammar, reading: vReading, listening: vListening, writing: vWriting, speaking: vSpeaking, vocab: vVocab, dict: vDict, plan: vPlan, mock: vMock, tracker: vTracker, board: vBoard, app: vApp, verbs: vVerbs, cloze: vCloze, errors: vErrors, daily: vDaily, audio: vAudio, course: vCourse, scenes: vScenes, games: vGames, yutuqlar: vBadges, imtihon: vExam, salom: lnView, tashriflar: vtView, admin: adView, tariflar: vPlans, repetitor: vTutor };
+const ROUTES = { home: vHome, learn: vLearn, grammar: vGrammar, reading: vReading, listening: vListening, writing: vWriting, speaking: vSpeaking, vocab: vVocab, dict: vDict, plan: vPlan, mock: vMock, tracker: vTracker, board: vBoard, app: vApp, verbs: vVerbs, cloze: vCloze, errors: vErrors, daily: vDaily, audio: vAudio, course: vCourse, scenes: vScenes, games: vGames, yutuqlar: vBadges, imtihon: vExam, salom: lnView, tashriflar: vtView, admin: adView, tariflar: vPlans, repetitor: vTutor, 'birinchi-dars': vFirst };
 function route() { const h = location.hash.slice(1).split('/')[0]; return ROUTES[h] ? h : 'home'; }
 function routeArg() { const p = location.hash.slice(1).split('/'); if (!ROUTES[p[0]]) return ''; try { return decodeURIComponent(p[1] || ''); } catch (e) { return ''; } }
 function navs(r) {
@@ -394,6 +396,7 @@ function render() {
   post = null;
   const v = $('#view'), fk = focusKey();
   document.body.classList.toggle('ln-on', lnShown());
+  document.body.classList.toggle('fs-on', fsOn());
   if (!S.placed) {
     document.body.classList.add('onb');
     $('#nav-top').innerHTML = ''; $('#nav-bot').innerHTML = ''; v.innerHTML = vStart(); chips(); obHist(); if (!S.start) obKeep();
@@ -609,9 +612,9 @@ function vObRes() {
     + (Object.keys(r.sk).length ? '<div class="obskills">' + Object.keys(r.sk).map(k => skillRow(SK[k], r.sk[k])).join('') + '</div><p class="mut sm">' + SKNOTE + '</p>' : '')
     + lkRes(r.lvl) + (OB.bump ? '<p class="obbump">Maqsadingiz ' + LV[OB.bump] + ' edi, siz esa allaqachon ' + LV[r.lvl] + ' darajasidasiz — maqsadni ' + LV[a.target] + ' ga ko\'tardik.</p>' : '')
     + '<div class="sum"><div><span>Yo\'l</span><b>' + LV[r.lvl] + ' → ' + LV[a.target] + '</b></div>' + (a.target > r.lvl + 1 ? '<div><span>Birinchi bosqich: ' + LV[r.lvl + 1] + '</span><b>≈ ' + analysis(r.lvl, r.lvl + 1, a.daily).weeks + ' hafta</b></div>' : '') + '<div><span>Kerakli mashg\'ulot</span><b>≈ ' + an.hrs + ' soat</b></div><div><span>Kuniga ' + a.daily + ' daqiqa bilan</span><b>≈ ' + an.weeks + ' hafta</b></div>'
-    + (an.need != null ? '<div><span>' + (an.approx ? 'Tanlangan muddatga' : 'Imtihongacha') + ' (' + an.days + ' kun)</span><b' + (an.need > a.daily ? ' style="color:var(--bad)"' : '') + '>kuniga ' + an.need + ' daqiqa kerak</b></div>' : '') + '</div>'
-    + (an.need != null && an.need > a.daily ? '<p class="obbump">Tanlangan vaqt maqsadga yetmaydi. Kunlik vaqtni oshirish yoki muddatni uzaytirish tavsiya etiladi — buni reja sahifasida o\'zgartirasiz.</p>' : '')
-    + '<button class="btn big" data-a="obFinish">' + (S.start ? 'Yangi rejani ochish' : 'Birinchi darsimni ko\'rish') + '</button></div></div></div>';
+    + (an.need != null && !needBig(an) ? '<div><span>' + (an.approx ? 'Tanlangan muddatga' : 'Imtihongacha') + ' (' + an.days + ' kun)</span><b' + (an.need > a.daily ? ' style="color:var(--bad)"' : '') + '>kuniga ' + an.need + ' daqiqa kerak</b></div>' : '') + '</div>'
+    + (needBig(an) ? '<p class="obbump">' + needTip(an, r.lvl, a.target, a.daily) + ': buni Reja sahifasida o\'zgartirasiz.</p>' : an.need != null && an.need > a.daily ? '<p class="obbump">Tanlangan vaqt maqsadga yetmaydi. Kunlik vaqtni oshirish yoki muddatni uzaytirish tavsiya etiladi — buni reja sahifasida o\'zgartirasiz.</p>' : '')
+    + '<button class="btn big" data-a="obFinish">' + (S.start ? 'Yangi rejani ochish' : r.lvl ? 'Birinchi darsimni ko\'rish' : 'Birinchi darsni boshlash') + '</button></div></div></div>';
 }
 function obPrefill() {
   OB.a = Object.assign(OBA(), S.survey || {}, { exam: GOALS[S.goal] ? S.goal : 'cefr', target: S.target, daily: S.daily, nick: S.nick });
@@ -752,7 +755,7 @@ function vPlan() {
   return '<section class="wrap band"><span class="tag red">' + esc(GOALS[S.goal]) + '</span><h1 style="margin-top:10px">' + LV[S.lvl] + ' → ' + LV[S.target] + ': ' + (a.weeks ? '≈ ' + a.weeks + ' hafta' : 'maqsadga yetgansiz') + '</h1>'
     + (S.target > S.lvl + 1 ? '<p><b>Birinchi bosqich: ' + LV[S.lvl + 1] + ', ≈ ' + analysis(S.lvl, S.lvl + 1, S.daily).weeks + ' hafta.</b></p>' : '')
     + '<p class="mut" style="max-width:70ch">Taxminan ' + a.hrs + ' soat mashg\'ulot kerak (CEFR bo\'yicha o\'rtacha o\'quv soatlari asosida). Kuniga ' + S.daily + ' daqiqa — haftasiga ' + String(Math.round(S.daily * 7 / 60 * 10) / 10).replace('.', ',') + ' soat.'
-    + (a.need != null ? (a.approx ? ' Tanlangan muddatgacha taxminan ' : ' Imtihongacha ') + a.days + ' kun: kuniga <b>' + a.need + ' daqiqa</b> kerak' + (a.need > S.daily ? ', ya\'ni hozirgi vaqtingiz yetmaydi.' : ' — reja bunga sig\'adi.') : (pd.date && a.days != null && a.days <= 0 ? (pd.approx ? ' Tanlangan muddat' : ' Imtihon sanasi') + ' o\'tib ketgan — yangilang.' : '')) + '</p>'
+    + (needBig(a) ? (a.approx ? ' Tanlangan muddatgacha taxminan ' : ' Imtihongacha ') + a.days + ' kun. ' + needTip(a, S.lvl, S.target, S.daily) + '.' : a.need != null ? (a.approx ? ' Tanlangan muddatgacha taxminan ' : ' Imtihongacha ') + a.days + ' kun: kuniga <b>' + a.need + ' daqiqa</b> kerak' + (a.need > S.daily ? ', ya\'ni hozirgi vaqtingiz yetmaydi.' : ' — reja bunga sig\'adi.') : (pd.date && a.days != null && a.days <= 0 ? (pd.approx ? ' Tanlangan muddat' : ' Imtihon sanasi') + ' o\'tib ketgan — yangilang.' : '')) + '</p>'
     + '<div class="grid g2" style="margin-top:18px"><div class="card"><h2>Tahlil</h2>' + Object.keys(SK).map(k => skillRow(SK[k], S.sk[k])).join('')
     + '<h3 style="margin-top:14px">Ustida ishlash kerak</h3><ul>' + (selfWeak ? '<li><b>' + SK[selfWeak] + '</b>' + (S.sk[selfWeak] != null ? ' — ' + S.sk[selfWeak] + '%' : '') + ': o\'zingiz eng qiyin deb belgilagansiz, jadvalda unga qo\'shimcha vaqt ajratildi.</li>' : '')
     + (weak.length ? weak.map(k => '<li><b>' + SK[k] + '</b> — ' + S.sk[k] + '%: rejada bu ko\'nikmaga ko\'proq vaqt ajratildi.</li>').join('') : selfWeak || !known.length ? '' : '<li>O\'lchangan ko\'nikmalar yaxshi darajada. Mustahkamlashda davom eting.</li>')
@@ -1263,11 +1266,12 @@ const A = {
     delete S.gen[today()];
     S.tasks = S.tasks.filter(x => !(x.auto && x.d >= today() && !x.done));
     save();
-    if (fresh) addXP(30, 'daraja testi');
+    if (fresh && Object.keys(OB.res.sk).length) addXP(10, 'daraja testi');
+    const first = fresh && fsDue();
     auSoon(300); // yangi reja hisobga darhol yozilsin: odam shu zahoti boshqa qurilmani ochishi mumkin
     OB.tf = false; OB.tr = null; OB.i = 0; OB.phase = 'survey'; obH = false; try { sessionStorage.removeItem(OBKEY); } catch (e) { /* jim */ }
-    location.hash = '#home'; render(); window.scrollTo(0, 0);
-    if (fresh) hzTour(true);
+    location.hash = first ? '#' + FSR : '#home'; render(); window.scrollTo(0, 0);
+    if (first) fsVoice(); else if (fresh) hzTour(true);
   },
   obCancel: () => { clearTimeout(OB.adv); OB.load++; S.placed = true; save(); render(); },
   retest: () => {
@@ -4557,7 +4561,7 @@ const cul = k => esc(tri(CUL[k]));
 const cuN = u => tri([u.n + '-bo\'lim', 'Раздел ' + u.n, 'Unit ' + u.n]), cuE = x => esc(tri(x)).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>');
 const CULV = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 const CUNITS = [
-{"id":"A1-1","lv":"A1","n":1,"t":["¡Hola! ¿Quién eres?","Tanishuv","Знакомство","Meeting people"],"w":"persona","ws":["señor","hombre","chico","amigo","mujer","gente","niño","persona","nombre","joven","compañero","edad","inteligente","guapo","famoso","encantado"],"g":["alfabeto","pronombres","ser-estar"],"l":["presentaciones-medellin"],"r":"plaza-cusco","s":["a1-1","a1-2"],"wr":["a1-1"],"sc":"a1-clase"},
+{"id":"A1-1","lv":"A1","n":1,"t":["¡Hola! ¿Quién eres?","Tanishuv","Знакомство","Meeting people"],"w":"persona","ws":["amigo","nombre","persona","hombre","mujer","niño","chico","gente","señor","joven","compañero","edad","guapo","inteligente","famoso","encantado"],"g":["alfabeto","pronombres","ser-estar"],"l":["presentaciones-medellin"],"r":"plaza-cusco","s":["a1-1","a1-2"],"wr":["a1-1"],"sc":"a1-clase"},
 {"id":"A1-2","lv":"A1","n":2,"t":["Mi familia y mi casa","Oilam va uyim","Моя семья и дом","My family and home"],"w":"familia","ws":["padre","hijo","hermano","familia","tío","esposo","novio","bebé","abuelo","marido","casado","primo","nieto","apellido","soltero","hermanito"],"g":["genero-numero","articulos","posesivos"],"l":["mensaje-lucia","foto-familia-ponce"],"r":"madina-madrid","s":["a1-6"],"wr":["a1-2"],"sc":""},
 {"id":"A1-3","lv":"A1","n":3,"t":["Por la ciudad","Shaharda","В городе","Around the city"],"w":"ciudad","ws":["aquí","ahí","lugar","allí","ciudad","cerca","calle","pueblo","centro","lejos","dirección","detrás","izquierda","derecha","edificio","delante"],"g":["tener-haber","preposiciones"],"l":["estacion-tren-sevilla","paseo-granada-nicaragua"],"r":"biblioteca-barrio","s":["a1-4"],"wr":["a1-6"],"sc":"a1-calle"},
 {"id":"A1-4","lv":"A1","n":4,"t":["Mi día","Mening kunim","Мой день","My day"],"w":"tiempo","ws":["ahora","vez","día","año","tiempo","primero","nunca","noche","siempre","antes","después","momento","hora","mañana","hoy","luego"],"g":["presente","numeros-hora","reflexivos"],"l":["mi-dia-cusco"],"r":"pipo-ventana","s":["a1-3"],"wr":["a1-4"],"sc":"a1-taxi"},
@@ -4691,12 +4695,12 @@ function cuLesson(blocks, plain) {
 }
 const tri1 = t => t[1]; // reja o'zbekcha
 /* bugungi dars qadamlari: rejadagi vazifalar, oxirida kunlik 10 savol */
-const tdSteps = () => S.tasks.filter(x => x.d === today() && x.auto && x.link).map(x => ({ h: x.link, c: x.c, t: x.t, min: Number(x.min) || 0, done: !!x.done })).concat({ h: 'daily', c: 'q', t: 'Kunlik 10 savol', min: 5, done: S.pr.dq.d === today() });
+const tdSteps = () => fsStep().concat(S.tasks.filter(x => x.d === today() && x.auto && x.link).map(x => ({ h: x.link, c: x.c, t: x.t, min: Number(x.min) || 0, done: !!x.done })), { h: 'daily', c: 'q', t: 'Kunlik 10 savol', min: 5, done: S.pr.dq.d === today() });
 const tdNext = st => st.find(x => !x.done) || null;
 /* dars qadami ochilgan sahifada: nechanchi qadam va tugagach keyingisi */
 function tdStrip(r) {
   const h = location.hash.slice(1), st = tdSteps(), kind = { vocab: 'v', mock: 'm', errors: 'x' }[r], me = r === 'vocab' && VS && /^c:/.test(VS.d.id) ? st.find(x => x.h === 'course/' + VS.d.id.slice(2).toLowerCase()) : st.find(x => x.h === h && !x.done) || st.find(x => x.h === h) || (kind && st.find(x => x.c === kind));
-  if (!me || r === 'home' || (r === 'mock' && S.run) || (r === 'scenes' && SC && SC.s.id === routeArg() && !SC.done)) return '';
+  if (!me || r === 'home' || r === FSR || (r === 'mock' && S.run) || (r === 'scenes' && SC && SC.s.id === routeArg() && !SC.done)) return '';
   const n = st.filter(x => x.done).length, nx = me.done ? tdNext(st) : null;
   return '<div class="wrap custrip" lang="' + S.glang + '"><a href="#home">← ' + cul('today') + ': ' + n + ' / ' + st.length + '</a>' + (nx ? '<a class="btn sm gold" href="#' + esc(nx.h) + '">' + cul('next') + ': ' + (nx.c === 'q' ? cul('ten') : nx.c === 'm' ? 'Mock' : nx.c === 'x' ? cul('miss') : cul({ v: 'w', w: 'wr' }[nx.c] || nx.c)) + '</a>' : n === st.length ? '<b>' + cul('todayD') + '</b>' : '') + '</div>';
 }
@@ -4715,7 +4719,7 @@ function tdHome() {
   const cs = u ? cuSteps(u) : [], k = cs.filter(x => x.done).length, own = S.tasks.filter(x => x.d === today());
   return '<div class="card" id="today"><div class="tdhead"><h2>Bugungi dars</h2><span class="mut sm">' + n + ' / ' + st.length + ' qadam</span></div>'
     + (u ? '<a class="tdcu" href="' + cuHref(u) + '"><span class="sm">Kurs yo\'li · ' + u.lv + ', ' + u.n + '-bo\'lim · ' + k + ' / ' + cs.length + '</span><b lang="es">' + esc(u.t[0]) + '</b><span class="bar g"><i style="width:' + Math.round(k / cs.length * 100) + '%"></i></span></a>' : '')
-    + own.map(x => taskRow(x, true)).join('')
+    + fsRow() + own.map(x => taskRow(x, true)).join('')
     + '<div class="task' + (dq.done ? ' done' : '') + '"><span class="chk" aria-hidden="true">' + I.check + '</span><div><div class="tt">Kunlik 10 savol</div><div class="mut sm">' + (dq.done ? 'Natija: ' + S.pr.dq.ok + ' / ' + S.pr.dq.n : 'So\'z, fe\'l va eski xatolar · 5 daqiqa') + '</div></div>' + '<div class="row">' + (dq.done ? '' : '<a class="btn sm ghost" href="#daily">Boshlash</a>') + '</div>' + '</div>' + (S.rt ? '' : '<a class="sm tdrm" href="#plan">Har kuni eslatib turaylikmi? Vaqtni tanlang</a>') + '</div>';
 }
 /* boss savollari: 5 ta qoida (qisqalari oldin), 9 tagacha so'z; jang games/engine.js da */
@@ -6585,6 +6589,113 @@ const mqShut = () => { const d = $('#mq'); if (d) d.close(); };
 Object.assign(A, { mqStay: mqShut });
 /* /MQ-ENGINE */
 
+/* FS-ENGINE */
+/* ---------- Birinchi dars (#birinchi-dars): noldan boshlagan odam 3 daqiqada Lola bilan ispancha tanishadi. Manba: hablify-dev/first ----------
+   S.hz.f: birinchi dars tugatilgan kun. Xato javob darsni to'xtatmaydi: izoh chiqadi va odam qayta tanlaydi. */
+const FSR = 'birinchi-dars', FSMIN = 3;
+const fsName = () => S.nick && S.nick !== 'O\'quvchi' ? S.nick : '', fsMe = () => 'Me llamo ' + (fsName() ? fsName() + '.' : '…'), fsMeU = () => 'Mening ismim ' + (fsName() ? fsName() + '.' : '…');
+/* new: [ispancha, o'zbekcha, o'qilishi, izoh]; mc: [savol, [[variant, xato bo'lsa izoh ('' = to'g'ri)], …], to'g'ri javobda aytiladigan gap, variantlar ispanchami]; put: [o'zbekcha, [so'zlar tartibda], ortiqcha so'z, izoh] */
+const fsPlan = () => [
+  ['new', '¡Hola!', 'Salom!', 'ola', 'Ispanchada «h» harfi hech qachon o\'qilmaydi.'],
+  ['mc', '«Hotel» ispancha qanday o\'qiladi?', [['hotel', 'Ispanchada «h» o\'qilmaydi. Hola so\'zini eslang: «ola».'], ['otel', ''], ['xotel', 'Ispanchada «h» o\'qilmaydi. Hola so\'zini eslang: «ola».']], 'hotel'],
+  ['new', 'Me llamo Lola.', 'Mening ismim Lola.', 'me yamo lola', 'Ikkita «l» yonma-yon kelsa, «y» ga yaqin o\'qiladi.'],
+  ['put', 'Mening ismim ' + (fsName() || 'Abdullajon'), ['Me', 'llamo', fsName() || 'Abdullajon'], 'Hola', 'Avval «Me llamo», keyin ism keladi.'],
+  ['new', '¿Cómo te llamas?', 'Isming nima?', 'komo te yamas', 'Ispanchada savol boshiga ham belgi qo\'yiladi: ¿'],
+  ['mc', 'Ismini so\'ramoqchisiz. Nima deysiz?', [['Me llamo Lola.', 'Bu «Mening ismim Lola» degani. Savolda «Cómo» bor edi.'], ['¡Hola!', 'Bu «Salom!» degani. Savolda «Cómo» bor edi.'], ['¿Cómo te llamas?', '']], '¿Cómo te llamas?', 1],
+  ['new', 'Soy de Uzbekistán.', 'Men O\'zbekistondanman.', '', '«Soy» bu «men …man», «de» esa «-dan» degani.'],
+  ['put', 'Men Samarqanddanman', ['Soy', 'de', 'Samarcanda'], 'llamo', 'Avval «Soy de», keyin joy nomi keladi.'],
+  ['new', '¡Mucho gusto!', 'Tanishganimdan xursandman!', '', 'Odam bilan birinchi marta ko\'rishganda aytiladi.'],
+  ['talk']
+];
+/* [Lola aytadi, tarjimasi, tarjima darhol ko'rinadimi, [[javob, tarjimasi, to'g'rimi], …], maslahat] */
+const fsTalk = () => [
+  ['¡Hola! Me llamo Lola.', 'Salom! Mening ismim Lola.', 0, [['Soy de Uzbekistán.', 'Men O\'zbekistondanman.', 0], ['¡Hola!', 'Salom!', 1]], 'Avval salomlashing.'],
+  ['¿Cómo te llamas?', 'Isming nima?', 0, [[fsMe(), fsMeU(), 1], ['¿Cómo te llamas?', 'Isming nima?', 0]], 'Lola ismingizni so\'rayapti.'],
+  ['¡Mucho gusto! ¿De dónde eres?', 'Tanishganimdan xursandman! Qayerdansan?', 1, [[fsMe(), fsMeU(), 0], ['Soy de Uzbekistán.', 'Men O\'zbekistondanman.', 1]], 'Lola qayerdanligingizni so\'rayapti.'],
+  ['¡Qué bien!', 'Qanday yaxshi!', 1, [['¡Mucho gusto, Lola!', 'Tanishganimdan xursandman, Lola!', 1], ['¿Cómo te llamas?', 'Isming nima?', 0]], 'Uning ismini bilasiz. Tanishganingizdan xursandligingizni ayting.']
+];
+let FS = null;
+const fsOn = () => S.placed && route() === FSR;
+/* taklif faqat hali hech narsa o'rganmagan A0 o'quvchiga: eski o'quvchilarning kunlik darsi o'zgarmaydi */
+const fsDue = () => !!S.start && !S.gs && !S.hz.f && S.lvl === 0 && S.lv0 === 0 && !Object.keys(S.cards).length && !S.tasks.some(t => t.done) && !cuSteps(CUNITS[0]).some(x => x.done);
+const fsStep = () => fsDue() || S.hz.f === today() ? [{ h: FSR, c: 'v', t: 'Birinchi dars: Lola bilan tanishuv', min: FSMIN, done: !!S.hz.f }] : [];
+function fsRow() {
+  const x = fsStep()[0]; if (!x) return '';
+  return '<div class="task' + (x.done ? ' done' : '') + '"><span class="chk" aria-hidden="true">' + I.check + '</span><div><div class="tt">' + esc(x.t) + '</div><div class="mut sm">Ispancha salomlashasiz va ismingizni aytasiz · ' + FSMIN + ' daqiqa</div></div><div class="row">' + (x.done ? '' : '<a class="btn sm ghost" href="#' + FSR + '">Boshlash</a>') + '</div></div>';
+}
+function fsNew() { FS = { p: fsPlan(), i: 0, due: fsDue(), miss: {}, t: 0, log: [], end: false }; fsDeal(); }
+function fsDeal() {
+  const s = FS.p[FS.i]; FS.bad = -1; FS.ok = false; FS.tr = false; FS.put = []; FS.said = '';
+  if (s[0] === 'put') { const a = s[2].concat(s[3]).map((w, i) => [w, i]); do FS.w = shuffle(a); while (FS.w.slice(0, s[2].length).every((x, i) => x[1] === i)); }
+}
+const fsSay = t => { if (canSpeak()) say(t.replace('…', ''), 0.8); };
+const fsVoice = () => { const s = FS.p[FS.i]; if (s[0] === 'new') fsSay(s[1]); else if (s[0] === 'talk') fsSay(fsTalk()[FS.t][0]); };
+const fsSpk = (t, big) => canSpeak() ? '<button class="fs-spk' + (big ? ' big' : '') + '" data-a="say" data-x="' + esc(t.replace('…', '')) + '" aria-label="Tinglash">' + I.speak + (big ? '<span>Tinglash</span>' : '') + '</button>' : '';
+const fsArt = m => hzOn() ? '<div class="fs-art">' + hzArt(HL, m, { side: 'l' }) + '</div>' : '';
+const fsNote = h => '<p class="fs-note' + (FS.bad >= 0 && !FS.ok ? ' bad' : '') + '" role="status">' + (h || '') + '</p>';
+const fsGo = l => '<button class="btn big" id="fs-go" data-a="fsNext">' + l + '</button>';
+function fsBody() {
+  const s = FS.p[FS.i];
+  if (s[0] === 'new') return ['<div class="fs-new">' + fsArt(FS.i ? 'tushuntirish' : 'salom') + '<div class="fs-say"><h1 lang="es">' + esc(s[1]) + '</h1><p class="fs-uz">' + esc(s[2]) + '</p>' + (s[3] ? '<p class="mut">O\'qilishi: <b>' + esc(s[3]) + '</b></p>' : '') + fsSpk(s[1], true) + '</div><p class="fs-tip">' + esc(s[4]) + '</p></div>', fsNote('Ovoz chiqarib takrorlang.') + fsGo('Takrorladim')];
+  if (s[0] === 'mc') return ['<div class="fs-q"><h1>' + esc(s[1]) + '</h1><div class="opts">' + s[2].map((o, i) => '<button class="opt' + (FS.ok && !o[1] ? ' right' : FS.bad === i ? ' wrong' : '') + '" data-a="fsPick" data-x="' + i + '"' + (FS.ok || FS.bad === i ? ' disabled' : '') + (s[4] ? ' lang="es"' : '') + '>' + esc(o[0]) + '</button>').join('') + '</div></div>',
+    fsNote(FS.ok ? '<b>To\'g\'ri!</b>' : FS.bad >= 0 ? esc(s[2][FS.bad][1]) + ' Yana tanlang.' : '') + (FS.ok ? fsGo('Davom etish') : '')];
+  if (s[0] === 'put') {
+    const n = s[2].length, b = (x, on) => '<button class="fs-w' + (on ? ' on' : '') + '" data-a="' + (on ? 'fsBack' : 'fsPut') + '" data-x="' + x[1] + '" lang="es"' + (FS.ok ? ' disabled' : '') + '>' + esc(x[0]) + '</button>';
+    return ['<div class="fs-q"><p class="mut">Ispancha tuzing</p><h1>' + esc(s[1]) + '</h1><div class="fs-line' + (FS.ok ? ' right' : FS.bad >= 0 ? ' wrong' : '') + '" aria-label="Sizning gapingiz">' + FS.put.map(i => b(FS.w.find(x => x[1] === i), 1)).join('') + Array.from({ length: n - FS.put.length }, () => '<i></i>').join('') + '</div><div class="fs-bank">' + FS.w.filter(x => !FS.put.includes(x[1])).map(x => b(x)).join('') + '</div></div>',
+      fsNote(FS.ok ? '<b>To\'g\'ri!</b> Ovoz chiqarib o\'qing.' : FS.bad >= 0 ? esc(s[4]) + ' So\'zni qaytarish uchun uni bosing.' : 'So\'zlarni tartib bilan bosing.') + (FS.ok ? fsGo('Davom etish') : '')];
+  }
+  const T = fsTalk(), t = T[FS.t], line = (who, es, uz) => '<div class="fs-b ' + who + '"><span><b lang="es">' + esc(es) + '</b>' + (uz ? '<small>' + esc(uz) + '</small>' : '') + '</span>' + (who === 'her' ? fsSpk(es) : '') + '</div>';
+  return ['<div class="fs-chat"><h1 class="fs-h">Endi o\'zingiz gaplashing</h1>' + FS.log.map(x => line(x[0], x[1], x[2])).join('') + line('her', t[0], t[2] || FS.tr ? t[1] : '') + (FS.ok ? line('me', FS.said, '') : '') + '</div>',
+    fsNote(FS.ok ? '' : FS.bad >= 0 ? 'Bu «' + esc(t[3][FS.bad][1]) + '» degani. ' + esc(t[4]) : t[2] || FS.tr ? 'Lolaga javob bering.' : '<button class="fs-tr" data-a="fsTr">Lola nima dedi?</button>')
+    + (FS.ok ? fsGo(FS.t + 1 < T.length ? 'Davom etish' : 'Yakunlash') : '<div class="fs-ans">' + t[3].map((o, i) => '<button class="opt" data-a="fsPick" data-x="' + i + '" lang="es"' + (FS.bad === i ? ' disabled' : '') + '>' + esc(o[0]) + '</button>').join('') + '</div>')];
+}
+function fsEnd() {
+  const ph = [['¡Hola!', 'Salom!'], [fsMe(), fsMeU()], ['¿Cómo te llamas?', 'Isming nima?'], ['Soy de Uzbekistán.', 'Men O\'zbekistondanman.'], ['¡Mucho gusto!', 'Tanishganimdan xursandman!']], x = tdNext(tdSteps());
+  return ['<div class="fs-fin">' + (hzOn() ? '<div class="hz-duo">' + hzArt(HA, 'bayram', { bust: true }) + hzArt(HL, 'bayram', { bust: true }) + '</div>' : '') + '<h1>Siz ispancha tanishdingiz!</h1><p>Endi bu 5 ta gapni bilasiz:</p><ul>' + ph.map(p => '<li><span><b lang="es">' + esc(p[0]) + '</b><small>' + esc(p[1]) + '</small></span>' + fsSpk(p[0]) + '</li>').join('') + '</ul></div>',
+    (x ? '<button class="btn big" id="fs-go" data-a="fsOn">' + (x.c === 'v' ? 'Yangi so\'zlarni o\'rganish' : 'Keyingi qadam') + '</button>' : '') + '<button class="btn ghost big" data-a="fsExit">Bosh sahifa</button>'];
+}
+function vFirst() {
+  wEnsure('A1'); if (!FS) fsNew();
+  const n = FS.p.length + 3, at = FS.end ? n : FS.i + FS.t, [top, bot] = FS.end ? fsEnd() : fsBody();
+  return '<section class="fs"><div class="fs-top"><button class="fs-x" data-a="fsExit" aria-label="Darsdan chiqish">×</button><div class="prog" role="progressbar" aria-label="Dars" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(at / n * 100) + '"><i style="width:' + Math.round(at / n * 100) + '%"></i></div></div><div class="fs-mid">' + top + '</div><div class="fs-bot">' + bot + '</div></section>';
+}
+function fsPaint(voice) { sayStop(); render(); if (voice) fsVoice(); const g = $('#fs-go'); if (g) g.focus({ preventScroll: true }); const c = $('.fs-chat'); if (c) c.lastElementChild.scrollIntoView({ block: 'nearest' }); }
+function fsMiss() { FS.miss[FS.i + '.' + FS.t] = 1; }
+Object.assign(A, {
+  fsPick: x => {
+    if (!FS || FS.end || FS.ok) return; const s = FS.p[FS.i], i = Number(x);
+    if (s[0] === 'mc') { if (!s[2][i]) return; if (s[2][i][1]) { FS.bad = i; fsMiss(); fsPaint(); } else { FS.ok = true; FS.bad = -1; fsPaint(); fsSay(s[3]); } return; }
+    const o = s[0] === 'talk' && fsTalk()[FS.t][3][i]; if (!o) return;
+    if (!o[2]) { FS.bad = i; fsMiss(); fsPaint(); return; }
+    FS.ok = true; FS.bad = -1; FS.said = o[0]; fsPaint(); fsSay(o[0]);
+  },
+  fsPut: x => {
+    if (!FS || FS.ok) return; const s = FS.p[FS.i], i = Number(x), n = s[0] === 'put' ? s[2].length : 0; if (!n || FS.put.includes(i) || FS.put.length >= n) return;
+    FS.put.push(i); FS.bad = -1;
+    if (FS.put.length === n) { if (FS.put.every((v, k) => v === k)) { FS.ok = true; fsPaint(); fsSay(s[2].join(' ')); return; } FS.bad = 1; fsMiss(); }
+    fsPaint();
+  },
+  fsBack: x => { if (!FS || FS.ok) return; FS.put = FS.put.filter(v => v !== Number(x)); FS.bad = -1; fsPaint(); },
+  fsTr: () => { if (FS) { FS.tr = true; fsPaint(); } },
+  fsNext: () => {
+    if (!FS || FS.end) return; const s = FS.p[FS.i]; if (s[0] !== 'new' && !FS.ok) return;
+    if (s[0] === 'talk') {
+      const T = fsTalk(), t = T[FS.t]; FS.log.push(['her', t[0], ''], ['me', FS.said, '']);
+      if (FS.t + 1 < T.length) { FS.t++; fsDeal(); fsPaint(true); return; }
+      FS.end = true; if (FS.due && !S.hz.f) { S.hz.f = today(); save(); addXP(15, 'birinchi dars'); } fsPaint(); window.scrollTo(0, 0); return;
+    }
+    FS.i++; fsDeal(); fsPaint(true); window.scrollTo(0, 0);
+  },
+  fsExit: () => { sayStop(); if (FS && FS.end) FS = null; location.hash = '#home'; },
+  /* keyingi qadam: kurs so'zlari bo'lsa, bo'lim sahifasini ko'rsatib o'tirmay kartalarni ochadi */
+  fsOn: () => {
+    sayStop(); FS = null; const x = tdNext(tdSteps()), u = x && /^course\//.test(x.h) ? cuBy(x.h.slice(7)) : null;
+    if (u && cuDeck('c:' + u.id)) { A.cuWords(u.id + '|cards'); if (VS) return; }
+    location.hash = '#' + (x ? x.h : 'home');
+  }
+});
+/* /FS-ENGINE */
+
 /* LN-ENGINE */
 /* ---------- Kirish sahifasi: hali boshlamagan odam ko'radi; #salom havolasida hammaga ochiladi ---------- */
 // Hisob oynasi A.auOpen('in' | 'up') bo'lsa, ikkinchi tugma uni ochadi; bo'lmasa progress kodi sahifasiga (#app) olib boradi.
@@ -7322,7 +7433,7 @@ const MTABS = [['home', 'Dars', MI.dars], ['mashq', 'Mashq', MI.mashq], ['vocab'
 const MPAR = { learn: 'mashq', grammar: 'mashq', reading: 'mashq', listening: 'mashq', writing: 'mashq', speaking: 'mashq', verbs: 'mashq', cloze: 'mashq', errors: 'mashq', daily: 'home', audio: 'mashq', course: 'home', scenes: 'mashq', games: 'mashq', repetitor: 'mashq', dict: 'vocab', imtihon: 'mock' };
 const MTT = { grammar: 'Grammatika', listening: 'Tinglash', reading: 'O\'qish', writing: 'Yozish', speaking: 'Gapirish', plan: 'Rejam', tracker: 'Vazifalar', board: 'Natijalarim', games: 'O\'yinlar', dict: 'Lug\'at', imtihon: 'Imtihon' };
 const mBuzz = k => { if (MN) MN.buzz(k || 'tap'); };
-const mSess = () => !!(S.run || VS || GM || GS || QZ || (SC && !SC.done && route() === 'scenes') || (HF && route() === 'audio'));
+const mSess = () => !!(S.run || VS || GM || GS || QZ || (SC && !SC.done && route() === 'scenes') || (HF && route() === 'audio') || fsOn());
 const mTab = () => MTABS.some(t => t[0] === route()) && !routeArg();
 
 /* ---------- yuqori qator va pastki menyu ---------- */
@@ -7359,7 +7470,7 @@ window.mBack = () => {
   if (d) { const x = d.querySelector('[data-a=auX],[data-a=plX],[data-a=gmShClose]'); if (x) x.click(); else d.close(); return true; }
   if (HZ) { hzEnd(); return true; }
   if (!S.placed) { if (OB.phase === 'survey' && !OB.i) return !!S.start && (A.obCancel(), true); if (OB.phase === 'test' || OB.phase === 'tres') A.obTestExit(); else if (OB.phase !== 'survey') { OB.load++; OB.phase = 'survey'; render(); } else if (S.start && OB.i <= 1) A.obCancel(); else A.obBack(); return true; }
-  const q = $('#view [data-a=mQuit],#view [data-a=gmExit],#view [data-a=gExit],#view [data-a=qzExit],#view [data-a=vExit],#view [data-a=scExit],#view [data-a=hfExit],#view [data-a=mBack]');
+  const q = $('#view [data-a=mQuit],#view [data-a=gmExit],#view [data-a=gExit],#view [data-a=qzExit],#view [data-a=vExit],#view [data-a=scExit],#view [data-a=hfExit],#view [data-a=mBack],#view [data-a=fsExit]');
   if (q && (mSess() || MS.sel)) { q.click(); return true; }
   if (route() === 'home') return false;
   mGoing = true; const h = mStack.length > 1 ? mStack[mStack.length - 2] : '#' + (mTab() ? 'home' : MPAR[route()] || 'profil'); if (h === location.hash) { mGoing = false; return false; }
