@@ -345,7 +345,7 @@ function navs(r) {
 }
 function chips() {
   const el = $('#chips'); if (!el) return;
-  el.innerHTML = S.placed ? '<span class="chip" title="Streak">' + I.flame + curStreak() + '</span><span class="chip xp" title="XP">' + S.xp + ' XP</span>' + auChip() : '';
+  el.innerHTML = S.placed ? YZ.btn + '<span class="chip" title="Streak">' + I.flame + curStreak() + '</span><span class="chip xp" title="XP">' + S.xp + ' XP</span>' + auChip() : '';
 }
 let post = null, lastRoute = '', lastOb = '';
 // Sahifa qayta chizilganda klaviatura fokusi yo'qolmasin: bosilgan tugma yangi sahifada qayta topiladi
@@ -396,7 +396,7 @@ function obDirect() { // #test havolasi: testni darhol boshlaydi
 }
 function render() {
   if (location.hash === '#test') { obDirect(); if (!S.run) return render(); }
-  gsSync();
+  gsSync(); YZ.lang(S.glang);
   post = null;
   const v = $('#view'), fk = focusKey();
   document.body.classList.toggle('ln-on', lnShown());
@@ -423,6 +423,8 @@ function render() {
   if (SAY) sayPaint();
   if (HZ) hzPlace(false);
 }
+
+YZ.onuz = () => { S.glang = 'uz'; saveSoon(); render(); }; // yozuv tanlansa tushuntirishlar o'zbekchaga qaytadi
 
 /* ---------- 1-kirish: savolnoma → daraja testi → reja tayyorlash → natija ---------- */
 const OI = {
@@ -2567,7 +2569,7 @@ function wBase() {
 
 /* qidiruv */
 const WCYR = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'j', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'x', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sh', ъ: '', ы: 'i', ь: '', э: 'e', ю: 'yu', я: 'ya', ў: 'o', қ: 'q', ғ: 'g', ҳ: 'h' };
-const wNorm = s => String(s).toLowerCase().replace(/ё/g, 'е').normalize('NFD').replace(/([а-я])\u0306/g, (m, c) => c === 'и' ? 'й' : c === 'у' ? 'ў' : c).replace(/[\u0300-\u036f]/g, '').replace(/['ʻʼ’‘`´]/g, '').replace(/[¿?¡!.,;:«»"“”()…—–]/g, ' ').replace(/\s+/g, ' ').trim();
+const wNorm = s => String(s).toLowerCase().replace(/ё/g, 'е').replace(/ş/g, 'sh').replace(/ç/g, 'ch').normalize('NFD').replace(/([а-я])\u0306/g, (m, c) => c === 'и' ? 'й' : c === 'у' ? 'ў' : c).replace(/[\u0300-\u036f]/g, '').replace(/['ʻʼ’‘`´]/g, '').replace(/[¿?¡!.,;:«»"“”()…—–]/g, ' ').replace(/\s+/g, ' ').trim();
 const wLat = s => s.replace(/[а-яўқғҳ]/g, c => WCYR[c] == null ? c : WCYR[c]);
 const wStripArt = s => s.replace(/^(el|la|los|las|un|una)\s+(?=\S)/, '');
 let WIX = null;
@@ -5825,13 +5827,13 @@ function gmStatHTML(st, big) {
     + (big || '') + '<div class="gmcells">' + cell(st.acc + '%', gml('acc1')) + cell(gmTime(st.ms), gml('time')) + (st.score != null && st.score !== st.val ? cell(st.score, gml('score')) : cell(st.ok + ' / ' + st.n, gml('right').replace('!', ''))) + (st.chain ? cell(st.chain, gml('chain')) : '') + '</div>' + gmBtns() + '</div>';
 }
 function gmText(st) {
-  return '🇪🇸 Espanify · ' + st.title + '\n' + (st.rec === 'new' ? '🏆 ' + tri(GML.recN) + '\n' : '') + (st.head ? st.head + '\n' : '') + '🎯 ' + st.acc + '% ' + tri(GML.acc1) + ' · ⏱ ' + gmTime(st.ms) + (st.chain ? ' · 🔥 ' + st.chain : '') + '\n' + tri(GML.shMe);
+  return YZ.t('🇪🇸 Espanify · ' + st.title + '\n' + (st.rec === 'new' ? '🏆 ' + tri(GML.recN) + '\n' : '') + (st.head ? st.head + '\n' : '') + '🎯 ' + st.acc + '% ' + tri(GML.acc1) + ' · ⏱ ' + gmTime(st.ms) + (st.chain ? ' · 🔥 ' + st.chain : '') + '\n' + tri(GML.shMe));
 }
 async function gmImage(st) {
   if (document.fonts && document.fonts.load) try { await Promise.all(['800 200px Sora', '700 60px Sora', '600 40px Inter'].map(f => document.fonts.load(f))); } catch (e) { /* zaxira shrift */ }
   const c = document.createElement('canvas'), W = c.width = 1080, HH = c.height = 1350, x = c.getContext('2d');
   const F = (w, s, f) => w + ' ' + s + 'px ' + (f || 'Sora') + ', system-ui, sans-serif', box = (a, b, w, h, r, f) => { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); x.fillStyle = f; x.fill(); };
-  const t = (s, y, w, z, col, font) => { let k = z; x.textAlign = 'center'; x.fillStyle = col; do { x.font = F(w, k, font); k -= 2; } while (x.measureText(s).width > W - 160 && k > 20); x.fillText(s, W / 2, y); };
+  const t = (s, y, w, z, col, font) => { s = YZ.t(String(s)); let k = z; x.textAlign = 'center'; x.fillStyle = col; do { x.font = F(w, k, font); k -= 2; } while (x.measureText(s).width > W - 160 && k > 20); x.fillText(s, W / 2, y); };
   x.fillStyle = '#c4122f'; x.fillRect(0, 0, W, HH); x.fillStyle = '#ffc21a'; x.beginPath(); x.arc(W - 90, 120, 190, 0, 7); x.fill();
   x.fillStyle = 'rgba(255,255,255,.10)'; x.beginPath(); x.moveTo(0, 1010); [[180, 860], [330, 960], [560, 780], [760, 930], [930, 820], [W, 900]].forEach(p => x.lineTo(p[0], p[1])); x.lineTo(W, HH); x.lineTo(0, HH); x.fill();
   x.textAlign = 'left'; x.fillStyle = '#fff'; x.font = F(800, 64); x.fillText('Espanify', 80, 150);
@@ -5839,7 +5841,7 @@ async function gmImage(st) {
   if (st.rec === 'new') { box(290, 375, 500, 84, 42, '#ffc21a'); t(tri(GML.recN), 433, 700, 42, '#241a00'); }
   const main = st.head0 || st.acc + '%', sub = st.head1 || tri(GML.acc1); t(main, 700, 800, 230, '#fff'); t(sub, 780, 600, 46, '#ffe3a0', 'Inter');
   const cells = [[gmTime(st.ms), tri(GML.time)], st.head0 ? [st.acc + '%', tri(GML.acc1)] : [st.ok + ' / ' + st.n, tri(GML.right).replace('!', '')]].concat(st.chain ? [[String(st.chain), tri(GML.chain)]] : []), cw = (W - 160 - 24 * (cells.length - 1)) / cells.length;
-  cells.forEach(([a, b], i) => { const l = 80 + i * (cw + 24); box(l, 880, cw, 210, 32, 'rgba(40,0,8,.38)'); x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = F(800, 72); x.fillText(a, l + cw / 2, 985); x.fillStyle = '#ffe3a0'; let k = 34; do { x.font = F(600, k--, 'Inter'); } while (x.measureText(b).width > cw - 24 && k > 16); x.fillText(b, l + cw / 2, 1045); });
+  cells.forEach(([a, b], i) => { b = YZ.t(b); const l = 80 + i * (cw + 24); box(l, 880, cw, 210, 32, 'rgba(40,0,8,.38)'); x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = F(800, 72); x.fillText(a, l + cw / 2, 985); x.fillStyle = '#ffe3a0'; let k = 34; do { x.font = F(600, k--, 'Inter'); } while (x.measureText(b).width > cw - 24 && k > 16); x.fillText(b, l + cw / 2, 1045); });
   t((S.nick || '') + (S.nick ? ' · ' : '') + LV[S.lvl], 1190, 700, 44, '#fff'); t((H.APP_URL || '').replace(/^https?:\/\/|\/$/g, ''), 1255, 600, 34, '#ffe3a0', 'Inter');
   return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('blob')), 'image/png'));
 }
@@ -7426,7 +7428,7 @@ function lnApp() {
 function vLanding() {
   post = lnMount;
   const mocks = [['Multilevel', '5 ta to\'liq mock. B1, B2 yoki C1 natijasi.'], ['DELE', 'A1 dan C2 gacha har daraja uchun alohida mock.'], ['SIELE', '1000 ballik imtihon mocki.'], ['CEFR', 'B1 va C1 uchun mocklar.']];
-  return '<div class="ln"><div class="ln-top"><div class="wrap"><span class="logo">' + lnMark + 'Espanify</span>' + (S.start && !S.placed ? closeBtn() : lnGo('ln-red ln-mini')) + '</div></div>'
+  return '<div class="ln"><div class="ln-top"><div class="wrap"><span class="logo">' + lnMark + 'Espanify</span>' + YZ.btn + (S.start && !S.placed ? closeBtn() : lnGo('ln-red ln-mini')) + '</div></div>'
     + '<section class="ln-hero"><div class="wrap"><div class="ln-h"><h1>Siz allaqachon ispancha bilasiz</h1><p>Ishonmaysizmi? Beshta so\'zni toping va ovoz chiqarib ayting. Keyin ispan tilini noldan C2 gacha, o\'zingizga mos reja bilan o\'rganasiz.</p></div>'
     + lnPlay() + '<div class="ln-cta">' + (APP && appInside() ? '<p class="ln-warn"><b>Havola messenjer ichida ochilgan.</b> Natijalar yo\'qolmasligi uchun menyudan (⋮ yoki •••) «Brauzerda ochish»ni tanlang.</p>' : '')
     + lnGo('ln-red ln-big') + lnIn('ln-line ln-big') + (S.placed ? '' : '<p>Bepul boshlang, ro\'yxatdan o\'tish shart emas.</p>') + '</div></div></section>'

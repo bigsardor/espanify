@@ -93,6 +93,7 @@ const R = ['home', 'learn', 'plan', 'mock', 'tracker', 'board', 'grammar', 'read
 const jobs = [], xmD = n => new Date(Date.now() + 18e6 + n * 864e5).toISOString().slice(0, 10);
 for (const [pre, url, ws] of [['', '/', P.SITE], ['app-', '/app/index.html', P.APP]]) {
   const RR = pre ? R.concat('mashq', 'profil') : R;
+  for (const [n, yz] of [['kirill', { y: 'kir', k: 0 }], ['yirik', { y: 'kir', k: 1 }], ['yangi-alifbo', { y: 'yangi', k: 0 }]]) for (let i = 0; i < 4; i++) jobs.push({ n: pre + n + '-' + (i + 1), url, ws: [320, 360, 390, 900, 1280].filter(w => !pre || w < 700), s: i ? st({ lvl: 3 }) : null, ls: { 'espanify.yozuv': JSON.stringify(yz) }, rs: i ? RR.filter((r, k) => k % 3 === i - 1) : ['home'] });
   jobs.push({ n: pre + 'kirish', url, ws, s: null, rs: ['home'], click: true });
   for (let l = 0; l < 7; l++) jobs.push({ n: pre + 'daraja-' + LVS[l], url, ws, s: st({ lvl: l, target: Math.min(6, l + 2) }), rs: ['home', 'plan', 'course', 'board'] });
   for (let t = 1; t < 7; t++) jobs.push({ n: pre + 'maqsad-' + LVS[t], url, ws, s: st({ lvl: t - 1, target: t }), rs: ['home'] });
