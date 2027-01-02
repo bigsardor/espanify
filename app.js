@@ -6588,7 +6588,7 @@ function vLanding() {
     + '<section class="ln-end">' + lnStrip() + '<div class="wrap"><div class="ln-fin"><h2 lang="es">¿Empezamos?</h2><p>Boshlaymizmi? Bir daqiqalik savolnoma va qisqa daraja testidan keyin shaxsiy rejangiz tayyor bo\'ladi.</p>' + lnGo('gold ln-big') + '</div>'
     + '<div class="ln-foot"><nav class="seo-l" aria-label="Ochiq darslar"><a href="/ispan-tili-organish">Noldan boshlash</a><a href="/grammatika/">Grammatika</a><a href="/lugat/">Lug\'at</a><a href="/fellar/">Fe\'llar</a><a href="/matnlar/">Matnlar</a><a href="/daraja-testi">Daraja testi</a><a href="/imtihon/multilevel">Multilevel</a><a href="/imtihon/dele">DELE</a><a href="/imtihon/siele">SIELE</a></nav><div><h3>Espanify</h3><button data-a="lnTo" data-x=".ln-lvl">Darajalar</button><button data-a="lnTo" data-x=".ln-ex">Imtihonlar</button><button data-a="lnTo" data-x=".ln-app">Ilova</button><a href="#tariflar">Tariflar</a></div>'
     + '<div><h3>Yordam</h3>' + (S.placed ? '<a href="#app">Progressni ko\'chirish</a>' : '<button data-a="lnMove">Progressni ko\'chirish</button>') + '<a href="https://t.me/espanify_bot" target="_blank" rel="noopener">Telegram bot</a></div>'
-    + '<div><h3>Bog\'lanish</h3><span>Sayt egasi: Sardor</span><a href="https://t.me/bigsardor" target="_blank" rel="noopener">Telegram: @bigsardor</a></div>'
+    + '<div><h3>Bog\'lanish</h3><a href="https://t.me/bigsardor" target="_blank" rel="noopener">Telegram: @bigsardor</a></div>'
     + '<p>Mock natijalari taxminiy. Espanify DELE, SIELE va Multilevel tashkilotchilari bilan bog\'liq emas.</p></div></div></section></div>';
 }
 // boshlamagan odam progress kodini shu yerda kiritadi
