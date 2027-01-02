@@ -315,7 +315,7 @@ function navs(r) {
 }
 function chips() {
   const el = $('#chips'); if (!el) return;
-  el.innerHTML = S.placed ? '<span class="chip" title="Streak">' + I.flame + curStreak() + '</span><span class="chip" title="XP">' + S.xp + ' XP</span>' + auChip() : '';
+  el.innerHTML = S.placed ? '<span class="chip" title="Streak">' + I.flame + curStreak() + '</span><span class="chip xp" title="XP">' + S.xp + ' XP</span>' + auChip() : '';
 }
 let post = null, lastRoute = '', lastOb = '';
 // Sahifa qayta chizilganda klaviatura fokusi yo'qolmasin: bosilgan tugma yangi sahifada qayta topiladi

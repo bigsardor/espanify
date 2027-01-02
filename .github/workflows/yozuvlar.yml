@@ -1,0 +1,24 @@
+# Kesilgan yoki ustma-ust tushgan yozuvlarni saytga chiqishidan oldin topadi. Manba: hablify-dev/layout/check.js
+name: Yozuvlar tekshiruvi
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  yozuvlar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --prefix /tmp/pw playwright-core@1.56.0
+      - run: NODE_PATH=/tmp/pw/node_modules CHROME=$(which google-chrome) node .github/check-layout.js . --part=${{ matrix.part }}/3 --jobs=6 --shots=/tmp/shots
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rasmlar-${{ matrix.part }}
+          path: /tmp/shots
