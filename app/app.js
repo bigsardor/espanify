@@ -6050,7 +6050,9 @@ const appInside = () => !!(window.TelegramWebview || window.TelegramWebviewProxy
 const appLine = s => esc(s.nick || 'O\'quvchi') + ': ' + LV[s.lvl] + ' daraja, ' + s.xp + ' XP, ' + s.st.cur + ' kunlik streak';
 const APTEXT = 'Espanify: ispan tilini 0 dan C2 gacha o\'rganish ilovasi. DELE, SIELE va Multilevel mocklari bor.';
 // Android ilovasi (espanify.apk): ilovaning ichida va iPhone'da ko'rinmaydi
-const apkBtn = c => window.EspanifyNative || !H.APP_URL || /iPhone|iPad|iPod/i.test(navigator.userAgent || '') ? '' : '<a class="btn' + c + '" href="' + esc(H.APP_URL) + 'espanify.apk" download="Espanify.apk">Android ilovani yuklab olish</a>';
+// Google Safe Browsing ogohlantirishi (2027-01-02) hal bo'lguncha yopiq: true qilinsa va espanify.apk app/static ga qaytarilsa, tugma yana chiqadi
+const APKON = false;
+const apkBtn = c => !APKON || window.EspanifyNative || !H.APP_URL || /iPhone|iPad|iPod/i.test(navigator.userAgent || '') ? '' : '<a class="btn' + c + '" href="' + esc(H.APP_URL) + 'espanify.apk" download="Espanify.apk">Android ilovani yuklab olish</a>';
 const APKHOW = 'Fayl 4 MB. Yuklab bo\'lgach uni oching. Telefon so\'rasa, shu manbadan o\'rnatishga ruxsat bering.';
 function vApp() {
   let top;
