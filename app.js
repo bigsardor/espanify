@@ -6047,19 +6047,23 @@ async function progressUnpack(text, own) { // own: foydalanuvchining o'z hisobid
 const appInside = () => !!(window.TelegramWebview || window.TelegramWebviewProxy || /Instagram|FBAN|FBAV/.test(navigator.userAgent)); // messenjer ichidagi brauzer
 const appLine = s => esc(s.nick || 'O\'quvchi') + ': ' + LV[s.lvl] + ' daraja, ' + s.xp + ' XP, ' + s.st.cur + ' kunlik streak';
 const APTEXT = 'Espanify: ispan tilini 0 dan C2 gacha o\'rganish ilovasi. DELE, SIELE va Multilevel mocklari bor.';
+// Android ilovasi (espanify.apk): ilovaning ichida va iPhone'da ko'rinmaydi
+const apkBtn = c => window.EspanifyNative || !H.APP_URL || /iPhone|iPad|iPod/i.test(navigator.userAgent || '') ? '' : '<a class="btn' + c + '" href="' + esc(H.APP_URL) + 'espanify.apk" download="Espanify.apk">Android ilovani yuklab olish</a>';
+const APKHOW = 'Fayl 4 MB. Yuklab bo\'lgach uni oching. Telefon so\'rasa, shu manbadan o\'rnatishga ruxsat bering.';
 function vApp() {
   let top;
   if (APP) {
     const u = APP.update;
     top = '<div class="card"><h2>' + (APP.standalone ? 'Ilova o\'rnatilgan' : 'Telefon yoki kompyuterga o\'rnatish') + '</h2>'
       + (APP.standalone ? '' : APP.canInstall ? '<p>Espanify alohida belgi bilan, brauzer qatorisiz ochiladi.</p><p><button class="btn" data-a="apInstall">O\'rnatish</button></p>'
-        : (appInside() ? '<p><b>Havola messenjer ichida ochilgan.</b> Avval menyudan (⋮ yoki •••) «Brauzerda ochish»ni tanlang, keyin o\'rnating.</p>' : '') + '<ul class="aplist"><li><b>Android:</b> Chrome menyusi (⋮) → «Ilovani o\'rnatish» yoki «Bosh ekranga qo\'shish».</li><li><b>iPhone:</b> Safari\'da «Ulashish» tugmasi → «Bosh ekranga» (Add to Home Screen).</li><li><b>Kompyuter:</b> Chrome yoki Edge manzil qatoridagi o\'rnatish belgisi.</li></ul>')
+        : (appInside() ? '<p><b>Havola messenjer ichida ochilgan.</b> Avval menyudan (⋮ yoki •••) «Brauzerda ochish»ni tanlang, keyin o\'rnating.</p>' : '') + '<ul class="aplist">' + (apkBtn('') ? '' : '<li><b>Android:</b> Chrome menyusi (⋮) → «Ilovani o\'rnatish» yoki «Bosh ekranga qo\'shish».</li>') + '<li><b>iPhone:</b> Safari\'da «Ulashish» tugmasi → «Bosh ekranga» (Add to Home Screen).</li><li><b>Kompyuter:</b> Chrome yoki Edge manzil qatoridagi o\'rnatish belgisi.</li></ul>')
       + '<p role="status">' + (APP.offline ? 'Internetsiz ishlashga tayyor.' : APP.failed ? 'Fayllar to\'liq yuklanmadi. Internet bor paytda «Yangilanishni tekshirish» tugmasini bosing.' : 'Internetsiz ishlash uchun fayllar yuklanmoqda…') + '</p>'
       + '<p class="mut sm">Versiya: ' + esc(APP.version) + '. Sayt yangilansa, ilova ham o\'zi yangilanadi. Tashriflar soni ismsiz hisoblanadi: kun, soat mintaqasi va ochilgan bo\'limlar.</p>'
       + (u === 'ready' ? '<button class="btn gold" data-a="apUpdate">Yangi versiyani ochish</button>' : '<button class="btn sm ghost" data-a="apCheck"' + (u === 'check' ? ' disabled' : '') + '>' + (u === 'check' ? 'Tekshirilmoqda…' : 'Yangilanishni tekshirish') + '</button>')
       + '</div>';
   } else top = H.APP_URL ? '<div class="card"><h2>Espanify ilovasi</h2><p>Android, iPhone va kompyuterga o\'rnatiladi, internetsiz ham ishlaydi.</p><a class="btn" href="' + esc(H.APP_URL) + '" target="_blank" rel="noopener">Ilovani ochish</a></div>' : '';
   if (H.APP_URL) top += '<div class="card"><h2>Do\'stlarga ulashish</h2><p>Havolani ochgan odam darhol darajasini aniqlab, bepul o\'rganishni boshlaydi.</p><div class="row"><button class="btn" data-a="apShare">Havolani ulashish</button><a class="btn ghost" href="https://t.me/share/url?url=' + encodeURIComponent(H.APP_URL) + '&text=' + encodeURIComponent(APTEXT) + '" target="_blank" rel="noopener">Telegramda yuborish</a></div></div>';
+  if (apkBtn('')) top = '<div class="card"><h2>Android ilovasi</h2><p>Espanify telefoningizda alohida ilova bo\'lib ishlaydi: o\'z menyusi bor, darslar internetsiz ham ochiladi.</p>' + (appInside() ? '<p><b>Havola messenjer ichida ochilgan.</b> Avval menyudan «Brauzerda ochish»ni tanlang, keyin yuklab oling.</p>' : '') + '<p>' + apkBtn('') + '</p><p class="mut sm" style="margin-bottom:0">' + APKHOW + '</p></div>' + top;
   const ask = APU.ask;
   return '<section class="wrap band"><h1>Ilova va progress</h1><div class="grid g2" style="margin-top:16px">' + auCard() + top
     + '<div class="card"><h2>Progressni ko\'chirish</h2><p class="mut sm">Sayt va ilova progressni alohida saqlaydi. Birida kod oling, ikkinchisiga joylang.</p>'
@@ -6282,7 +6286,7 @@ async function auSubmit() {
 const auB64 = u => btoa(String.fromCharCode.apply(null, u)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const auHere = () => location.origin + location.pathname.replace(/index\.html$/, '');
 async function auGoogle() {
-  const rnd = () => auB64(crypto.getRandomValues(new Uint8Array(24))), g = { state: rnd(), raw: rnd(), t: Date.now() };
+  const rnd = () => auB64(crypto.getRandomValues(new Uint8Array(24))), g = { state: (window.EspanifyNative ? 'app.' : '') + rnd(), raw: rnd(), t: Date.now() };
   g.nonce = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(g.raw)))].map(x => x.toString(16).padStart(2, '0')).join('');
   localStorage.setItem(AUGKEY, JSON.stringify(g)); if (S.placed) saveLocal();
   location.assign('https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: H.FB.google, redirect_uri: auHere(), response_type: 'id_token', scope: 'openid email profile', state: g.state, nonce: g.nonce, prompt: 'select_account' }));
@@ -6342,6 +6346,11 @@ document.addEventListener('submit', e => { if (e.target.id === 'f-au') auSubmit(
 function auInit() {
   if (!auOn()) return;
   const h = location.hash.slice(1);
+  // kirish telefon ilovasidan boshlangan: javobni ilovaga qaytaramiz (bu sahifa brauzer oynasida ochilgan)
+  if (!window.EspanifyNative && /(^|&)(id_token|error)=/.test(h) && /(^|&)state=app\./.test(h)) {
+    const u = 'intent://kirish#Intent;scheme=espanify;package=uz.espanify.app;S.h=' + encodeURIComponent(h) + ';end';
+    history.replaceState(null, '', location.pathname); document.body.innerHTML = '<main class="wrap band" style="text-align:center"><h1>Deyarli tayyor</h1><p>Kirishni yakunlash uchun ilovaga qayting.</p><a class="btn" href="' + esc(u) + '">Ilovaga qaytish</a></main>'; location.href = u; return;
+  }
   if (/(^|&)(id_token|error)=/.test(h) && /(^|&)state=/.test(h)) { const q = new URLSearchParams(h); history.replaceState(null, '', location.pathname + '#home'); render(); auBack(q); } else if (h === 'kirish') { history.replaceState(null, '', location.pathname + '#home'); render(); if (!AU) A.auOpen('in'); }
   if (AU) auSync();
   document.addEventListener('visibilitychange', () => { if (!AU) return; if (document.visibilityState === 'visible' || auDirty) auSync(); });
@@ -6557,7 +6566,8 @@ function lnApp() {
   const how = '<p class="ln-how">iPhone: Safari\'da «Ulashish» tugmasini bosing, keyin «Bosh ekranga qo\'shish»ni tanlang.<br>Android: Chrome menyusini (⋮) oching, keyin «Ilovani o\'rnatish»ni tanlang.</p>';
   if (!APP) return H.APP_URL ? '<a class="btn gold ln-big" href="' + esc(H.APP_URL) + '" target="_blank" rel="noopener">Ilovani ochish</a>' : '';
   if (APP.standalone) return '<p class="ln-how">Ilova shu qurilmaga o\'rnatilgan.</p>';
-  return '<button class="btn gold ln-big" data-a="lnInst">Telefonga o\'rnatish</button>' + (LN.how ? how : '');
+  const apk = apkBtn(' gold ln-big');
+  return apk ? apk + '<p class="ln-how">' + APKHOW + (/Android/i.test(navigator.userAgent || '') ? '' : '<br>iPhone: saytni Safari\'da ochib, «Ulashish» tugmasi orqali bosh ekranga qo\'shing.') + '</p>' : '<button class="btn gold ln-big" data-a="lnInst">Telefonga o\'rnatish</button>' + (LN.how ? how : '');
 }
 function vLanding() {
   post = lnMount;
