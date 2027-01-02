@@ -849,6 +849,29 @@ body.fs-on>header,body.fs-on>footer,body.fs-on>nav.bot{display:none}body.fs-on{p
 body.fs-on .toast{top:calc(60px + env(safe-area-inset-top,0px));bottom:auto}
 @media(max-height:660px){.fs-art{width:88px}.fs-say{padding:14px}.fs-tip{margin-top:10px}.fs-bot{padding-bottom:12px}.fs-fin .hz-duo{display:none}}
 /* /fs */
+/* du */
+.du{max-width:680px}.du>.card{margin-top:14px}.du h1{font-size:clamp(25px,5vw,36px);margin:0 0 10px;text-wrap:balance}
+.du-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.du-mid{text-align:center}.du-mid>*{margin-inline:auto}.du-mid>p{max-width:46ch}.du-mid>.btn{margin-top:6px}
+.du-hero{display:flex;justify-content:center;gap:12vw;margin-bottom:-22px}.du-c{width:min(31%,150px)}.du-c svg{display:block;width:100%;height:auto;overflow:visible}.du-hero+.card{position:relative}
+.du .du-t{display:flex;justify-content:center;flex-wrap:wrap;overflow:visible;margin:18px 0 8px}.du-go{width:100%;max-width:340px;min-height:56px;font-size:18px}
+.du-who{font-weight:700;margin-bottom:4px;overflow-wrap:anywhere}
+.du-score{display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:4px 14px;margin:6px 0 12px}.du-score b{font:800 clamp(38px,10vw,56px)/1.1 Sora,sans-serif;color:var(--red)}.du-score span{font-weight:700}
+.du-hud{display:flex;flex-wrap:wrap;gap:8px 28px;margin-bottom:12px;font-weight:700}.du-hud>div{display:flex;align-items:center;gap:10px}
+.du-dots{display:inline-flex;gap:5px}.du-dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--mut)}.du-dots .ok{background:var(--ok);border-color:var(--ok)}.du-dots .no{background:var(--bad);border-color:var(--bad)}.du-dots .now{border-color:var(--ink);border-width:4px}
+.du-bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden}.du-bar i{display:block;height:100%;background:var(--gold);transform-origin:0 0;animation:du-run linear forwards}.du-bar.off i{visibility:hidden}@keyframes du-run{to{transform:scaleX(0)}}
+.du-q{font:800 clamp(28px,7vw,44px)/1.15 Sora,sans-serif;margin:4px 0 16px;overflow-wrap:anywhere}.du-q.s{font-size:clamp(21px,5vw,30px);line-height:1.35}.du-gap{display:inline-block;width:2.6em;border-bottom:3px solid var(--red)}
+.du-play .gfb{margin-top:14px}.du-play #du-next{display:flex;margin-top:14px}
+.du-send{display:grid;gap:14px;width:100%;max-width:400px;margin:6px auto 16px}.du-send .f{text-align:left}.du-send .row>*{flex:1 1 150px}
+.du-h{text-align:center}.du-vs{display:grid;grid-template-columns:1fr 1fr;background:#1d2a4d;color:#fff;border-radius:22px;overflow:hidden;margin-top:12px}
+.du-side{display:grid;justify-items:center;align-content:end;padding:16px 10px 18px;text-align:center;min-width:0}.du-side svg{width:min(62%,120px);height:auto;overflow:visible;margin-bottom:8px}.du-side.win{background:#ffc21a;color:#241a00}
+.du-nm{max-width:100%;overflow-wrap:anywhere}.du-big{font:800 clamp(52px,14vw,76px)/1.05 Sora,sans-serif}
+.du-tb{width:100%;border-collapse:collapse}.du-tb th{font-size:14px;text-align:center;padding:6px 4px;color:var(--mut);overflow-wrap:anywhere;max-width:84px}.du-tb th:first-child{text-align:left;max-width:none}.du-tb td{border-top:1px solid var(--line);padding:10px 4px;text-align:center;font-weight:800}.du-tb td:first-child{text-align:left;font-weight:400}.du-tb td>b,.du-tb td:first-child>span{display:block;overflow-wrap:anywhere}.du-tb .ok{color:var(--ok)}.du-tb .no{color:var(--bad)}
+.du-cta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 24px;background:#1d2a4d;color:#fff;border-radius:18px;padding:20px;margin-top:14px}.du-cta>div{flex:1 1 260px}.du-cta h2{margin:0 0 4px;font-size:22px}.du-cta p{margin:0}
+@media(max-width:560px){.du .du-t{display:grid;grid-template-columns:1fr 1fr;gap:8px}.du .du-t button{width:100%;padding-inline:8px}.du-send .row{display:grid}}
+@media(max-width:480px){.du-cta .btn{width:100%}}
+@media(max-height:720px){.du-c{width:min(24%,110px)}}
+/* /du */
 </style>
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "name": "Espanify", "url": "https://espanify.uz/", "inLanguage": "uz"}, {"@type": "Organization", "name": "Espanify", "url": "https://espanify.uz/", "logo": "https://espanify.uz/icons/icon-512.png", "sameAs": ["https://t.me/espanify_bot"]}]}</script>
 <style>.seo-l{flex-basis:100%;display:flex;flex-wrap:wrap;gap:0 20px}.seo-l a{display:flex;align-items:center;min-height:44px}.ln-foot .seo-l{grid-column:1/-1}</style>
