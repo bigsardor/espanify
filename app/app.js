@@ -277,7 +277,7 @@ const ck = (d, i) => d.ck ? d.ck(i) : d.id + '|' + i;
 function mastery(d) { let n = 0; d.w.forEach((_, i) => { const c = S.cards[ck(d, i)]; if (c && c.b >= 3) n++; }); return d.w.length ? Math.round(n / d.w.length * 100) : 0; }
 function dueCount(d) { const t = today(); let n = 0; d.w.forEach((_, i) => { const c = S.cards[ck(d, i)]; if (c && c.d <= t) n++; }); return n; }
 const planLv = () => (cuNow() || { lv: gramLevel() }).lv;
-function gramLevel() { return LV[clamp(S.lvl < S.target ? S.lvl + 1 : S.lvl, 1, 6)]; }
+function gramLevel() { return LV[clamp(S.lvl < S.target ? S.lvl + 1 : S.lvl, 1, lvMax())]; }
 function gramTopic(n) { const t = (H.GCAT && H.GCAT[gramLevel()]) || []; return t.length ? t[((n % t.length) + t.length) % t.length][1] : ''; }
 function taskLabel(k, n) {
   const ex = H.MOCKS.find(m => m.id === goalMock()), gr = k === 'g' ? gRecommend() : null, rr = k === 'r' ? rRecommend() : null, lr = k === 'l' ? lRecommend() : null, wr = k === 'w' ? wrRecommend() : null, sr = k === 's' ? spRecommend() : null;
@@ -293,7 +293,7 @@ function taskLabel(k, n) {
   }[k];
 }
 function genToday() {
-  const t = today(); if (!S.placed || S.gs || S.gen[t]) return;
+  const t = today(); if (!S.placed || S.gs) return; if (S.gen[t]) lkTasks(t); if (S.gen[t]) return;
   const n = S.start ? diffD(S.start, t) : 0;
   const plain = k => taskLabel(k, n), bl = dayBlocks(wday(t));
   for (const x of cuLesson(bl, plain) || bl.map(([k, min]) => ({ c: k, min, t: plain(k)[0], link: plain(k)[1] })))
@@ -377,9 +377,9 @@ function render() {
     lastRoute = ''; document.title = "Ispan tilini noldan o'rganish: darslar, lug'at, mock | Espanify"; focusBack(fk); if (post) post(); return;
   }
   document.body.classList.remove('onb');
-  lvUp(); gmGrand(); genToday(); plLoad(); aiSync();
+  lvUp(); gmGrand(); lkTidy(); genToday(); plLoad(); aiSync();
   const r = route(); navs(r); chips();
-  v.innerHTML = gsBar() + cuStrip(r) + ROUTES[r]();
+  const gt = lkGate(r); v.innerHTML = gsBar() + (gt || cuStrip(r) + ROUTES[r]()); lkPaint();
   const rk = r + '/' + routeArg();
   if (rk !== lastRoute) {
     window.scrollTo(0, 0);
@@ -538,7 +538,7 @@ function vObTres() { // test savolnomadan oldin topshirildi
   const r = OB.tr;
   return '<div class="obw">' + obTop(100, '', closeBtn()) + '<div class="obmain"><div class="obq"><span class="es" lang="es">¡Enhorabuena!</span><h1>Darajangiz: ' + LV[r.lvl] + '</h1>' + hzResult(r)
     + (Object.keys(r.sk).length ? '<div class="obskills">' + Object.keys(r.sk).map(k => skillRow(SK[k], r.sk[k])).join('') + '</div><p class="mut sm">' + SKNOTE + '</p>' : '')
-    + (S.start ? '' : '<p>Endi maqsadingiz va bo\'sh vaqtingizni ayting, shu darajadan boshlanadigan kunlik reja tuzamiz.</p>') + '<button class="btn big" data-a="obAfter">' + (S.start ? 'Rejamni yangilash' : 'Davom etish') + '</button></div></div></div>';
+    + lkRes(r.lvl) + (S.start ? '' : '<p>Endi maqsadingiz va bo\'sh vaqtingizni ayting, shu darajadan boshlanadigan kunlik reja tuzamiz.</p>') + '<button class="btn big" data-a="obAfter">' + (S.start ? 'Rejamni yangilash' : 'Davom etish') + '</button></div></div></div>';
 }
 function vObTest() {
   const lvl = LV[OB.lv], q = H.PLACE[lvl][OB.qi];
@@ -582,7 +582,7 @@ function vObRes() {
   return '<div class="obw">' + obTop(100, '', closeBtn()) + '<div class="obmain"><div class="obq">'
     + '<span class="es">¡Enhorabuena!</span><h1>Darajangiz: ' + LV[r.lvl] + '</h1>' + hzResult(r)
     + (Object.keys(r.sk).length ? '<div class="obskills">' + Object.keys(r.sk).map(k => skillRow(SK[k], r.sk[k])).join('') + '</div><p class="mut sm">' + SKNOTE + '</p>' : '')
-    + (OB.bump ? '<p class="obbump">Maqsadingiz ' + LV[OB.bump] + ' edi, siz esa allaqachon ' + LV[r.lvl] + ' darajasidasiz — maqsadni ' + LV[a.target] + ' ga ko\'tardik.</p>' : '')
+    + lkRes(r.lvl) + (OB.bump ? '<p class="obbump">Maqsadingiz ' + LV[OB.bump] + ' edi, siz esa allaqachon ' + LV[r.lvl] + ' darajasidasiz — maqsadni ' + LV[a.target] + ' ga ko\'tardik.</p>' : '')
     + '<div class="sum"><div><span>Yo\'l</span><b>' + LV[r.lvl] + ' → ' + LV[a.target] + '</b></div>' + (a.target > r.lvl + 1 ? '<div><span>Birinchi bosqich: ' + LV[r.lvl + 1] + '</span><b>≈ ' + analysis(r.lvl, r.lvl + 1, a.daily).weeks + ' hafta</b></div>' : '') + '<div><span>Kerakli mashg\'ulot</span><b>≈ ' + an.hrs + ' soat</b></div><div><span>Kuniga ' + a.daily + ' daqiqa bilan</span><b>≈ ' + an.weeks + ' hafta</b></div>'
     + (an.need != null ? '<div><span>' + (an.approx ? 'Tanlangan muddatga' : 'Imtihongacha') + ' (' + an.days + ' kun)</span><b' + (an.need > a.daily ? ' style="color:var(--bad)"' : '') + '>kuniga ' + an.need + ' daqiqa kerak</b></div>' : '') + '</div>'
     + (an.need != null && an.need > a.daily ? '<p class="obbump">Tanlangan vaqt maqsadga yetmaydi. Kunlik vaqtni oshirish yoki muddatni uzaytirish tavsiya etiladi — buni reja sahifasida o\'zgartirasiz.</p>' : '')
@@ -602,7 +602,7 @@ function obExamDate() {
 function levelText(l) {
   return ['Siz noldan boshlaysiz — bu juda yaxshi start! Avval talaffuz, salomlashish va eng kerakli so\'zlardan boshlaymiz.',
     'Oddiy iboralar va tanish mavzularni tushunasiz. Keyingi qadam — o\'tgan zamonlar va kundalik muloqot.',
-    'Kundalik vaziyatlarda gaplasha olasiz. Endi subjuntivo va murakkab gaplarga o\'tamiz.',
+    'Kundalik vaziyatlarda gaplasha olasiz. Avval A2 ni mustahkamlaymiz, keyin subjuntivo va murakkab gaplarga o\'tamiz.',
     'Mustaqil foydalanuvchisiz: tanish mavzularda erkin gapirasiz. B2 uchun subjuntivo va argumentatsiyani kuchaytiramiz.',
     'Murakkab matnlarni tushunasiz va ravon gapirasiz. C1 uchun registr, bog\'lovchilar va nozik grammatika.',
     'Yuqori daraja: tilni erkin va moslashuvchan ishlatasiz. C2 uchun uslub, iboralar va akademik matn.',
@@ -762,7 +762,7 @@ function vVocab() {
   return '<section class="wrap band"><h1>Lug\'at va kartalar</h1><p class="mut" style="max-width:65ch">Kartalarni aylantiring, test yeching, juftliklarni toping yoki eshitib yozing. «Bildim» deb belgilangan so\'zlar oraliq takrorlash usulida qayta chiqadi: 1, 3, 7, 14 va 30 kundan keyin.</p>' + hzWords() + wBase()
     + (S.rw.length ? '<div class="row" style="justify-content:space-between;margin-top:22px"><h2 style="margin:0">Mening so\'zlarim</h2><a class="sm" href="#reading/_words">Ro\'yxatni ochish</a></div><div class="grid g3" style="margin-top:10px">' + deckCard(rwDeck()) + '</div>' : '')
     + '<h2 style="margin-top:34px">Boshlang\'ich to\'plamlar</h2><p class="mut sm">Tez boshlash uchun 12 tagacha so\'zdan iborat kichik to\'plamlar.</p>'
-    + levels.map(l => { const ds2 = H.DECKS.filter(d => d.lv === l); if (!ds2.length) return ''; return '<h3 style="margin-top:18px">' + l + '</h3><div class="grid g3">' + ds2.map(deckCard).join('') + '</div>'; }).join('')
+    + levels.map(l => { const ds2 = H.DECKS.filter(d => d.lv === l); if (!ds2.length) return ''; if (!lkOk(l)) return '<h3 style="margin-top:18px">' + l + '</h3>' + lkRow(l); return '<h3 style="margin-top:18px">' + l + '</h3><div class="grid g3">' + ds2.map(deckCard).join('') + '</div>'; }).join('')
     + '<p class="mut sm" style="margin-top:18px">Bugun: ' + fmtD(t) + '.</p></section>';
 }
 function deckById(id) {
@@ -1565,8 +1565,8 @@ function gBank(only) {
 }
 function gItem(id, key) { const t = gTopic(id); if (!t) return null; const a = key[0] === 't' ? t.test : t.p; return (a && a[Number(key.slice(1))]) || null; }
 function gRecommend() {
-  const study = clamp(S.lvl < S.target ? S.lvl + 1 : S.lvl, 1, 6);
-  const lvs = (H.GREADY || []).filter(lv => { const i = LV.indexOf(lv); return i <= study && i >= study - 1; });
+  const study = clamp(S.lvl < S.target ? S.lvl + 1 : S.lvl, 1, lvMax());
+  const lvs = (H.GREADY || []).filter(lv => { const i = LV.indexOf(lv); return i <= study && i >= study - 1; }); if (lkOn()) lvs.reverse(); // avval o'z darajasi, keyin pastdagi qolganlari
   for (const lv of lvs) { const x = (gCat()[lv] || []).find(y => gHard(y[0]) && !plStuck(y[0])); if (x) return { lv, id: x[0], t: x[1], hard: true }; }
   for (const lv of lvs) { const x = (gCat()[lv] || []).find(y => !(gGet(y[0]) || {}).tp && !plStuck(y[0])); if (x) return { lv, id: x[0], t: x[1], hard: false }; }
   return null;
@@ -1893,7 +1893,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
   const f = A[b.dataset.a]; if (!f) return;
   if (b.tagName === 'A') return;
-  e.preventDefault();
+  e.preventDefault(); if (lkTab(b.dataset.a, b.dataset.x)) { lkAsk(b.dataset.x); return; }
   try { f(b.dataset.x, b); } catch (err) { console.error(err); toast('Xatolik yuz berdi. Sahifani yangilang.'); }
 });
 document.addEventListener('keydown', e => {
@@ -2080,7 +2080,7 @@ const rAnsN = r => r && r.a && typeof r.a === 'object' ? Object.keys(r.a).length
 function rRecommend() {
   const ready = H.RREADY || []; if (!ready.length) return null;
   const base = clamp(S.lvl || 1, 1, 6);
-  const order = [base, base + 1, base - 1, base + 2, base - 2, base + 3, base - 3].filter(i => i >= 1 && i <= 6).map(i => LV[i]).filter(lv => ready.includes(lv));
+  const order = [base, base + 1, base - 1, base + 2, base - 2, base + 3, base - 3].filter(i => i >= 1 && i <= lvMax()).map(i => LV[i]).filter(lv => ready.includes(lv));
   const pick = (f, why) => { for (const lv of order) { const x = (rCat()[lv] || []).find(f); if (x) return { lv, id: x[0], t: x[3], g: x[1], c: x[2], wc: x[4], why }; } return null; };
   return pick(x => { const r = rGet(x[0]); return r && !r.n && rAnsN(r) > 0; }, 'recPart')
     || pick(x => { const r = rGet(x[0]); return !r || !r.n; }, 'recNew')
@@ -2479,7 +2479,7 @@ function wNewDeck(lv) {
   const at = WLV.indexOf(lv), t = today(), u = cuNow(), low = WLV.slice(0, at + 1), miss = low.filter(l => !wRows(l)), n = wDayN(), full = wFull();
   if (miss.length) { miss.forEach(wEnsure); return { wait: miss.find(l => WLOAD[l] === 'err') || miss[0] }; }
   const due = low.flatMap(l => wRows(l).filter(r => r[5] !== 6 && S.cards[wKey(r)] && S.cards[wKey(r)].d <= t)).sort((a, b) => S.cards[wKey(a)].d < S.cards[wKey(b)].d ? -1 : 1).slice(0, full ? n : n - 5);
-  if (!(full && due.length)) for (const l of WLV.slice(at).concat(WLV.slice(0, at))) {
+  if (!(full && due.length)) for (const l of WLV.slice(at).concat(WLV.slice(0, at)).filter(lkOk)) {
     const rows = wRows(l); if (!rows) { wEnsure(l); return { wait: l }; }
     const nw = rows.filter(r => r[5] !== 6 && !S.cards[wKey(r)] && !wRude(r)); if (!nw.length) continue;
     const top = u && u.lv === l ? u.w : '';
@@ -2743,7 +2743,7 @@ const lStatus = id => { const r = lGet(id); if (!r || (!r.n && !Object.keys(r.a 
 function lRecommend() {
   const ready = H.LREADY || []; if (!ready.length) return null;
   const base = clamp(S.lvl || 1, 1, 6);
-  const order = [base, base - 1, base + 1, base - 2, base + 2, base - 3, base + 3, base - 4, base - 5].filter(i => i >= 1 && i <= 6).map(i => LV[i]).filter(lv => ready.includes(lv));
+  const order = [base, base - 1, base + 1, base - 2, base + 2, base - 3, base + 3, base - 4, base - 5].filter(i => i >= 1 && i <= lvMax()).map(i => LV[i]).filter(lv => ready.includes(lv));
   for (const lv of order) { const x = (lCat()[lv] || []).find(y => !(lGet(y[0]) || {}).n); if (x) return { lv, id: x[0], t: x[3], g: x[1] }; }
   return null;
 }
@@ -3027,7 +3027,7 @@ const wrStatus = id => { const r = wrGet(id); if (!r) return 'new'; return r.n ?
 function wrRecommend() {
   const ready = H.WRREADY || []; if (!ready.length) return null;
   const base = clamp(S.lvl || 1, 1, 6);
-  const order = [base, base - 1, base + 1, base - 2, base + 2, base - 3, base + 3, base - 4, base - 5].filter(i => i >= 1 && i <= 6).map(i => LV[i]).filter(lv => ready.includes(lv));
+  const order = [base, base - 1, base + 1, base - 2, base + 2, base - 3, base + 3, base - 4, base - 5].filter(i => i >= 1 && i <= lvMax()).map(i => LV[i]).filter(lv => ready.includes(lv));
   for (const lv of order) { const x = (wrCat()[lv] || []).find(y => !(wrGet(y[0]) || {}).n); if (x) return { lv, id: x[0], t: x[1] }; }
   return null;
 }
@@ -3369,7 +3369,7 @@ const spStatus = id => { const r = spGet(id); if (!r) return 'new'; return r.n ?
 function spRecommend() {
   const ready = H.SPREADY || []; if (!ready.length) return null;
   const base = clamp(S.lvl || 1, 1, 6);
-  const order = [base, base - 1, base + 1, base - 2, base + 2, base - 3, base + 3, base - 4, base - 5].filter(i => i >= 1 && i <= 6).map(i => LV[i]).filter(lv => ready.includes(lv));
+  const order = [base, base - 1, base + 1, base - 2, base + 2, base - 3, base + 3, base - 4, base - 5].filter(i => i >= 1 && i <= lvMax()).map(i => LV[i]).filter(lv => ready.includes(lv));
   for (const lv of order) { const x = (spCat()[lv] || []).find(y => !(spGet(y[0]) || {}).n); if (x) return { lv, id: x[0], t: x[2], k: x[1] }; }
   return null;
 }
@@ -3963,7 +3963,7 @@ function prFix(o) {
   if (!o.dq || typeof o.dq !== 'object') o.dq = { d: '', ok: 0, n: 0, c: 0 };
   return o;
 }
-const prLv = () => prs().lv || ['A1', 'A1', 'A2', 'B1', 'B2', 'B2', 'B2'][clamp(S.lvl, 0, 6)];
+const prLv = () => (prs().lv && lkOk(prs().lv) ? prs().lv : '') || ['A1', 'A1', 'A2', 'B1', 'B2', 'B2', 'B2'][clamp(S.lvl, 0, 6)];
 const prTen = () => prs().ten.length ? prs().ten : PTDEF[prLv()];
 const prVerbs = lv => (H.VERBS || []).filter(v => LV.indexOf(v[1]) <= LV.indexOf(lv || prLv()));
 const prKnown = t => Object.keys(prs().v).filter(k => prs().v[k][0] >= 3 && (t == null || k.endsWith('|' + t))).length;
@@ -4372,7 +4372,7 @@ function hfFix(o) {
   return o;
 }
 const hfs = () => S.pr.hf;
-const hfLv = () => hfs().lv || LV[clamp(S.lvl, 1, 6)];
+const hfLv = () => (hfs().lv && lkOk(hfs().lv) ? hfs().lv : '') || LV[clamp(S.lvl, 1, 6)];
 const hfVoices = () => { try { return window.speechSynthesis ? window.speechSynthesis.getVoices() : []; } catch (e) { return []; } };
 const hfHas = l => hfVoices().some(v => String(v.lang).toLowerCase().split(/[-_]/)[0] === l);
 // ovozlar ro'yxati bo'sh bo'lsa (ayrim Android brauzerlari), rus va ingliz ovozi bor deb olamiz, o'zbekcha faqat aniq bo'lsa
@@ -4606,8 +4606,8 @@ function cuSteps(u) {
   add('k', '', '', tri(CUL.k), tri(CUL.checkN), cuDone(u));
   return out;
 }
-const cuFrom = () => LV[clamp(S.lv0 < S.target ? S.lv0 + 1 : S.lv0, 1, 6)]; // kurs testda aniqlangan joydan boshlanadi: daraja o'zi oshsa ham o'tilmagan qadamlar qolib ketmaydi
-const cuLv = () => S.pr.cl || (cuNow() || { lv: gramLevel() }).lv;
+const cuFrom = () => { const b = clamp(S.lv0, 1, 6), won = i => cuOf(LV[i]).some(cuDone); return LV[lkOn() ? b < 6 && !won(b) && won(b + 1) ? b + 1 : b : clamp(S.lv0 < S.target ? S.lv0 + 1 : S.lv0, 1, 6)]; }; // kurs testda aniqlangan joydan boshlanadi: daraja o'zi oshsa ham o'tilmagan qadamlar qolib ketmaydi
+const cuLv = () => (S.pr.cl && lkOk(S.pr.cl) ? S.pr.cl : '') || (cuNow() || { lv: gramLevel() }).lv;
 /* Daraja o'zi oshadi: shu darajaning hamma bo'lim tekshiruvi yoki hamma grammatika mavzusi 80% bilan o'tilsa.
    S.lvs: hisobga olingan darajalar (qayta testdan keyin eski natija darajani yana ko'tarib yubormasin) */
 const lvUnits = l => cuOf(l).every(cuDone), lvGram = l => { const t = (H.GCAT && H.GCAT[l]) || []; return !!t.length && t.every(x => (gGet(x[0]) || {}).tp); };
@@ -4616,12 +4616,13 @@ function lvUp() {
   const nw = lvOk().filter(l => !S.lvs.includes(l)); if (!nw.length) return;
   S.lvs = S.lvs.concat(nw); const l = nw[nw.length - 1], to = LV.indexOf(l);
   if (to > S.lvl) { S.lvl = to; S.lu = { t: to, w: lvUnits(l) ? 'k' : 'g' }; if (route() !== 'home') toast('Darajangiz oshdi: ' + l); }
+  else if (to === S.lvl && to < 6 && lkOn()) { S.lu = { t: to, w: lvUnits(l) ? 'k' : 'g', n: 1 }; if (route() !== 'home') toast(LV[to + 1] + ' darslari ochildi'); } // testda shu daraja chiqqan edi, endi yakunlandi
   save();
 }
 function lvCard() {
   const u = S.lu; if (!u || u.t !== S.lvl) return ''; const l = LV[u.t], up = S.target <= S.lvl && S.lvl < 6;
-  return '<div class="card lvup" role="status">' + (hzOn() ? '<div class="hz-duo">' + hzArt(HA, 'bayram', { bust: true }) + hzArt(HL, 'bayram', { bust: true }) + '</div>' : '') + '<h2>Darajangiz oshdi: ' + l + '</h2><p>' + (u.w === 'k' ? l + ' darajasidagi hamma ' + cuOf(l).length + ' ta bo\'lim bossini yengdingiz.' : l + ' darajasidagi hamma ' + H.GCAT[l].length + ' ta grammatika mavzusini kamida 80% bilan yakunladingiz.' + (lvUnits(l) ? '' : ' Shu darajaning qolgan so\'z, tinglash va o\'qish qadamlari rejada davom etadi.'))
-    + '</p><p class="mut sm">Bu Espanify kursidagi natija, rasmiy sertifikat emas.' + (up ? ' Maqsadingizga yetdingiz, endi yangisini qo\'yishingiz mumkin.' : '') + '</p><div class="row">' + (up ? '<button class="btn" data-a="lvAim">Maqsadni ' + LV[S.lvl + 1] + ' qilish</button>' : '') + '<button class="btn' + (up ? ' ghost' : '') + '" data-a="lvSeen">Tushunarli</button></div></div>';
+  return '<div class="card lvup" role="status">' + (hzOn() ? '<div class="hz-duo">' + hzArt(HA, 'bayram', { bust: true }) + hzArt(HL, 'bayram', { bust: true }) + '</div>' : '') + '<h2>' + (u.n ? l + ' darajasini yakunladingiz' : 'Darajangiz oshdi: ' + l) + '</h2><p>' + (u.w === 'k' ? l + ' darajasidagi hamma ' + cuOf(l).length + ' ta bo\'lim bossini yengdingiz.' : l + ' darajasidagi hamma ' + H.GCAT[l].length + ' ta grammatika mavzusini kamida 80% bilan yakunladingiz.' + (lvUnits(l) ? '' : ' Shu darajaning qolgan so\'z, tinglash va o\'qish qadamlari rejada davom etadi.'))
+    + '</p>' + (lkOn() && u.t < 6 ? '<p><b>' + LV[u.t + 1] + ' darslari ochildi.</b></p>' : '') + '<p class="mut sm">Bu Espanify kursidagi natija, rasmiy sertifikat emas.' + (up ? ' Maqsadingizga yetdingiz, endi yangisini qo\'yishingiz mumkin.' : '') + '</p><div class="row">' + (up ? '<button class="btn" data-a="lvAim">Maqsadni ' + LV[S.lvl + 1] + ' qilish</button>' : '') + '<button class="btn' + (up ? ' ghost' : '') + '" data-a="lvSeen">Tushunarli</button></div></div>';
 }
 /* hozirgi bo'lim: darajadagi birinchi o'tilmagan bo'lim, daraja tugasa keyingisidan */
 function cuNow() {
@@ -4779,7 +4780,7 @@ function vScenes() {
   if (!H.SCENES) return pSec(cr('') + '<div class="empty" role="status">' + (SCLOAD === 'err' ? cul('err') + '<div style="margin-top:12px"><button class="btn sm" data-a="scRetry">' + cul('retry') + '</button></div>' : cul('load')) + '</div>');
   const s = scBy(id);
   if (!s) return pSec(cr('') + '<div class="gh"><div><h1 style="margin-top:0">' + cul('scenes') + '</h1><p class="mut" style="max-width:65ch">' + cul('slead') + '</p></div>' + gLangSw() + '</div>' + CULV.map(l => {
-    const a = H.SCENES.filter(x => x.lv === l); return a.length ? '<h2>' + l + '</h2><div class="grid g3">' + a.map(x => { const r = S.pr.sc[x.id]; return '<a class="deck" href="#scenes/' + x.id + '" style="text-decoration:none"><span class="tag' + (r && r.n ? ' ok' : '') + '">' + (r && r.n ? cul('doneT') + ' · ' + r.b + ' / ' + x.l.length : x.l.length + ' ' + cul('turns')) + '</span><h3 lang="es">' + esc(x.t[0]) + '</h3><span class="mut sm">' + esc(tri(x.t.slice(1))) + '</span></a>'; }).join('') + '</div>' : '';
+    const a = H.SCENES.filter(x => x.lv === l); if (a.length && !lkOk(l) && !a.some(x => lkUsed('scenes', x.id))) return '<h2>' + l + '</h2>' + lkRow(l); return a.length ? '<h2>' + l + '</h2><div class="grid g3">' + a.map(x => { const r = S.pr.sc[x.id]; return '<a class="deck" href="#scenes/' + x.id + '" style="text-decoration:none"><span class="tag' + (r && r.n ? ' ok' : '') + '">' + (r && r.n ? cul('doneT') + ' · ' + r.b + ' / ' + x.l.length : x.l.length + ' ' + cul('turns')) + '</span><h3 lang="es">' + esc(x.t[0]) + '</h3><span class="mut sm">' + esc(tri(x.t.slice(1))) + '</span></a>'; }).join('') + '</div>' : '';
   }).join(''));
   const phr = '<ul class="cuwl">' + s.p.map(p => '<li>' + scSpk(p[0].replace(/ \/ .*/, '')) + '<span><b lang="es">' + esc(p[0]) + '</b><br><span class="mut sm">' + esc(tri(p.slice(1))) + '</span></span></li>').join('') + '</ul>';
   if (!SC || SC.s !== s) {
@@ -5586,7 +5587,7 @@ const GML = {
   share: ['Rasm qilib ulashish', 'Поделиться картинкой', 'Share as image'], tg: ['Telegram', 'Telegram', 'Telegram'], copy: ['Matnni nusxalash', 'Скопировать текст', 'Copy text'], copied: ['Matn nusxalandi', 'Текст скопирован', 'Text copied'], shH: ['Natija rasmi', 'Картинка с результатом', 'Your result image'], shT: ['Rasmni saqlang va Instagram yoki Telegramga joylang. Telefonda rasmni bosib tursangiz ham saqlanadi.', 'Сохраните картинку и опубликуйте в Instagram или Telegram. На телефоне можно просто удерживать её пальцем.', 'Save the image and post it to Instagram or Telegram. On a phone you can also press and hold it.'], save: ['Rasmni saqlash', 'Сохранить картинку', 'Save image'], close: ['Yopish', 'Закрыть', 'Close'], shFail: ['Rasmni tayyorlab bo\'lmadi', 'Не удалось подготовить картинку', 'Couldn\'t prepare the image'], shMe: ['Menda shunday chiqdi. Siz-chi?', 'Мой результат. А у вас?', 'That\'s my result. What\'s yours?'],
   miss: ['Xato qilinganlar', 'Ошибки', 'Mistakes'],
   win: ['Boss yengildi!', 'Босс побеждён!', 'Boss defeated!'], winT: ['Keyingi bo\'lim ochildi.', 'Следующий раздел открыт.', 'The next unit is open.'], lose: ['Boss bu safar kuchli chiqdi', 'На этот раз босс сильнее', 'The boss won this round'], loseT: ['Keyingi bo\'lim uchun uni yengish kerak. Xatolarni ko\'rib chiqing va qayta urining: savollar har safar yangi.', 'Чтобы открыть следующий раздел, его нужно победить. Разберите ошибки и попробуйте снова: вопросы каждый раз новые.', 'You need to beat it to open the next unit. Look at your mistakes and try again: the questions change every time.'], toUnit: ['Bo\'limga qaytish', 'К разделу', 'Back to the unit'], nextU: ['Keyingi bo\'lim', 'Следующий раздел', 'Next unit'], lvNew: ['Darajangiz oshdi', 'Ваш уровень вырос', 'Your level went up'], fast: ['Eng tez g\'alaba', 'Самая быстрая победа', 'Fastest win'],
-  lock: ['Qulflangan', 'Закрыто', 'Locked'], lockT: ['Bu bo\'lim hali yopiq', 'Этот раздел пока закрыт', 'This unit is still locked'], lockD: ['Uni ochish uchun avval shu bo\'lim bossini yenging:', 'Чтобы открыть его, сначала победите босса раздела:', 'To open it, first beat the boss of this unit:'], lockA: ['Grammatika, o\'qish, tinglash va lug\'at bo\'limlari qulfsiz: ulardan istalgan darajada foydalanishingiz mumkin.', 'Грамматика, чтение, аудирование и словарь открыты на любом уровне.', 'Grammar, reading, listening and vocabulary stay open at every level.'],
+  lock: ['Qulflangan', 'Закрыто', 'Locked'], lockT: ['Bu bo\'lim hali yopiq', 'Этот раздел пока закрыт', 'This unit is still locked'], lockD: ['Uni ochish uchun avval shu bo\'lim bossini yenging:', 'Чтобы открыть его, сначала победите босса раздела:', 'To open it, first beat the boss of this unit:'], lockA: ['Shu darajadagi grammatika, o\'qish, tinglash va lug\'at darslari ochiq, ularni kutmasdan o\'rganishingiz mumkin.', 'Грамматика, чтение, аудирование и словарь этого уровня открыты, их можно проходить не дожидаясь.', 'Grammar, reading, listening and vocabulary of this level are open, so you can study them right away.'],
   bad: ['Yutuqlar', 'Достижения', 'Achievements'], badL: ['Yutuqlar yashirin: nima uchun berilishini topganingizda bilasiz.', 'Достижения скрыты: за что они даются, вы узнаете, когда получите.', 'Achievements are secret: you find out what they are for when you earn them.'], got: ['Yangi yutuq', 'Новое достижение', 'New achievement'], hid: ['Yashirin', 'Скрыто', 'Hidden'], recs: ['Shaxsiy rekordlar', 'Личные рекорды', 'Personal records'],
   heat: ['Faollik kalendari', 'Календарь активности', 'Activity calendar'], heatD: ['Har katak bitta kun. Qancha ko\'p XP yig\'sangiz, shuncha to\'q yashil bo\'ladi.', 'Каждая клетка это один день. Чем больше XP, тем темнее зелёный.', 'Each square is one day. The more XP you earn, the deeper the green.'], less: ['Kam', 'Меньше', 'Less'], more: ['Ko\'p', 'Больше', 'More'], actD: ['faol kun', 'активных дней', 'active days'], none: ['mashq yo\'q', 'нет занятий', 'no practice'], allB: ['Yutuqlar va rekordlar', 'Достижения и рекорды', 'Achievements and records'], todayE: ['Bugungi katak hali bo\'sh', 'Сегодняшняя клетка ещё пустая', 'Today\'s square is still empty']
 };
@@ -5651,6 +5652,7 @@ const cuTouched = u => !!cuRec(u.id) || cuSteps(u).some(x => x.done);
 function gmGrand() { if (S.placed && !gms().op) { gms().op = CUNITS.filter(cuTouched).map(u => u.id); saveLocal(); } } // qulf paydo bo'lguncha ochilgan bo'limlar ochiq qoladi
 function cuOpen(u) {
   if (mqOwner() || cuDone(u) || (gms().op || []).includes(u.id) || CULV.indexOf(u.lv) < CULV.indexOf(cuFrom())) return true;
+  if (lkOn()) { if (!lkOk(u.lv)) return false; if (LV.indexOf(u.lv) <= S.lv0 || u.n === 1) return true; } // testda chiqqan daraja boss qulfisiz; yangi ochilgan darajaning birinchi bo'limi ham ochiq
   const i = CUNITS.indexOf(u), now = cuNow(); return u === now || (i > 0 && cuDone(CUNITS[i - 1]));
 }
 const cuGate = u => { let i = CUNITS.indexOf(u) - 1; while (i > 0 && !cuOpen(CUNITS[i])) i--; return CUNITS[Math.max(0, i)]; }; // hozir yengish mumkin bo'lgan boss
@@ -5826,7 +5828,7 @@ function gmBossQ(u) {
 let GM = null, GMT = 0;
 const GMR = { dict: ['dict', 'pts'], order: ['order', 'pts'], 'blitz.w': ['words', 'found'], 'blitz.v': ['verbs', 'found'], lives: ['lives', 'found'], boss: ['fast', ''], 'qz.verbs': [0, ''], 'qz.cloze': [0, ''], 'qz.daily': [0, ''], 'qz.errors': [0, ''], 'v.quiz': [0, ''], 'v.listen': [0, ''], 'v.match': [0, ''], scene: [0, ''] };
 const GMMODES = ['dict', 'order', 'blitz', 'lives'];
-const gmLv = () => gms().lv || LV[clamp(S.lvl, 1, 6)], gmMult = r => r >= 10 ? 3 : r >= 5 ? 2 : 1;
+const gmLv = () => (gms().lv && lkOk(gms().lv) ? gms().lv : '') || LV[clamp(S.lvl, 1, 6)], gmMult = r => r >= 10 ? 3 : r >= 5 ? 2 : 1;
 function gmStart(m, o) {
   sayStop(); const g = GM = Object.assign({ m, lv: gmLv(), x: '', q: [], i: 0, ok: 0, bad: 0, run: 0, chain: 0, score: 0, fb: null, val: '', miss: [], seen: new Set(), ms: 0, ans: [], exact: 0, hearts: 3, left: 0, done: false, on: Date.now() }, o);
   if (m === 'dict') { const L = gmLib(g.lv), nw = g.lv === 'A1' ? 5 : g.lv === 'A2' ? 3 : 1; g.q = gmPickN(L.w, nw).map(r => gmDict({ es: wEs(r), tr: wGl(r) }, 1)).concat(shuffle(gmPickN(L.d, 10 - nw).map(x => gmDict(x)))); }
@@ -6666,7 +6668,7 @@ const plLeft = () => Math.max(0, PLG - S.pl.g.length), plShut = id => plLock() &
 function plTopic(m, id) {
   const n = plLeft();
   return '<section class="wrap band"><div class="crumb"><a href="#grammar">' + gu('title') + '</a></div><h1>' + esc(m.m[1]) + '</h1><p class="est" lang="es">' + esc(m.m[2]) + '</p><div class="card pl-box"><h2>' + (n ? 'Bu mavzuni bepul ochasizmi?' : 'Bu mavzu Plus tarifida ochiladi') + '</h2><p>'
-    + (n ? 'Bepul tarifda o\'zingiz tanlagan ' + PLG + ' ta mavzu ochiladi. Yana ' + n + ' ta tanlashingiz mumkin. Ochilgan mavzu doim ochiq qoladi.' : 'Bepul tarifdagi ' + PLG + ' ta mavzuni tanlab bo\'lgansiz, ular ochiq qoladi. Plus bilan A0 dan C2 gacha hamma mavzu ochiladi.') + '</p><div class="row">'
+    + (n ? 'Bepul tarifda o\'zingiz tanlagan ' + PLG + ' ta mavzu ochiladi. Yana ' + n + ' ta tanlashingiz mumkin. Ochilgan mavzu doim ochiq qoladi.' : 'Bepul tarifdagi ' + PLG + ' ta mavzuni tanlab bo\'lgansiz, ular ochiq qoladi. Plus bilan darajangizdagi hamma mavzu ochiladi.') + '</p><div class="row">'
     + (n ? '<button class="btn" data-a="plOpen" data-x="' + esc(id) + '">Mavzuni ochish</button><a class="btn ghost" href="#tariflar">Tariflarni ko\'rish</a>' : '<a class="btn" href="#tariflar">Tariflarni ko\'rish</a><a class="btn ghost" href="#grammar">Mavzularga qaytish</a>') + '</div></div></section>';
 }
 const plPdf = () => plFull() ? '<button class="btn sm ghost pl-pdf" data-a="plPdf">PDF konspekt</button>' : '<a class="btn sm ghost pl-pdf" href="#tariflar">PDF konspekt · Plus</a>';
@@ -6699,7 +6701,7 @@ function vPlans() {
     + (cur === 'own' ? '<p class="mq"><b>Sizda hamma narsa cheksiz.</b> Bu sayt egasining hisobi.</p>' : plNow() ? '<p class="mq" role="status"><b>' + PLP[cur][0] + ' tarifi ' + plDate(PLN.x) + ' gacha ishlaydi.</b></p>' : '')
     + '<div class="pl-g">'
     + col('free', 'Bepul', '0 so\'m', 'Tanishib ko\'rish uchun', (lk ? ['O\'zingiz tanlagan ' + PLG + ' ta grammatika mavzusi', 'Kuniga ' + PLW + ' ta yangi so\'z, takrorlash cheklanmagan'] : ['Hamma grammatika mavzulari', 'Lug\'at va kartalar']).concat(['Kurs yo\'li, o\'qish, tinglash, yozish va gapirish', 'Hisob bilan haftada 1 ta mock']), '', '')
-    + col('plus', 'Plus', plSum(PLP.plus[1]), 'Mustaqil o\'rganuvchilar uchun', (lk ? ['A0 dan C2 gacha hamma grammatika mavzusi', 'Cheksiz yangi so\'z'] : ['Bepul tarifdagi hamma narsa']).concat(['Har bir grammatika mavzusini PDF konspekt qilib saqlash'], AION ? ['AI-suhbat: Mira bilan ispancha gaplashish, kuniga ' + AIQ.plus.chat + ' ta javob', 'Nutq yoki matningizning AI tahlili, kuniga ' + AIQ.plus.check + ' ta'] : []), AION ? '' : 'Kunlik AI-suhbat tayyorlanmoqda, hozircha tarifga kirmaydi.', plBtn('plus', ''))
+    + col('plus', 'Plus', plSum(PLP.plus[1]), 'Mustaqil o\'rganuvchilar uchun', (lk ? ['Hamma grammatika mavzusi: darajangiz oshgani sari A0 dan C2 gacha ochiladi', 'Cheksiz yangi so\'z'] : ['Bepul tarifdagi hamma narsa']).concat(['Har bir grammatika mavzusini PDF konspekt qilib saqlash'], AION ? ['AI-suhbat: Mira bilan ispancha gaplashish, kuniga ' + AIQ.plus.chat + ' ta javob', 'Nutq yoki matningizning AI tahlili, kuniga ' + AIQ.plus.check + ' ta'] : []), AION ? '' : 'Kunlik AI-suhbat tayyorlanmoqda, hozircha tarifga kirmaydi.', plBtn('plus', ''))
     + col('pro', 'Pro', plSum(PLP.pro[1]), 'Ustoz nazorati kerak bo\'lganlar uchun', ['Plusdagi hamma narsa', 'Oyiga 2 ta jonli yoki video dars-tahlil, xatolaringiz bo\'yicha', 'Yopiq Telegram chat'].concat(AION ? ['<a href="#repetitor">AI-repetitor</a>: xatolaringiz bo\'yicha o\'zbekcha tushuntiradi, kuniga ' + AIQ.pro.tutor + ' ta javob', 'Nutq yoki matningizning AI tahlili, kuniga ' + AIQ.pro.check + ' ta'] : []), AION ? '' : 'AI-repetitor tayyorlanmoqda, hozircha tarifga kirmaydi.', plBtn('pro', 'ghost'))
     + '</div><div class="grid g2" style="margin-top:18px"><div class="card"><h2>Qanday to\'lanadi</h2><ol class="pl-s"><li>Hisob oching. Tarif shu hisobga ulanadi va hamma qurilmangizda ishlaydi.</li><li>Tarif tugmasini bosing: Telegramda @espanify_bot ochiladi. «Start»ni bosing.</li><li>To\'lovni qilib, chekni botga yuboring. Sardor tasdiqlagach, tarif 30 kunga yoqiladi va bot xabar beradi.</li></ol><p class="mut sm">Pul avtomatik yechilmaydi. Muddat tugasa, hisob bepul tarifga qaytadi, natijalaringiz saqlanib qoladi.</p>'
     + (AU && cur !== 'own' ? '<div class="row"><button class="btn sm ghost" data-a="plChk"' + (plSt === 'load' ? ' disabled' : '') + '>' + (plSt === 'load' ? 'Tekshirilmoqda…' : 'To\'ladim, tarifni tekshirish') + '</button></div>' : '') + '</div>'
@@ -6872,6 +6874,73 @@ document.addEventListener('submit', e => { if (e.target.id === 'f-tt') { e.preve
 document.addEventListener('input', e => { if (e.target.id === 'tt-in') TT.d = e.target.value; });
 /* /AI-ENGINE */
 
+/* LK-ENGINE */
+/* ---------- Daraja qulfi: testda aniqlangan darajagacha hamma dars ochiq, keyingisi oldingi daraja yakunlangach ochiladi ---------- */
+// H.LVLOCK (data.js): false bo'lsa qulf yo'q. Sayt egasiga hamma daraja ochiq. Mock, lug'at qidiruvi, fe'l jadvallari va AI-suhbat qulflanmaydi.
+// Oldin mashq qilingan dars (lkUsed) yuqori darajada bo'lsa ham ochiq qoladi.
+const lkOn = () => !!H.LVLOCK && !mqOwner();
+function lvMax() { // ochiq eng yuqori daraja: 1 (A1) … 6 (C2)
+  if (!lkOn()) return 6;
+  let m = Math.max(1, S.gs ? 0 : S.lv0);
+  CULV.forEach((l, i) => { if (lvUnits(l) || lvGram(l)) m = Math.max(m, i + 2); else if (cuOf(l).some(cuDone)) m = Math.max(m, i + 1); });
+  return Math.min(6, m);
+}
+const lkOk = lv => LV.indexOf(lv) <= lvMax();
+function lkUsed(r, id) {
+  const has = o => !!o && typeof o === 'object' && Object.keys(o).length > 0, x = (r === 'scenes' ? S.pr.sc : S[{ grammar: 'gr', reading: 'rd', listening: 'ls', writing: 'wa', speaking: 'sa' }[r]] || {})[id];
+  if (!x) return false;
+  return r === 'grammar' ? !!(x.tp || Array.isArray(x.c) && x.c[1] > 0 || has(x.tl)) : !!(x.n || has(x.a) || has(x.ex) || has(x.l) || r === 'writing' && x.d);
+}
+/* sahifa yopiq bo'lsa uning darajasi, ochiq bo'lsa '' */
+function lkShut(r, id) {
+  if (!id || !lkOn()) return '';
+  if (r === 'course') { const u = cuBy(id); return u && !lkOk(u.lv) && !cuOpen(u) ? u.lv : ''; }
+  const f = { grammar: gMeta, reading: rMeta, listening: lMeta, writing: wrMeta, speaking: spMeta }[r], m = f && f(id);
+  const lv = r === 'vocab' ? (WLV.includes(id) ? id : '') : r === 'scenes' ? (CUSC[id] ? id.slice(0, 2).toUpperCase() : '') : m ? m.lv : '';
+  return lv && !lkOk(lv) && !lkUsed(r, id) ? lv : '';
+}
+const lkJoin = (a, and) => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' ' + and + ' ' + a[a.length - 1];
+const lkList = n => { const a = LV.slice(1, n + 1); return [lkJoin(a, 'va'), lkJoin(a, 'и'), lkJoin(a, 'and')]; };
+function lkBody(lv, tag, id) {
+  const n = lvMax(), cur = LV[n], us = cuOf(cur), k = us.filter(cuDone).length, op = lkList(n), u = cuNow(), gr = !plLock() || plFull(), h = ['darslari hali yopiq', 'пока закрыт', 'is still locked'];
+  return '<span class="lk-i">' + GMI.lock + '</span><' + tag + (id ? ' id="' + id + '"' : '') + '>' + tri([lv + ' ' + h[0], 'Уровень ' + lv + ' ' + h[1], 'Level ' + lv + ' ' + h[2]]) + '</' + tag + '>'
+    + (S.gs ? '<p>' + tri(['Daraja testidan o\'ting: 3–5 daqiqa. Natijangizga mos darslar darhol ochiladi.', 'Пройдите тест уровня: 3–5 минут. Уроки вашего уровня откроются сразу.', 'Take the level test: 3–5 minutes. Lessons for your level open right away.']) + '</p>'
+      : '<p>' + tri(['Sizga hozir ' + op[0] + ' ochiq. Keyingi daraja ' + cur + ' yakunlangach ochiladi.', 'Сейчас вам открыто: ' + op[1] + '. Следующий уровень откроется, когда вы закончите ' + cur + '.', 'Open to you now: ' + op[2] + '. The next level opens once you finish ' + cur + '.']) + '</p><div class="lk-p"><span>' + tri(['Yengilgan ' + cur + ' bosslari: ' + k + ' / ' + us.length, 'Побеждено боссов ' + cur + ': ' + k + ' / ' + us.length, cur + ' bosses beaten: ' + k + ' / ' + us.length]) + '</span><div class="bar g"><i style="width:' + Math.round(k / us.length * 100) + '%"></i></div></div>'
+        + (gr ? '<p class="mut sm">' + tri([cur + ' dagi hamma grammatika testini 80% bilan topshirsangiz ham ochiladi.', 'Он откроется и тогда, когда вы сдадите все тесты по грамматике ' + cur + ' на 80%.', 'It also opens when you pass every ' + cur + ' grammar test with 80%.']) + '</p>' : ''))
+    + '<div class="lk-b">' + (S.gs ? '<a class="btn" href="#test">' + tri(['Daraja testini boshlash', 'Начать тест уровня', 'Start the level test']) + '</a>'
+      : (u ? '<a class="btn" href="' + cuHref(u) + '">' + tri(['Kursni davom ettirish', 'Продолжить курс', 'Continue the course']) + '</a>' : '') + '<a class="btn ghost" href="#test">' + tri(['Darajam yuqoriroq, testdan o\'taman', 'Мой уровень выше, пройти тест', 'My level is higher, take the test']) + '</a>');
+}
+function lkGate(r) { // render() chaqiradi: yopiq sahifa o'rniga tushuntirish
+  if ((r === 'vocab' && VS) || (r === 'grammar' && GS)) return '';
+  const lv = lkShut(r, routeArg()); if (!lv) return ''; lStop();
+  return '<section class="wrap band" lang="' + S.glang + '"><div class="card lk-c">' + lkBody(lv, 'h1') + '</div></div></section>';
+}
+function lkAsk(lv) { // daraja tugmasi bosilganda oyna
+  const o = $('#lk'); if (o) o.remove(); const d = document.createElement('dialog'); d.id = 'lk'; d.lang = S.glang; d.setAttribute('aria-labelledby', 'lk-h');
+  d.innerHTML = lkBody(lv, 'h2', 'lk-h') + '<button class="btn ghost" data-a="lkX">' + tri(['Yopish', 'Закрыть', 'Close']) + '</button></div>';
+  d.addEventListener('close', () => d.remove()); d.addEventListener('click', e => { if (e.target === d || e.target.closest('a[href]')) d.close(); }); document.body.appendChild(d); d.showModal();
+}
+/* daraja tugmalari: yopig'ida qulf belgisi */
+const LKT = ['gLevel', 'rLevel', 'lLevel', 'wrLevel', 'spLevel', 'wLv', 'clLv', 'cuLv', 'prLv', 'hfLv', 'gmLv'], lkTab = (a, x) => LKT.includes(a) && LV.includes(x) && !lkOk(x);
+function lkPaint() {
+  if (!lkOn()) return;
+  document.querySelectorAll(LKT.map(a => '#view [data-a=' + a + ']').join()).forEach(b => { if (lkTab(b.dataset.a, b.dataset.x)) { b.classList.add('lk'); b.setAttribute('aria-label', b.textContent.trim() + ', ' + gml('lock').toLowerCase()); b.insertAdjacentHTML('beforeend', GMI.lock); } });
+}
+function lkTidy() { // test qayta topshirilsa yoki hisob almashsa, yopiq daraja tanlangan holda qolmasin
+  if (!lkOn()) return; const x = l => l && !lkOk(l) ? '' : l;
+  GDL = x(GDL); RDL = x(RDL); LDL = x(LDL); WRDL = x(WRDL); SPDL = x(SPDL); WL = x(WL); CLV = x(CLV);
+}
+const lkRow = l => '<button class="lk-r" data-a="lkAsk" data-x="' + l + '">' + GMI.lock + '<span>' + tri([LV[lvMax()] + ' yakunlangach navbati bilan ochiladi', 'Откроется по порядку после ' + LV[lvMax()], 'Opens in turn after ' + LV[lvMax()]]) + '</span></button>';
+/* test natijasi sahifasida */
+const lkRes = n => !lkOn() ? '' : '<p class="obbump lk-n">' + (n >= 6 ? 'Hamma daraja darslari sizga ochiladi.' : lkList(Math.max(1, n))[0] + ' darslari ochiladi. ' + LV[Math.max(1, n) + 1] + ' esa ' + LV[Math.max(1, n)] + ' ni yakunlaganingizda ochiladi.') + '</p>';
+/* bugungi rejada yopiq dars qolib ketgan bo'lsa (qulf paydo bo'lgan kuni), reja yangilanadi */
+function lkTasks(t) {
+  const bad = x => x.d === t && x.auto && !x.done && lkShut(...String(x.link || '').split('/')); if (!lkOn() || !S.tasks.some(bad)) return;
+  S.tasks = S.tasks.filter(x => !bad(x)); if (!S.tasks.some(x => x.d === t && x.auto)) delete S.gen[t]; save();
+}
+Object.assign(A, { lkAsk: x => lkAsk(x), lkX: () => { const d = $('#lk'); if (d) d.close(); } });
+/* /LK-ENGINE */
+
 /* MOVE-ENGINE */
 /* ---------- Eski manzildan (bigsardor.github.io) ko'chish: #kochir=<progress kodi>&h=<sahifa>&a=1 (a: eski manzilda hisobga kirilgan edi) ---------- */
 const MVKEY = 'espanify.mv'; // oxirgi qabul qilingan nusxaning upd vaqti: eski havola qayta ochilsa, eski holat qayta qo'shilmaydi
@@ -7042,8 +7111,8 @@ hzTour = function () { S.hz.t = today(); saveSoon(); }; // saytning sahifa tanis
 
 Object.assign(A, {
   mBk: () => window.mBack(),
-  mLevel: () => mSheet('<h2>Darajani tanlang</h2><div class="m-lvs">' + CULV.map(l => { const us = cuOf(l), n = us.filter(cuDone).length; return '<button data-a="mLv" data-x="' + l + '" aria-pressed="' + (l === cuLv()) + '"><b>' + l + '</b><small>' + n + ' / ' + us.length + ' bo\'lim</small></button>'; }).join('') + '</div>'),
-  mLv: x => { mSheetX(); mHome.at = 1; A.cuLv(x); window.scrollTo(0, 0); },
+  mLevel: () => mSheet('<h2>Darajani tanlang</h2><div class="m-lvs">' + CULV.map(l => { const us = cuOf(l), n = us.filter(cuDone).length; return '<button data-a="mLv" data-x="' + l + '" aria-pressed="' + (l === cuLv()) + '"' + (lkOk(l) ? '' : ' class="lk" aria-label="' + l + ', qulflangan"') + '><b>' + l + '</b>' + (lkOk(l) ? '<small>' + n + ' / ' + us.length + ' bo\'lim</small>' : GMI.lock) + '</button>'; }).join('') + '</div>'),
+  mLv: x => { mSheetX(); if (!lkOk(x)) { lkAsk(x); return; } mHome.at = 1; A.cuLv(x); window.scrollTo(0, 0); },
   mUnit: x => { location.hash = cuHref(cuBy(x)); },
   mNode: x => {
     const [id, i] = x.split('|'), u = cuBy(id), s = cuSteps(u)[i], lock = !cuOpen(u), g = lock && cuGate(u);

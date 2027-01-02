@@ -445,3 +445,5 @@ HB.APP_URL = 'https://espanify.uz/';
 HB.FB = { key: 'AIzaSyCKQd4iGCZx_tBwiJeRdOGjsOAx_vuCCMQ', project: 'espanify', google: '842673607363-s7t08nmbhd45251dvp0a1n7feovri4ar.apps.googleusercontent.com', owner: 'Gb3djYZ4l1VfOstnUW4SA7BNomk1' };
 // Tariflar (plans/): lock true bo'lsa bepul tarif cheklangan
 HB.PL = { lock: true, bot: 'espanify_bot', api: 'https://espanify-eslatma.bigsardor.workers.dev/plan', ai: 'https://espanify-eslatma.bigsardor.workers.dev/ai' };
+// Daraja qulfi (levels/): true bo'lsa darslar testdagi darajagacha ochiq, keyingisi daraja yakunlangach ochiladi
+HB.LVLOCK = true;
